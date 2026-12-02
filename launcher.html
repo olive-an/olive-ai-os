@@ -4,220 +4,242 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<meta name="theme-color" content="#5a7d3c">
+<meta name="theme-color" content="#ffffff">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="おりーぶ庵">
 <link rel="icon" href="./favicon.ico" sizes="any">
 <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
-<title>おりーぶ庵 アプリ広場</title>
+<title>おりーぶ庵 業務システム</title>
 <!--
-  おりーぶ庵 アプリ広場（ランチャー）
+  おりーぶ庵株式会社 業務システム（ランチャー）
 
-  ・このページは「入口」だけです。各アプリは、それぞれ別のリポジトリ・別のURLで動きます。
-  ・アプリを増やすときは、下の APPS に1行足すだけ（コードの他の場所は触らない）。
-  ・このリポジトリは公開されています。利用者・職員の個人情報、合言葉、GASの秘密の値は書かないこと。
+  ・このページは入口だけです。各アプリは、それぞれ別のリポジトリ・別のURLで動きます。
+  ・アプリを増やすときは、下の APPS に1行足すだけ（他の場所は触らない）。
+  ・このリポジトリは公開されています。個人情報・合言葉・GASの秘密の値は書かないこと。
 -->
 <style>
 :root{
-  --olive:#5a7d3c; --olive-d:#3f5a28; --olive-l:#eef3e6;
-  --ink:#24301c; --sub:#66715e; --bg:#f7f9f2; --card:#fff; --line:#e3e9da;
-  --r:20px;
+  --brand:#3d6b2f; --brand-d:#2c4f21; --brand-l:#eaf2e5;
+  --ink:#23221e; --sub:#706d65; --line:#d6d3d0; --line-l:#e9e7e4; --bg:#f8f7f6; --card:#fff;
 }
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+*{box-sizing:border-box;min-width:0}
 html,body{margin:0}
-body{font-family:-apple-system,"Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif;
-  background:var(--bg);color:var(--ink);font-size:16px;line-height:1.5;
+body{font-family:"Noto Sans JP","Hiragino Sans","Yu Gothic UI","Meiryo",sans-serif;
+  background:var(--bg);color:var(--ink);font-size:15px;line-height:1.6;
   padding-bottom:env(safe-area-inset-bottom)}
 a{color:inherit;text-decoration:none}
 button{font:inherit;cursor:pointer}
+.wrap{max-width:1040px;margin:0 auto;padding:0 20px}
 
-/* 上の帯 */
-.hero{position:relative;overflow:hidden;color:#fff;
-  background:linear-gradient(140deg,#6f9a49,#5a7d3c 55%,#466a2c);
-  padding:calc(18px + env(safe-area-inset-top)) 18px 26px;border-radius:0 0 28px 28px}
-.hero h1{margin:0;font-size:22px;letter-spacing:.04em}
-.hero p{margin:4px 0 0;font-size:14px;opacity:.92}
-.hero .leaf{position:absolute;font-size:28px;opacity:.35;animation:drift 9s ease-in-out infinite}
-.hero .l1{right:18px;top:12px}
-.hero .l2{right:70px;top:48px;font-size:20px;animation-delay:-3s}
-.hero .l3{right:30px;top:72px;font-size:16px;animation-delay:-6s}
-@keyframes drift{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-8px) rotate(14deg)}}
+/* ヘッダー（白・細い区切り線） */
+.top{background:#fff;border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top)}
+.bar{display:flex;align-items:center;gap:10px;height:56px}
+.logo{width:32px;height:32px;object-fit:contain;flex:none}
+.co{font-weight:700;font-size:15px;color:var(--ink)}
+.sys{font-size:13px;color:var(--sub);padding-left:10px;margin-left:2px;border-left:1px solid var(--line)}
+.bar .sp{flex:1}
+.bar .user{font-size:13px;color:var(--sub)}
 
-.wrap{max-width:860px;margin:0 auto;padding:0 14px}
+/* ページ見出し */
+.ph{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px;margin:28px 0 18px}
+.ph h1{margin:0;font-size:22px;font-weight:700}
+.search{flex:0 1 320px;position:relative}
+.search input{width:100%;height:40px;padding:0 12px 0 36px;font-size:16px;border:1px solid var(--line);border-radius:6px;background:#fff}
+.search input:focus{outline:2px solid var(--brand);outline-offset:-1px}
+.search svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);width:17px;height:17px;stroke:var(--sub);fill:none;stroke-width:2}
 
-/* さがす */
-.search{margin:-20px auto 0;position:relative;z-index:2}
-.search input{width:100%;padding:14px 16px 14px 46px;font-size:17px;border:0;border-radius:16px;
-  background:#fff;box-shadow:0 6px 18px rgba(60,80,40,.16)}
-.search input:focus{outline:3px solid #c9dcb2}
-.search span{position:absolute;left:16px;top:50%;transform:translateY(-50%);font-size:19px}
-
-/* 分類のボタン */
-.tabs{display:flex;gap:8px;overflow-x:auto;padding:14px 2px 4px;scrollbar-width:none}
+/* 分類タブ（下線式） */
+.tabs{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--line);margin-bottom:8px}
 .tabs::-webkit-scrollbar{display:none}
-.tab{flex:none;border:0;border-radius:999px;padding:9px 15px;background:#fff;color:var(--sub);
-  font-weight:700;font-size:14px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
-.tab[aria-pressed="true"]{background:var(--olive);color:#fff}
+.tab{flex:none;border:0;background:none;color:var(--sub);padding:10px 14px;font-size:14px;font-weight:600;
+  border-bottom:3px solid transparent;margin-bottom:-1px;min-height:44px}
+.tab[aria-pressed="true"]{color:var(--brand-d);border-bottom-color:var(--brand)}
 
-h2.sec{font-size:15px;color:var(--olive-d);margin:20px 4px 10px;display:flex;align-items:center;gap:6px}
+/* 区分見出し */
+.sec{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700;margin:26px 0 12px}
+.sec small{font-weight:400;color:var(--sub);font-size:13px}
 
-/* アプリのカード */
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
-.app{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;
-  background:var(--card);border-radius:var(--r);padding:16px 10px 14px;
-  box-shadow:0 2px 8px rgba(60,80,40,.08);border:2px solid transparent;
-  transition:transform .15s, box-shadow .15s}
-.app:active{transform:scale(.96)}
-@media (hover:hover){.app:hover{transform:translateY(-3px);box-shadow:0 8px 20px rgba(60,80,40,.15)}}
-.app:focus-visible{border-color:var(--olive);outline:none}
-.ico{width:64px;height:64px;border-radius:20px;display:grid;place-items:center;font-size:34px;margin-bottom:8px}
-.app .ico{animation:bob 3.2s ease-in-out infinite}
-.app:nth-child(3n+2) .ico{animation-delay:-1s}
-.app:nth-child(3n) .ico{animation-delay:-2s}
-@media (hover:hover){.app:hover .ico{animation:wiggle .5s ease-in-out}}
-.app:active .ico{animation:wiggle .4s ease-in-out}
-@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
-@keyframes wiggle{0%,100%{transform:rotate(0)}25%{transform:rotate(-12deg) scale(1.08)}75%{transform:rotate(12deg) scale(1.08)}}
-.name{font-weight:800;font-size:15px;line-height:1.35}
-.desc{font-size:12.5px;color:var(--sub);margin-top:3px;line-height:1.45}
-.badge{position:absolute;top:8px;right:8px;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px}
-.b-wait{background:#fff4d6;color:#8a6200}
-.app.wait{opacity:.62}
-.app.wait .ico{animation:none;filter:grayscale(.4)}
-.pin{position:absolute;top:6px;left:6px;border:0;background:none;font-size:18px;padding:4px;opacity:.35}
-.pin[aria-pressed="true"]{opacity:1}
-.empty{text-align:center;color:var(--sub);padding:30px 0}
+/* アプリのタイル */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,224px),1fr));gap:12px}
+.app{display:flex;flex-direction:column;gap:10px;background:var(--card);border:1px solid var(--line-l);
+  border-radius:6px;padding:16px;position:relative;box-shadow:0 1px 2px rgba(0,0,0,.04);transition:box-shadow .15s,border-color .15s}
+@media (hover:hover){.app:hover{border-color:var(--line);box-shadow:0 4px 12px rgba(0,0,0,.08)}}
+.app:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.row{display:flex;align-items:center;gap:12px}
+.ico{flex:none;width:40px;height:40px;border-radius:6px;background:var(--brand);display:grid;place-items:center}
+.ico svg{width:22px;height:22px;stroke:#fff;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.name{font-weight:700;font-size:15px;line-height:1.4}
+.desc{font-size:13px;color:var(--sub);line-height:1.55}
+.foot{display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--sub);border-top:1px solid var(--line-l);padding-top:10px;margin-top:auto}
+.tag{font-size:11px;font-weight:700;padding:2px 8px;border-radius:3px;background:#efeeec;color:var(--sub)}
+.app.wait .ico{background:#b9b6b0}
+.app.wait .name{color:var(--sub)}
+.pin{border:0;background:none;padding:0;width:32px;height:32px;display:grid;place-items:center;margin:-6px -6px -6px 0}
+.pin svg{width:17px;height:17px;stroke:#a8a49c;fill:none;stroke-width:1.8}
+.pin[aria-pressed="true"] svg{stroke:#c99a1d;fill:#e8b931}
+.empty{text-align:center;color:var(--sub);padding:40px 0}
 
-/* 色 */
-.c-green{background:#e4f2d8}.c-blue{background:#dcecfb}.c-pink{background:#fde3ec}
-.c-yellow{background:#fff1c9}.c-purple{background:#ece3fb}.c-orange{background:#ffe5d2}.c-teal{background:#d6f3ef}
+/* お知らせ枠 */
+.info{margin:32px 0;background:#fff;border:1px solid var(--line-l);border-left:4px solid var(--brand);border-radius:6px;padding:14px 18px;font-size:14px}
+.info b{display:block;margin-bottom:4px}
+.info ol{margin:0;padding-left:1.3em;color:var(--sub)}
+footer{border-top:1px solid var(--line);background:#fff;font-size:12px;color:var(--sub);padding:16px 0 calc(16px + env(safe-area-inset-bottom))}
 
-/* 下の説明 */
-.help{margin:26px 0 30px;background:#fff;border-radius:var(--r);padding:16px 18px;font-size:14px;color:var(--sub)}
-.help b{color:var(--ink)}
-.help ol{margin:6px 0 0;padding-left:1.3em}
-
-/* ひらく前の確認 */
-.sheet{position:fixed;inset:0;background:rgba(20,30,10,.45);display:none;align-items:flex-end;justify-content:center;z-index:10}
+/* 詳細ダイアログ */
+.sheet{position:fixed;inset:0;background:rgba(35,34,30,.5);display:none;align-items:center;justify-content:center;z-index:10;padding:16px}
 .sheet.on{display:flex}
-.sheet .box{background:#fff;width:100%;max-width:520px;border-radius:24px 24px 0 0;padding:22px 20px calc(22px + env(safe-area-inset-bottom));animation:up .22s ease-out}
-@keyframes up{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
-.sheet .ico{margin:0 auto 10px}
-.sheet h3{margin:0;text-align:center;font-size:19px}
-.sheet .who{text-align:center;color:var(--sub);font-size:13px;margin-top:4px}
-.sheet ul{font-size:14.5px;padding-left:1.2em;margin:12px 0}
-.btn{display:block;width:100%;border:0;border-radius:14px;padding:15px;font-weight:800;font-size:17px;text-align:center}
-.btn-go{background:var(--olive);color:#fff}
-.btn-no{background:none;color:var(--sub);margin-top:6px}
+.box{background:#fff;width:100%;max-width:460px;border-radius:6px;overflow:hidden;box-shadow:0 8px 32px rgba(0,0,0,.2)}
+.box .hd{display:flex;gap:12px;align-items:center;padding:18px 20px;border-bottom:1px solid var(--line-l)}
+.box h3{margin:0;font-size:17px}
+.box .bd{padding:16px 20px}
+.box dl{margin:0;display:grid;grid-template-columns:5em 1fr;gap:8px 12px;font-size:14px}
+.box dt{color:var(--sub)}
+.box dd{margin:0}
+.box dd ul{margin:0;padding-left:1.1em}
+.btns{display:flex;justify-content:flex-end;gap:8px;padding:14px 20px;background:var(--bg);border-top:1px solid var(--line-l)}
+.btn{min-width:96px;height:40px;padding:0 16px;display:grid;place-items:center;border-radius:4px;font-weight:700;font-size:14px;border:1px solid var(--line);background:#fff;color:var(--ink)}
+.btn-go{background:var(--brand);border-color:var(--brand);color:#fff}
+.btn-go[aria-disabled="true"]{background:#c9c6c0;border-color:#c9c6c0;pointer-events:none}
 
-@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media (max-width:600px){
+  .sys,.bar .user{display:none}
+  .ph{margin:20px 0 14px}.ph h1{font-size:20px}.search{flex:1 1 100%}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
 
-<header class="hero">
-  <div class="wrap">
-    <h1>おりーぶ庵 アプリ広場</h1>
-    <p>使いたいアプリを押してください</p>
+<header class="top">
+  <div class="wrap bar">
+    <img class="logo" src="./logo.png" alt="">
+    <span class="co">おりーぶ庵株式会社</span>
+    <span class="sys">業務システム</span>
+    <span class="sp"></span>
+    <span class="user">社内専用</span>
   </div>
-  <span class="leaf l1" aria-hidden="true">🌿</span>
-  <span class="leaf l2" aria-hidden="true">🍃</span>
-  <span class="leaf l3" aria-hidden="true">🫒</span>
 </header>
 
 <main class="wrap">
-  <label class="search">
-    <span aria-hidden="true">🔍</span>
-    <input id="q" type="search" placeholder="さがす（例：シフト、名簿）" aria-label="アプリをさがす">
-  </label>
+  <div class="ph">
+    <h1>アプリ一覧</h1>
+    <label class="search">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="q" type="search" placeholder="アプリ名・業務名で検索" aria-label="アプリを検索">
+    </label>
+  </div>
 
   <nav class="tabs" id="tabs" aria-label="分類"></nav>
 
   <section id="pinSec" hidden>
-    <h2 class="sec">⭐ よく使う</h2>
+    <h2 class="sec">よく使うアプリ</h2>
     <div class="grid" id="pinGrid"></div>
   </section>
 
   <section>
-    <h2 class="sec" id="listTitle">📱 すべてのアプリ</h2>
+    <h2 class="sec" id="listTitle"></h2>
     <div class="grid" id="grid"></div>
-    <p class="empty" id="empty" hidden>見つかりませんでした</p>
+    <p class="empty" id="empty" hidden>該当するアプリはありません</p>
   </section>
 
-  <div class="help">
-    <b>はじめての方へ</b>
+  <div class="info">
+    <b>ご利用方法</b>
     <ol>
-      <li>アプリを押すと、何ができるかが出ます。「ひらく」で始まります。</li>
-      <li>☆を押すと「よく使う」に入ります（この端末だけに記録）。</li>
-      <li>スマホのホーム画面に追加すると、アプリのように使えます。</li>
+      <li>アプリを選ぶと、内容と対象者が表示されます。「開く」で起動します。</li>
+      <li>星印で「よく使うアプリ」に登録できます（この端末のみ）。</li>
+      <li>「準備中」は公開前のアプリです。お問い合わせは総務まで。</li>
     </ol>
-    <p style="margin:10px 0 0">「準備中」は、まだ使えないアプリです。困ったときは総務（岩久保）まで。</p>
   </div>
 </main>
+<footer><div class="wrap">© おりーぶ庵株式会社</div></footer>
 
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sTitle">
   <div class="box">
-    <div class="ico" id="sIco"></div>
-    <h3 id="sTitle"></h3>
-    <p class="who" id="sWho"></p>
-    <ul id="sCan"></ul>
-    <a class="btn btn-go" id="sGo" target="_blank" rel="noopener">ひらく</a>
-    <button class="btn btn-no" id="sNo">もどる</button>
+    <div class="hd"><span class="ico" id="sIco"></span><h3 id="sTitle"></h3></div>
+    <div class="bd">
+      <dl>
+        <dt>内容</dt><dd id="sDesc"></dd>
+        <dt>対象者</dt><dd id="sWho"></dd>
+        <dt>できること</dt><dd><ul id="sCan"></ul></dd>
+      </dl>
+    </div>
+    <div class="btns">
+      <button class="btn" id="sNo">閉じる</button>
+      <a class="btn btn-go" id="sGo" target="_blank" rel="noopener">開く</a>
+    </div>
   </div>
 </div>
 
 <script>
+{
 /* ============================================================
-   アプリの一覧（ここだけ書きかえる）
-   id    : 英数字の名前（変えない）
-   url   : 空なら「準備中」になる
-   cat   : 分類（CATS の名前）
-   who   : 使う人
-   can   : 何ができるか（短く2〜3個）
+   アプリ一覧（ここだけ書きかえる）
+   id   : 英数字の名前（変えない）
+   icon : 下の ICONS の名前
+   url  : 空なら「準備中」
+   cat  : 分類（CATS の名前）
    ============================================================ */
-const CATS = ['すべて','現場','事務・総務','書類・監査','その他'];
+const CATS = ['すべて','現場業務','総務・人事','書類・監査','その他'];
 const APPS = [
-  {id:'shift-kibou', name:'シフト希望', icon:'📅', color:'blue', cat:'現場',
-   url:'https://olive-an.github.io/olive-anshift/', who:'職員みんな',
-   desc:'来月の希望を出す', can:['休み・出勤の希望を送る','スマホからそのまま送れる']},
-  {id:'dakoku', name:'打刻', icon:'⏰', color:'orange', cat:'現場',
-   url:'https://olive-an.github.io/olive-attendance/', who:'職員みんな',
-   desc:'出勤・退勤を記録', can:['出勤・退勤を押す','夜勤・直行直帰にも対応']},
-  {id:'rinen', name:'理念手帳', icon:'📖', color:'teal', cat:'現場',
-   url:'./rinen.html', who:'職員みんな',
-   desc:'会社の理念を読む', can:['おりーぶ庵の理念をいつでも読める']},
-  {id:'meibo', name:'従業員名簿', icon:'👥', color:'green', cat:'事務・総務',
+  {id:'shift-kibou', name:'シフト希望提出', icon:'calendar', cat:'現場業務',
+   url:'https://olive-an.github.io/olive-anshift/', who:'全職員',
+   desc:'翌月の勤務希望を提出します', can:['休日・出勤の希望を提出','スマートフォンから提出可能']},
+  {id:'dakoku', name:'勤怠打刻', icon:'clock', cat:'現場業務',
+   url:'https://olive-an.github.io/olive-attendance/', who:'全職員',
+   desc:'出勤・退勤を記録します', can:['出勤・退勤の打刻','夜勤・直行直帰に対応']},
+  {id:'meibo', name:'従業員名簿', icon:'users', cat:'総務・人事',
    url:'./roster/', who:'総務・管理者',
-   desc:'職員の情報を見る', can:['名簿を見る（閲覧のみ）','資格証のPDFを保存']},
-  {id:'meishi', name:'名刺管理', icon:'💳', color:'pink', cat:'事務・総務',
+   desc:'従業員情報を閲覧します', can:['名簿の閲覧（閲覧のみ）','資格証PDFの保存']},
+  {id:'meishi', name:'名刺管理', icon:'card', cat:'総務・人事',
    url:'./meishi.html', who:'事務',
-   desc:'もらった名刺を整理', can:['名刺を登録してさがす']},
-  {id:'ai-os', name:'AI-OS（書類工場）', icon:'🤖', color:'purple', cat:'書類・監査',
+   desc:'受領した名刺を管理します', can:['名刺の登録・検索']},
+  {id:'ai-os', name:'AI-OS 書類作成', icon:'doc', cat:'書類・監査',
    url:'./ai-os.html', who:'総務・管理者',
-   desc:'行政書類を自動で作る', can:['シフト集計','変更届・付表12','個別支援計画書']},
+   desc:'行政書類の作成を支援します', can:['シフト集計','変更届・付表12','個別支援計画書']},
+  {id:'rinen', name:'理念手帳', icon:'book', cat:'その他',
+   url:'./rinen.html', who:'全職員',
+   desc:'経営理念・行動指針を閲覧します', can:['経営理念の閲覧']},
 
-  /* ↓ URLが決まったら url に入れる（入れるまで「準備中」） */
-  {id:'gijiroku', name:'議事録', icon:'🎙️', color:'yellow', cat:'書類・監査',
-   url:'', who:'委員会の担当', desc:'録音から議事録', can:['録音ファイルを文字にする','議事録の形にまとめる']},
-  {id:'hiyari', name:'ヒヤリハット', icon:'⚠️', color:'orange', cat:'現場',
-   url:'', who:'職員みんな', desc:'ヒヤリハットを報告', can:['フォームから報告','様式㉖に自動で転記']},
-  {id:'bihin', name:'備品発注', icon:'📦', color:'teal', cat:'事務・総務',
-   url:'', who:'ホーム管理者', desc:'消耗品をたのむ', can:['発注を送る','届いたかを確認']},
-  {id:'shokuji', name:'食事・宿泊', icon:'🍱', color:'yellow', cat:'事務・総務',
-   url:'', who:'事務', desc:'食事と宿泊の実績', can:['利用者さんの食事・宿泊を集計']},
-  {id:'receipt', name:'レシート読み取り', icon:'🧾', color:'pink', cat:'事務・総務',
-   url:'', who:'経理', desc:'レシートを写真で記録', can:['写真から金額を読み取る']},
-  {id:'kasan', name:'加算チェッカー', icon:'✅', color:'green', cat:'書類・監査',
-   url:'', who:'管理者', desc:'取りこぼしを確認', can:['とれていない加算をさがす']},
-  {id:'icf', name:'ICF・課題分析', icon:'🧩', color:'purple', cat:'書類・監査',
-   url:'', who:'サビ管', desc:'アセスメントの入力', can:['ICFの分析','課題分析シート']},
-  {id:'koutei', name:'工程カレンダー', icon:'🗓️', color:'blue', cat:'その他',
-   url:'', who:'確認中', desc:'予定を共有', can:['（内容を確認中）']},
+  /* URLが決まったら url に入れる（入れるまで「準備中」） */
+  {id:'hiyari', name:'ヒヤリハット報告', icon:'alert', cat:'現場業務',
+   url:'', who:'全職員', desc:'事故・ヒヤリハットを報告します', can:['フォームで報告','様式㉖へ自動転記']},
+  {id:'bihin', name:'備品発注', icon:'box', cat:'総務・人事',
+   url:'', who:'ホーム管理者', desc:'備品・消耗品を発注します', can:['発注依頼','納品状況の確認']},
+  {id:'shokuji', name:'食事・宿泊実績', icon:'list', cat:'総務・人事',
+   url:'', who:'事務', desc:'利用者の食事・宿泊を集計します', can:['食事・宿泊実績の集計']},
+  {id:'receipt', name:'レシート読取', icon:'receipt', cat:'総務・人事',
+   url:'', who:'経理', desc:'レシートを写真で記録します', can:['写真から金額を読み取り']},
+  {id:'gijiroku', name:'議事録作成', icon:'mic', cat:'書類・監査',
+   url:'', who:'委員会担当', desc:'録音から議事録を作成します', can:['録音の文字起こし','議事録の作成']},
+  {id:'kasan', name:'加算チェック', icon:'check', cat:'書類・監査',
+   url:'', who:'管理者', desc:'未算定の加算を確認します', can:['算定漏れの加算を確認']},
+  {id:'icf', name:'ICF・課題分析', icon:'grid', cat:'書類・監査',
+   url:'', who:'サービス管理責任者', desc:'アセスメントを入力します', can:['ICF分析','課題分析シート']},
+  {id:'koutei', name:'工程カレンダー', icon:'calendar', cat:'その他',
+   url:'', who:'確認中', desc:'予定を共有します', can:['内容確認中']},
 ];
+
+const ICONS = {
+  calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  book:'<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5M9 7h6"/>',
+  users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M21.5 20a6.5 6.5 0 0 0-4-6"/>',
+  card:'<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="11" r="2"/><path d="M5.5 16a3 3 0 0 1 6 0M14 10h4M14 14h4"/>',
+  doc:'<path d="M6 3h8l5 5v13H6z"/><path d="M14 3v5h5M9 13h7M9 17h7"/>',
+  mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
+  alert:'<path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17.5v.01"/>',
+  box:'<path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/>',
+  list:'<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/>',
+  receipt:'<path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z"/><path d="M9 8h6M9 12h6"/>',
+  check:'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="m8 12 3 3 5-6"/>',
+  grid:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>'
+};
+const STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>';
 
 /* ---------- ここから下は触らない ---------- */
 const $ = s=>document.querySelector(s);
 const esc = s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const svg = n=>`<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]||ICONS.doc}</svg>`;
 let cat='すべて', pins=[];
 try{pins=JSON.parse(localStorage.getItem('olive-pins')||'[]')}catch(e){}
 const savePins=()=>{try{localStorage.setItem('olive-pins',JSON.stringify(pins))}catch(e){}};
@@ -225,11 +247,10 @@ const savePins=()=>{try{localStorage.setItem('olive-pins',JSON.stringify(pins))}
 function card(a){
   const wait=!a.url, pinned=pins.includes(a.id);
   return `<a class="app${wait?' wait':''}" href="#" data-id="${a.id}" aria-label="${esc(a.name)}${wait?'（準備中）':''}">
-    <button class="pin" data-pin="${a.id}" aria-pressed="${pinned}" aria-label="よく使うに入れる">${pinned?'⭐':'☆'}</button>
-    ${wait?'<span class="badge b-wait">準備中</span>':''}
-    <span class="ico c-${a.color}" aria-hidden="true">${a.icon}</span>
-    <span class="name">${esc(a.name)}</span>
-    <span class="desc">${esc(a.desc)}</span></a>`;
+    <span class="row"><span class="ico">${svg(a.icon)}</span><span class="name">${esc(a.name)}</span></span>
+    <span class="desc">${esc(a.desc)}</span>
+    <span class="foot"><span>${wait?'<span class="tag">準備中</span>':'対象：'+esc(a.who)}</span>
+      <button class="pin" data-pin="${a.id}" aria-pressed="${pinned}" aria-label="よく使うアプリに登録">${STAR}</button></span></a>`;
 }
 function draw(){
   const q=$('#q').value.trim().toLowerCase();
@@ -238,12 +259,25 @@ function draw(){
   const list=APPS.filter(hit).sort((x,y)=>(!x.url)-(!y.url));
   $('#grid').innerHTML=list.map(card).join('');
   $('#empty').hidden=list.length>0;
-  $('#listTitle').textContent=cat==='すべて'?'📱 すべてのアプリ':'📂 '+cat;
+  $('#listTitle').innerHTML=esc(cat==='すべて'?'すべてのアプリ':cat)+` <small>${list.length}件</small>`;
   const p=APPS.filter(a=>pins.includes(a.id));
   $('#pinSec').hidden=!p.length||!!q;
   $('#pinGrid').innerHTML=p.map(card).join('');
   $('#tabs').innerHTML=CATS.map(c=>`<button class="tab" aria-pressed="${c===cat}">${c}</button>`).join('');
 }
+function openSheet(a){
+  $('#sIco').innerHTML=svg(a.icon);
+  $('#sIco').style.background=a.url?'':'#b9b6b0';
+  $('#sTitle').textContent=a.name;
+  $('#sDesc').textContent=a.desc;
+  $('#sWho').textContent=a.who;
+  $('#sCan').innerHTML=a.can.map(x=>`<li>${esc(x)}</li>`).join('');
+  const go=$('#sGo');
+  if(a.url){go.href=a.url;go.textContent='開く';go.removeAttribute('aria-disabled');}
+  else{go.removeAttribute('href');go.textContent='準備中';go.setAttribute('aria-disabled','true');}
+  $('#sheet').classList.add('on');$('#sNo').focus();
+}
+const closeSheet=()=>$('#sheet').classList.remove('on');
 document.addEventListener('click',e=>{
   const pb=e.target.closest('[data-pin]');
   if(pb){e.preventDefault();e.stopPropagation();const id=pb.dataset.pin;
@@ -251,25 +285,15 @@ document.addEventListener('click',e=>{
   const t=e.target.closest('.tab');
   if(t){cat=t.textContent;draw();return;}
   const c=e.target.closest('.app');
-  if(c){e.preventDefault();open(APPS.find(a=>a.id===c.dataset.id));}
+  if(c){e.preventDefault();openSheet(APPS.find(a=>a.id===c.dataset.id));}
 });
-function open(a){
-  $('#sIco').className='ico c-'+a.color;$('#sIco').textContent=a.icon;
-  $('#sTitle').textContent=a.name;
-  $('#sWho').textContent='使う人：'+a.who;
-  $('#sCan').innerHTML=a.can.map(x=>`<li>${esc(x)}</li>`).join('');
-  const go=$('#sGo');
-  if(a.url){go.href=a.url;go.textContent='ひらく';go.style.opacity=1;go.style.pointerEvents='auto';}
-  else{go.removeAttribute('href');go.textContent='準備中です';go.style.opacity=.5;go.style.pointerEvents='none';}
-  $('#sheet').classList.add('on');go.focus();
-}
-const close=()=>$('#sheet').classList.remove('on');
-$('#sNo').onclick=close;
-$('#sheet').onclick=e=>{if(e.target.id==='sheet')close();};
-$('#sGo').addEventListener('click',close);
-document.addEventListener('keydown',e=>{if(e.key==='Escape')close();});
+$('#sNo').onclick=closeSheet;
+$('#sheet').onclick=e=>{if(e.target.id==='sheet')closeSheet();};
+$('#sGo').addEventListener('click',closeSheet);
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet();});
 $('#q').addEventListener('input',draw);
 draw();
+}
 </script>
 </body>
 </html>
