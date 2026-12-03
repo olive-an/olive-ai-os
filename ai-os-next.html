@@ -6735,7 +6735,7 @@ function openCalPanel(){
 /* この画面の版（直したときに書きかえます）
    ★iPad・携帯のブラウザは古い画面をしまいこむことがあるので、
      「🔄 最新にする」でキャッシュを通さずに読み直せるようにしています。 */
-const AIOS_VER = '試作 2026-11-25n3';
+const AIOS_VER = '試作 2026-12-03n4';
 // ホーム画面のアイコンから開いているか（＝アプリとして使っているか）
 const aiosApp = ()=> (window.matchMedia && matchMedia('(display-mode: standalone)').matches)
                    || navigator.standalone === true;
@@ -8554,9 +8554,19 @@ function homeToday(){
 
 /* 状態は、色だけでなく必ず文字でも出します（指示書6） */
 const HOME_LV_TEXT = { red:'期限超過', orange:'確認待ち', green:'通常業務', gray:'確認待ち' };
+/* 赤は「過ぎている」と「30日以内」の両方をふくむので、文言は中身で分けます */
+function homeLvText(x){
+  if(x.lv==='red'){
+    const s=(x.s||'')+' '+(x.t||'');
+    if(/超過/.test(s)) return '期限超過';
+    if(/あと\d+日/.test(s)) return '期限間近';
+    return '要対応';
+  }
+  return HOME_LV_TEXT[x.lv]||'通常業務';
+}
 function homeRowHtml(x){
   const it=homeItem(x.k)||{};
-  const st=HOME_LV_TEXT[x.lv]||'通常業務';
+  const st=homeLvText(x);
   return `<div class="hrow" data-open="${x.k}" role="button" tabindex="0">
     <div class="hbar lv-${x.lv}"></div>
     <span class="hnd" style="background:${aiTileBg(x.k)}">${aiTileHtml(x.k,'')}</span>
@@ -8827,13 +8837,13 @@ function aiosJSet(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(
 /* ── 中央上部：対応待ち件数・期限の近い業務 ── */
 function aiosStatRender(today){
   const el=document.getElementById('statRow'); if(!el) return;
-  const red   = today.filter(x=>x.lv==='red').length;
-  const orange= today.filter(x=>x.lv==='orange').length;
+  const red   = today.filter(x=>homeLvText(x)==='期限超過').length;
+  const orange= today.filter(x=>x.lv==='orange' || (x.lv==='red' && homeLvText(x)!=='期限超過')).length;
   const wait  = red+orange;
   const near  = today.find(x=>x.lv==='red') || today.find(x=>x.lv==='orange');
   const cards = [
     {lv: red?'lv-red':'', v:red, l:'期限超過', n:red?'すぐに対応してください':'ありません'},
-    {lv: orange?'lv-orange':'', v:orange, l:'確認待ち', n:orange?'期限が近づいています':'ありません'},
+    {lv: orange?'lv-orange':'', v:orange, l:'期限間近・確認待ち', n:orange?'期限が近づいています':'ありません'},
     {lv:'lv-green', v:today.length, l:'今日みておきたいこと', n:near?near.t:'急ぎはありません'},
   ];
   el.innerHTML = cards.map(c=>

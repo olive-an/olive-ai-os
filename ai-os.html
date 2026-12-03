@@ -6567,7 +6567,7 @@ function openCalPanel(){
 /* この画面の版（直したときに書きかえます）
    ★iPad・携帯のブラウザは古い画面をしまいこむことがあるので、
      「🔄 最新にする」でキャッシュを通さずに読み直せるようにしています。 */
-const AIOS_VER = '2026-11-18c';
+const AIOS_VER = '2026-12-03a';
 // ホーム画面のアイコンから開いているか（＝アプリとして使っているか）
 const aiosApp = ()=> (window.matchMedia && matchMedia('(display-mode: standalone)').matches)
                    || navigator.standalone === true;
@@ -8375,9 +8375,19 @@ function homeToday(){
 
 /* 状態は、色だけでなく必ず文字でも出します（指示書6） */
 const HOME_LV_TEXT = { red:'期限超過', orange:'確認待ち', green:'通常業務', gray:'確認待ち' };
+/* 赤は「過ぎている」と「30日以内」の両方をふくむので、文言は中身で分けます */
+function homeLvText(x){
+  if(x.lv==='red'){
+    const s=(x.s||'')+' '+(x.t||'');
+    if(/超過/.test(s)) return '期限超過';
+    if(/あと\d+日/.test(s)) return '期限間近';
+    return '要対応';
+  }
+  return HOME_LV_TEXT[x.lv]||'通常業務';
+}
 function homeRowHtml(x){
   const it=homeItem(x.k)||{};
-  const st=HOME_LV_TEXT[x.lv]||'通常業務';
+  const st=homeLvText(x);
   return `<div class="hrow" data-open="${x.k}" role="button" tabindex="0">
     <div class="hbar lv-${x.lv}"></div>
     <span class="hnd" style="background:${aiTileBg(x.k)}">${aiTileHtml(x.k,'')}</span>
