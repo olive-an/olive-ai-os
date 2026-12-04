@@ -1148,6 +1148,35 @@
     .bizBtn .bi svg{ width:30px; height:30px }
     .bizBtn .bn{ font-size:14px }
   }
+
+  /* ===== 車両フォルダー（iPhoneのフォルダーのような入口）===== */
+  .shaApps{ display:grid; grid-template-columns:repeat(auto-fill,minmax(104px,1fr)); gap:16px 10px; padding:6px 2px 4px }
+  .shaApp{ all:unset; box-sizing:border-box; cursor:pointer; display:flex; flex-direction:column; align-items:center;
+    gap:8px; padding:10px 4px; border-radius:14px; text-align:center; position:relative; min-height:112px }
+  .shaApp:hover{ background:var(--head-bg) }
+  .shaApp:focus-visible{ outline:3px solid var(--navy); outline-offset:2px }
+  .shaApp .ai{ width:64px; height:64px; border-radius:18px; background:var(--navy); display:flex; align-items:center;
+    justify-content:center; font-size:32px; box-shadow:0 2px 6px rgba(16,32,48,.18) }
+  .shaApp .an{ font-size:14px; font-weight:700; color:var(--ink); line-height:1.3 }
+  .shaApp .ab{ position:absolute; top:4px; left:calc(50% + 20px); min-width:24px; height:24px; box-sizing:border-box;
+    border-radius:12px; background:#B42318; color:#fff; font-size:12px; font-weight:800; display:flex; align-items:center;
+    justify-content:center; padding:0 6px; border:2px solid #fff }
+  .shaApp .ab.gray{ background:#374151 }
+  .shaBackBtn{ margin-bottom:10px }
+  .shaRec{ border:1px solid var(--line); border-radius:12px; padding:10px 12px; margin-bottom:8px; background:#fff }
+  .shaGrid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(130px,1fr)); gap:10px }
+  .shaCal{ display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:3px }
+  .shaCal .h{ font-size:12px; text-align:center; color:var(--sub); font-weight:700 }
+  .shaCal .d{ min-height:62px; border:1px solid var(--line); border-radius:6px; padding:3px; font-size:12px; background:#fff; overflow:hidden; min-width:0 }
+  .shaCal .d.o{ background:#F3F4F6; color:#6B7280 }
+  .shaCal .d.t{ outline:2px solid var(--navy); outline-offset:-2px }
+  .shaCal .ev{ display:block; font-size:10.5px; border-radius:4px; padding:1px 3px; margin-top:2px; color:#fff;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+  /* ランチャー・メニューの「車両」はフォルダーの形 */
+  .bizBtn .bi.fold{ background:var(--head-bg) !important; display:grid !important; grid-template-columns:repeat(3,1fr);
+    grid-auto-rows:1fr; gap:2px; padding:5px; box-sizing:border-box }
+  .bizBtn .bi.fold i{ background:var(--navy); border-radius:3px; font-style:normal; font-size:9px; line-height:1;
+    display:flex; align-items:center; justify-content:center; overflow:hidden }
 </style>
 
 <header>
@@ -5720,18 +5749,21 @@ function openSharyouPanel(){
   if(!p){
     p=document.createElement('div'); p.className='modal'; p.id='sharyouPanel';
     p.innerHTML=`<div class="sheet" style="max-width:680px">
-      <div class="sheetHead"><b>🚗 車両AI（車両台帳・期限管理）</b><span class="grow"></span>
+      <div class="sheetHead"><b>🚗 車両</b><span class="grow"></span>
         <button onclick="document.getElementById('sharyouPanel').hidden=true">✕</button></div>
       <div class="sheetBody" id="shaBody"></div></div>`;
     p.addEventListener('click',ev=>{ if(ev.target.id==='sharyouPanel') p.hidden=true; });
     document.body.appendChild(p);
   }
-  p.hidden=false; shaRender();
+  if(shaGasOn()) sharyouData=null;
+  p.hidden=false; shaRender(shaFolder);
+  if(shaGasOn()) shaGasRefresh().then(()=>shaRerender())
+    .catch(()=>banner('⚠ 車両管理表につながりませんでした（前回読み込んだ内容を表示しています）'));
   // 共有フォルダを覚えていれば、開いたときに自動で読み直す
   shaAutoUpdate(false).then(r=>{
     if(!r || r.same || r.err) return;
     if(!r.add && !r.upd) return;
-    shaRenderList();
+    shaFolder();
     banner(`📂 共有フォルダから更新しました（${r.name}）`);
     logLine(`<b>車両AI</b>：共有フォルダの「${hkEsc(r.name)}」から自動更新`);
   });
@@ -5741,13 +5773,18 @@ function shaNote(){
 }
 // 車両データは合言葉なしで開きます（利用者さんの個人情報ではないため）
 function shaRead(){
+  if(shaGasOn()){ const c=shaGasCache(); return c&&c.cars ? shaFromSheet(c.cars) : []; }
+  return shaReadLocal();
+}
+function shaReadLocal(){
   try{ const r=localStorage.getItem(SHARYOU_PLAIN); return r?JSON.parse(r):null; }catch(e){ return null; }
 }
-function shaRender(){
+function shaRender(next){
+  const go = next || shaRenderList;
   const b=document.getElementById('shaBody');
-  if(sharyouData){ shaRenderList(); return; }
+  if(sharyouData){ go(); return; }
   const plain = shaRead();
-  if(plain){ sharyouData=plain; shaRenderList(); return; }
+  if(plain){ sharyouData=plain; go(); return; }
   // 以前に合言葉つきで保存したデータがあれば引き継ぐ
   const old = secStored(SHARYOU_KEY);
   if(old){
@@ -5757,13 +5794,13 @@ function shaRender(){
         sharyouData = r.data;
         await shaPersist();
         localStorage.removeItem(SHARYOU_KEY); secForget(SHARYOU_KEY);
-        shaRenderList();
+        go();
         banner('🚗 以前の車両データを引き継ぎました');
       }else{ shaRenderTakeOver(old); }
     });
     return;
   }
-  sharyouData=[]; shaRenderList();             // まっさらな状態から開始
+  sharyouData=[]; go();             // まっさらな状態から開始
 }
 // 合言葉を覚えていない端末のための引き継ぎ画面
 function shaRenderTakeOver(old){
@@ -5795,7 +5832,13 @@ function shaRenderTakeOver(old){
     sharyouData=[]; await shaPersist(); shaRenderList(); shaPhotoGC();
   });
 }
-async function shaPersist(){ localStorage.setItem(SHARYOU_PLAIN, JSON.stringify(sharyouData)); }
+async function shaPersist(){
+  if(shaGasOn()){                                   // つないでいるときは写真の対応だけを保存
+    const pm=shaPhotoMap(); (sharyouData||[]).forEach(v=>{ if(v._id) pm[v._id]=v.photos||[]; }); shaPhotoMapSave(pm); return;
+  }
+  (sharyouData||[]).forEach(v=>{ if(!v._id) v._id='car'+Date.now().toString(36)+Math.random().toString(36).slice(2,6); });
+  localStorage.setItem(SHARYOU_PLAIN, JSON.stringify(sharyouData));
+}
 
 // --- 一覧（期限の近い順）---
 // 共有フォルダの状態表示
@@ -5948,6 +5991,8 @@ async function shaPhotoFill(root){                      // <img data-ph="id"> �
 async function shaPhotoGC(){                            // どの車両にも使われていない写真を片づける
   const used=new Set();
   (sharyouData||[]).forEach(v=>(v.photos||[]).forEach(ph=>used.add(ph.id)));
+  (shaReadLocal()||[]).forEach(v=>(v.photos||[]).forEach(ph=>used.add(ph.id)));
+  Object.values(shaPhotoMap()).forEach(a=>(a||[]).forEach(ph=>used.add(ph.id)));
   await aiosFileGC(['v'], used);
 }
 // カメラで撮る（カメラが使えない端末は、写真を選ぶ画面に切り替えます）
@@ -5964,6 +6009,660 @@ async function shaPhotoFromFiles(files){
   }
   return pages;
 }
+/* =========================================================================
+   ▼▼▼ 車両フォルダー（iPhoneのフォルダーのように、中にアプリが並ぶ）▼▼▼
+   車両台帳／点検・修理記録／使用記録（運転日報）／写真アルバム／期限カレンダー
+   ・データはこの端末の中に保存し、どこにも送りません（控えには入ります）
+   ・点検・日報は、車ごとの内部番号（_id）で車とつなぎます（車名を変えても切れません）
+   ========================================================================= */
+function shaUid(p){ return (p||'x')+Date.now().toString(36)+Math.random().toString(36).slice(2,6); }
+function shaRecs(k){ if(shaGasOn() && (k==='aiosShaRepairV1'||k==='aiosShaLogV1')) return shaGRecs(k, shaGasCache()); try{ const a=JSON.parse(localStorage.getItem(k)||'[]'); return Array.isArray(a)?a:[]; }catch(e){ return []; } }
+function shaRecsSet(k,a){ localStorage.setItem(k, JSON.stringify(a)); }
+function shaCars(){ return sharyouData || shaRead() || []; }
+function shaCarById(id){ return shaCars().find(v=>v._id===id) || null; }
+function shaCarLabel(v){ return v ? (v.name||v.no||'（車名なし）') : ''; }
+function shaRecCar(r){ const v=shaCarById(r.car); return v ? shaCarLabel(v) : (r.carName||'（車両なし）'); }
+function shaCarOpts(sel){
+  return shaCars().map(v=>`<option value="${hkEsc(v._id||'')}" ${v._id===sel?'selected':''}>${hkEsc(shaCarLabel(v))}${v.no&&v.name?'（'+hkEsc(v.no)+'）':''}</option>`).join('');
+}
+function shaYmdSlash(x){ return /^\d{4}-\d{2}-\d{2}$/.test(String(x||'')) ? String(x).replace(/-/g,'/') : (x||''); }
+function shaToday(){ const d=new Date(); return shaToYmd(d); }
+const SHA_REPAIR_KINDS = ['点検','修理','オイル交換','タイヤ交換','車検','洗車・清掃','その他'];
+
+/* ---- 表の印刷・Excel保存（点検・日報で共通）---- */
+function shaTablePrint(title, sub, cols, rows){
+  const html = `<!doctype html><html lang="ja"><head><meta charset="utf-8"><title>${hkEsc(title)}</title>
+<style>
+  @page{ size:A4 landscape; margin:12mm }
+  body{ font-family:"Yu Gothic","Hiragino Sans","Meiryo",sans-serif; color:#111; font-size:9.5pt; margin:0 }
+  h1{ font-size:15pt; margin:0 0 2px } .sub{ font-size:9pt; color:#333; margin:0 0 8px }
+  table{ border-collapse:collapse; width:100% }
+  th,td{ border:1px solid #333; padding:4px 5px; vertical-align:top; word-break:break-all }
+  th{ background:#e8eef5; font-weight:700; white-space:nowrap }
+  thead{ display:table-header-group } tr{ page-break-inside:avoid }
+</style></head><body><h1>${hkEsc(title)}</h1><p class="sub">${hkEsc(sub)}</p>
+<table><thead><tr>${cols.map(c=>`<th>${hkEsc(c[0])}</th>`).join('')}</tr></thead><tbody>
+${rows.map(r=>`<tr>${r.map(c=>`<td>${hkEsc(c)}</td>`).join('')}</tr>`).join('')}
+</tbody></table>
+<script>window.onload=function(){ setTimeout(function(){ window.print(); }, 200); };<\/script></body></html>`;
+  const w=window.open('', '_blank');
+  if(!w){ alert('印刷用の画面を開けませんでした。ポップアップを許可してから、もう一度お試しください。'); return; }
+  w.document.open(); w.document.write(html); w.document.close();
+}
+async function shaTableXlsx(title, sheetName, sub, cols, rows){
+  if(typeof JSZip==='undefined') throw new Error('Excelを作る部品を読み込めませんでした');
+  const esc=t=>String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  const col=n=>{ let s=''; n++; while(n){ const m=(n-1)%26; s=String.fromCharCode(65+m)+s; n=Math.floor((n-1)/26); } return s; };
+  const cell=(r,c,t,st)=>`<c r="${col(c)}${r}" s="${st}" t="inlineStr"><is><t xml:space="preserve">${esc(t)}</t></is></c>`;
+  let x = `<row r="1">${cell(1,0,title,3)}</row><row r="2">${cell(2,0,sub,0)}</row>`
+        + `<row r="3">${cols.map((h,i)=>cell(3,i,h[0],1)).join('')}</row>`;
+  rows.forEach((r,ri)=>{ const R=ri+4; x += `<row r="${R}">${r.map((t,i)=>cell(R,i,t,2)).join('')}</row>`; });
+  const last=col(cols.length-1)+Math.max(3,rows.length+3);
+  const z=new JSZip();
+  z.file('[Content_Types].xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`);
+  z.file('_rels/.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`);
+  z.file('xl/workbook.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="${esc(sheetName)}" sheetId="1" r:id="rId1"/></sheets><definedNames><definedName name="_xlnm.Print_Titles" localSheetId="0">'${esc(sheetName)}'!$3:$3</definedName></definedNames></workbook>`);
+  z.file('xl/_rels/workbook.xml.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`);
+  z.file('xl/worksheets/sheet1.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><dimension ref="A1:${last}"/>
+<sheetViews><sheetView workbookViewId="0"><pane ySplit="3" topLeftCell="A4" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>
+<sheetFormatPr defaultRowHeight="18"/>
+<cols>${cols.map((h,i)=>`<col min="${i+1}" max="${i+1}" width="${h[1]}" customWidth="1"/>`).join('')}</cols>
+<sheetData>${x}</sheetData>
+<pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/>
+<pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>`);
+  z.file('xl/styles.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+<fonts count="3"><font><sz val="11"/><name val="游ゴシック"/></font><font><b/><sz val="11"/><name val="游ゴシック"/></font><font><b/><sz val="14"/><name val="游ゴシック"/></font></fonts>
+<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE8EEF5"/><bgColor indexed="64"/></patternFill></fill></fills>
+<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color auto="1"/></left><right style="thin"><color auto="1"/></right><top style="thin"><color auto="1"/></top><bottom style="thin"><color auto="1"/></bottom><diagonal/></border></borders>
+<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
+<cellXfs count="4">
+<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
+<xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
+<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>
+<xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/>
+</cellXfs><cellStyles count="1"><cellStyle name="標準" xfId="0" builtinId="0"/></cellStyles></styleSheet>`);
+  return z.generateAsync({type:'blob', mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+}
+async function shaSaveTable(base, title, sheetName, sub, cols, rows){
+  try{
+    const d=new Date(), z=n=>String(n).padStart(2,'0');
+    const name=`${base}_${d.getFullYear()}${z(d.getMonth()+1)}${z(d.getDate())}.xlsx`;
+    await aiosSaveBlob(await shaTableXlsx(title, sheetName, sub, cols, rows), name);
+    banner(`💾 ${name} を保存しました`);
+    logLine(`<b>車両</b>：${name} を保存`);
+  }catch(e){ if(e && e.name!=='AbortError') alert('保存できませんでした：'+(e.message||e)); }
+}
+
+/* ---- 車両管理表のExcelから、点検・修理記録と使用記録も読み込む（初回のみ）---- */
+function shaXTime(v){
+  if(v==null||v==='') return '';
+  if(v instanceof Date) return String(v.getHours()).padStart(2,'0')+':'+String(v.getMinutes()).padStart(2,'0');
+  if(typeof v==='number' && v<1){ const m=Math.round(v*1440); return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0'); }
+  return String(v).trim();
+}
+function shaXNum(v){ if(v==null||v==='') return ''; const n=Number(String(v).replace(/[,，円kmＬL\s]/g,'')); return isFinite(n)?String(n):String(v).trim(); }
+function shaXFindCar(name, mgr){
+  const nz=s=>String(s||'').replace(/[\s　]/g,'');
+  const cars=shaCars();
+  let v = cars.find(c=>nz(c.name)===nz(name)) || cars.find(c=>nz(name) && nz(c.name).endsWith(nz(name)));
+  if(!v && mgr) v = cars.find(c=>new RegExp('管理No\\.?'+String(mgr).trim()+'(?!\\d)').test(c.memo||''));
+  return v;
+}
+function shaXParseSheet(wb, re, need){
+  const sn=wb.SheetNames.find(n=>re.test(n)); if(!sn) return null;
+  const rows=XLSX.utils.sheet_to_json(wb.Sheets[sn], {header:1, raw:true, defval:null});
+  let h=-1; for(let r=0;r<Math.min(rows.length,15);r++){ const c=(rows[r]||[]).map(shaNz); if(need.every(n=>c.includes(n))){ h=r; break; } }
+  if(h<0) return null;
+  const H=(rows[h]||[]).map(shaNz), ci=(...ns)=>{ for(const n of ns){ const i=H.indexOf(n); if(i>=0) return i; } return -1; };
+  return {rows:rows.slice(h+1), ci};
+}
+function shaXImport(wb, kind){
+  const out=[];
+  if(kind==='repair'){
+    const t=shaXParseSheet(wb, /点検|修理/, ['日付','内容']); if(!t) return out;
+    const c={d:t.ci('日付'), m:t.ci('管理No'), n:t.ci('車種名','車名'), k:t.ci('区分'), x:t.ci('内容'), v:t.ci('依頼先業者','依頼先','業者'),
+             y:t.ci('金額円','金額'), nx:t.ci('次回予定日'), memo:t.ci('備考')};
+    for(const r of t.rows){
+      const g=i=>i>=0?r[i]:null; if(!g(c.d) && !g(c.x)) continue;
+      const v=shaXFindCar(shaCell(g(c.n)), shaCell(g(c.m)));
+      out.push({id:shaUid('rp'), date:shaToYmd(g(c.d))||shaCell(g(c.d)), car:v?v._id:'', carName:shaCell(g(c.n)),
+        kind:shaCell(g(c.k))||'その他', content:shaCell(g(c.x)), vendor:shaCell(g(c.v)), cost:shaXNum(g(c.y)),
+        next:shaToYmd(g(c.nx))||'', memo:shaCell(g(c.memo))});
+    }
+  }else{
+    const t=shaXParseSheet(wb, /使用記録|運転日報/, ['日付','運転者']); if(!t) return out;
+    const c={d:t.ci('日付'), m:t.ci('管理No'), n:t.ci('車種名','車名'), dr:t.ci('運転者'), to:t.ci('行先目的','行先'),
+             o:t.ci('出発時刻'), b:t.ci('帰着時刻'), m1:t.ci('出発時メーターkm','出発時メーター'), m2:t.ci('帰着時メーターkm','帰着時メーター'),
+             f:t.ci('給油L','給油'), memo:t.ci('備考')};
+    for(const r of t.rows){
+      const g=i=>i>=0?r[i]:null; if(!g(c.d) && !g(c.dr)) continue;
+      const v=shaXFindCar(shaCell(g(c.n)), shaCell(g(c.m)));
+      out.push({id:shaUid('lg'), date:shaToYmd(g(c.d))||shaCell(g(c.d)), car:v?v._id:'', carName:shaCell(g(c.n)),
+        driver:shaCell(g(c.dr)), dest:shaCell(g(c.to)), out:shaXTime(g(c.o)), back:shaXTime(g(c.b)),
+        m1:shaXNum(g(c.m1)), m2:shaXNum(g(c.m2)), fuel:shaXNum(g(c.f)), memo:shaCell(g(c.memo))});
+    }
+  }
+  return out;
+}
+function shaXImportBox(kind){
+  return `<div class="wpNote" style="margin-top:10px">
+    <small>最初の1回だけ：「車両管理表」のExcelに${kind==='repair'?'点検・修理記録':'使用記録'}があれば、まとめて読み込めます。</small><br>
+    <button class="wpBtn" id="shaXImp" style="margin-top:6px">📗 Excelから読み込む（初回のみ）</button>
+    <input type="file" id="shaXFile" accept=".xlsx,.xlsm,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel.sheet.macroEnabled.12" hidden></div>`;
+}
+function shaXImportBind(kind, key, after){
+  const b=document.getElementById('shaXImp'); if(!b) return;
+  b.addEventListener('click',()=>document.getElementById('shaXFile').click());
+  document.getElementById('shaXFile').addEventListener('change', async function(){
+    const f=this.files[0]; this.value=''; if(!f) return;
+    try{
+      if(typeof XLSX==='undefined') throw new Error('Excelライブラリを読み込めませんでした');
+      const got=shaXImport(XLSX.read(await f.arrayBuffer(),{type:'array', cellDates:true}), kind);
+      if(!got.length){ alert('このExcelには'+(kind==='repair'?'点検・修理記録':'使用記録')+'が見つかりませんでした。'); return; }
+      shaRecsSet(key, shaRecs(key).concat(got)); after();
+      banner(`📗 ${got.length}件を読み込みました`);
+    }catch(e){ alert('読み込みエラー：'+(e.message||e)); }
+  });
+}
+
+/* ---- フォルダー（入口）---- */
+const SHA_APPS = [
+  {k:'list',   n:'車両台帳',     ic:'📋'},
+  {k:'repair', n:'点検・修理',   ic:'🔧'},
+  {k:'log',    n:'運転日報',     ic:'📝'},
+  {k:'album',  n:'写真アルバム', ic:'🖼'},
+  {k:'cal',    n:'期限カレンダー', ic:'📅'},
+  {k:'link',   n:'連携',         ic:'⚙'},
+];
+function shaBadges(){
+  const cars=shaCars(); let lim=0;
+  cars.forEach(v=>SHA_LIMITS.forEach(([k])=>{ const d=shaDays(v[k]); if(d!==null && d<=30) lim++; }));
+  const rep=shaRecs('aiosShaRepairV1').filter(r=>{ const d=shaDays(r.next); return d!==null && d<=14; }).length;
+  const photos=cars.reduce((n,v)=>n+(v.photos||[]).length,0);
+  return {list:cars.length?{t:cars.length+'台', red:false}:null, cal:lim?{t:String(lim), red:true}:null,
+          repair:rep?{t:String(rep), red:true}:null, album:photos?{t:String(photos), red:false}:null, log:null};
+}
+function shaFolder(){
+  const b=document.getElementById('shaBody'); if(!b) return;
+  if(sharyouData) shaPersist();                 // 内部番号のない車に番号を付けておく
+  const bd=shaBadges();
+  b.innerHTML = `<div class="shaApps">${SHA_APPS.map(a=>{
+      const x=bd[a.k];
+      return `<button class="shaApp" data-app="${a.k}" aria-label="${a.n}${x?'（'+x.t+'）':''}">
+        <span class="ai" aria-hidden="true">${a.ic}</span>
+        ${x?`<span class="ab${x.red?'':' gray'}">${hkEsc(x.t)}</span>`:''}
+        <span class="an">${a.n}</span></button>`; }).join('')}</div>`;
+  b.querySelectorAll('[data-app]').forEach(el=>el.addEventListener('click',()=>shaOpenApp(el.dataset.app)));
+}
+function shaOpenApp(k){
+  ({list:shaRenderList, repair:shaRepairRender, log:shaLogRender, album:()=>shaAlbumRender(), cal:()=>shaCalRender(), link:()=>shaLinkRender()}[k]||shaFolder)();
+  const s=document.querySelector('#sharyouPanel .sheetBody'); if(s) s.scrollTop=0;
+}
+function shaFoldBtn(){ return `<button class="wpBtn shaBackBtn" id="shaToFold">← 車両</button>`; }
+function shaFoldBind(){ const x=document.getElementById('shaToFold'); if(x) x.addEventListener('click', shaFolder); }
+
+/* ---- 点検・修理記録 ---- */
+const SHA_REP_COLS=[['日付',12],['車',18],['区分',10],['内容',40],['依頼先（業者）',20],['金額（円）',11],['次回予定日',12],['備考',24]];
+function shaRepairRows(list){ return list.map(r=>[shaYmdSlash(r.date), shaRecCar(r), r.kind||'', r.content||'', r.vendor||'',
+  r.cost?Number(r.cost).toLocaleString('ja-JP'):'', shaYmdSlash(r.next), r.memo||'']); }
+function shaRepairRender(){
+  const b=document.getElementById('shaBody');
+  const list=shaRecs('aiosShaRepairV1').slice().sort((a,c)=>String(c.date).localeCompare(String(a.date)));
+  const total=list.reduce((n,r)=>n+(Number(r.cost)||0),0);
+  b.innerHTML = `${shaFoldBtn()}
+    <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px">
+      <button class="wpBtn primary" id="shaRAdd">＋ 記録を追加</button>
+      ${list.length?`<button class="wpBtn" id="shaRPrint">🖨 印刷</button><button class="wpBtn" id="shaRSave">💾 保存</button>`:''}
+    </div>
+    <div class="wpNote" style="margin-bottom:8px">点検・修理記録：<b>${list.length}件</b>${total?`（金額の合計 ${total.toLocaleString('ja-JP')}円）`:''}</div>
+    ${list.length ? list.map(r=>{ const d=shaDays(r.next), bg=shaBadge(d);
+      return `<div class="shaRec">
+        <div style="display:flex; gap:8px; align-items:baseline; flex-wrap:wrap">
+          <b style="font-size:14px">${hkEsc(shaFmt(r.date))}</b>
+          <span style="font-size:13px">${hkEsc(shaRecCar(r))}</span>
+          <span style="font-size:11px; background:var(--navy); color:#fff; border-radius:999px; padding:2px 9px">${hkEsc(r.kind||'')}</span>
+          <span style="flex:1"></span>
+          <button class="wpBtn" data-redit="${hkEsc(r.id)}" style="font-size:11px; padding:3px 9px">編集</button></div>
+        <div style="font-size:13px; margin-top:5px; white-space:pre-wrap">${hkEsc(r.content||'')}</div>
+        <div style="font-size:12px; color:var(--sub); margin-top:3px">${r.vendor?hkEsc(r.vendor):''}${r.cost?`　${Number(r.cost).toLocaleString('ja-JP')}円`:''}
+          ${r.next?`　次回 ${hkEsc(shaFmt(r.next))} <span style="display:inline-block; font-size:10px; color:#fff; background:${bg.color}; border-radius:999px; padding:1px 8px">${bg.txt}</span>`:''}</div>
+      </div>`; }).join('') : `<div class="wpNote">まだ記録がありません。「＋ 記録を追加」から入れてください。</div>`}`;
+  shaFoldBind();
+  document.getElementById('shaRAdd').addEventListener('click',()=>shaRepairForm(null));
+  b.querySelectorAll('[data-redit]').forEach(x=>x.addEventListener('click',()=>shaRepairForm(x.dataset.redit)));
+  const sub=()=>{ const d=new Date(); return `${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日 時点／${list.length}件／おりーぶ庵株式会社`; };
+  const pr=document.getElementById('shaRPrint'); if(pr) pr.addEventListener('click',()=>shaTablePrint('点検・修理記録', sub(), SHA_REP_COLS, shaRepairRows(list)));
+  const sv=document.getElementById('shaRSave'); if(sv) sv.addEventListener('click',()=>shaSaveTable('点検修理記録','点検・修理記録','点検・修理記録', sub(), SHA_REP_COLS, shaRepairRows(list)));
+  shaXImportBind('repair','aiosShaRepairV1', shaRepairRender);
+}
+function shaRepairForm(id){
+  const b=document.getElementById('shaBody');
+  const all=shaRecs('aiosShaRepairV1'); const r=all.find(x=>x.id===id) || {date:shaToday(), kind:'点検'};
+  const box='style="width:100%; padding:9px; border:1px solid #cfd6de; border-radius:8px; font-size:16px; box-sizing:border-box"';
+  const lb=t=>`<label style="display:block; font-size:12px; font-weight:700; color:var(--title); margin-top:9px">${t}</label>`;
+  b.innerHTML = `<button class="wpBtn" id="shaRBack">← 点検・修理記録</button>
+    <div style="font-weight:800; font-size:15px; margin:10px 0 2px">${id?'記録の編集':'記録の追加'}</div>
+    <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:0 12px">
+      <div>${lb('日付')}<input type="date" data-r="date" value="${hkEsc(r.date||'')}" ${box}></div>
+      <div>${lb('車')}<select data-r="car" ${box}><option value="">（選んでください）</option>${shaCarOpts(r.car)}</select></div>
+      <div style="grid-column:1/-1">${lb('区分')}<div style="display:flex; gap:5px; flex-wrap:wrap">${SHA_REPAIR_KINDS.map(k=>
+        `<button type="button" data-rk="${k}" style="border:1px solid ${r.kind===k?'var(--navy)':'#cfd6de'}; background:${r.kind===k?'var(--navy)':'#fff'}; color:${r.kind===k?'#fff':'#111'}; border-radius:999px; padding:6px 12px; font-size:13px; cursor:pointer; min-height:36px">${k}</button>`).join('')}</div></div>
+      <div style="grid-column:1/-1">${lb('内容')}<textarea data-r="content" rows="3" ${box}>${hkEsc(r.content||'')}</textarea></div>
+      <div>${lb('依頼先（業者）')}<input data-r="vendor" value="${hkEsc(r.vendor||'')}" ${box}></div>
+      <div>${lb('金額（円）')}<input data-r="cost" inputmode="numeric" value="${hkEsc(r.cost||'')}" ${box}></div>
+      <div>${lb('次回予定日')}<input type="date" data-r="next" value="${hkEsc(r.next||'')}" ${box}></div>
+      <div style="grid-column:1/-1">${lb('備考')}<textarea data-r="memo" rows="2" ${box}>${hkEsc(r.memo||'')}</textarea></div>
+    </div>
+    <div style="display:flex; gap:8px; margin-top:14px; flex-wrap:wrap">
+      <button class="wpBtn primary" id="shaRSv" style="flex:1; padding:11px">💾 保存</button>
+      ${id?'<button class="wpBtn" id="shaRDel" style="color:#B42318; border-color:#e6b3ab">🗑 この記録を削除</button>':''}</div>`;
+  let kind=r.kind||'点検';
+  b.querySelectorAll('[data-rk]').forEach(x=>x.addEventListener('click',()=>{ kind=x.dataset.rk;
+    b.querySelectorAll('[data-rk]').forEach(y=>{ const on=y.dataset.rk===kind; y.style.background=on?'var(--navy)':'#fff'; y.style.color=on?'#fff':'#111'; y.style.borderColor=on?'var(--navy)':'#cfd6de'; }); }));
+  document.getElementById('shaRBack').addEventListener('click', shaRepairRender);
+  document.getElementById('shaRSv').addEventListener('click', async ()=>{
+    const o=Object.assign({}, r, {id:r.id||shaUid('rp'), kind});
+    b.querySelectorAll('[data-r]').forEach(i=>o[i.dataset.r]=i.value.trim());
+    o.cost=shaXNum(o.cost);
+    const v=shaCarById(o.car); if(v) o.carName=shaCarLabel(v);
+    if(!o.date || (!o.car && !o.content)){ alert('日付と、車または内容を入れてください'); return; }
+    try{ await shaRecPut('aiosShaRepairV1', o); }catch(e){ alert(e.message||e); return; }
+    shaRepairRender(); banner('🔧 点検・修理記録を保存しました');
+  });
+  const del=document.getElementById('shaRDel');
+  if(del) del.addEventListener('click', async ()=>{ if(!confirm('この記録を削除します。よろしいですか？')) return;
+    try{ await shaRecDel('aiosShaRepairV1', id); }catch(e){ alert(e.message||e); return; } shaRepairRender(); });
+}
+
+/* ---- 使用記録（運転日報）---- */
+const SHA_LOG_COLS=[['日付',12],['車',18],['運転者',12],['行先・目的',28],['出発',8],['帰着',8],['出発時メーター',12],['帰着時メーター',12],['走行距離(km)',11],['給油(L)',9],['備考',20]];
+function shaLogKm(r){ const a=Number(r.m1), z=Number(r.m2); return (r.m1!==''&&r.m2!==''&&isFinite(a)&&isFinite(z)&&z>=a) ? z-a : ''; }
+function shaLogRows(list){ return list.map(r=>[shaYmdSlash(r.date), shaRecCar(r), r.driver||'', r.dest||'', r.out||'', r.back||'',
+  r.m1||'', r.m2||'', String(shaLogKm(r)), r.fuel||'', r.memo||'']); }
+function shaLogRender(){
+  const b=document.getElementById('shaBody');
+  const list=shaRecs('aiosShaLogV1').slice().sort((a,c)=>String(c.date+c.out).localeCompare(String(a.date+a.out)));
+  const km=list.reduce((n,r)=>n+(Number(shaLogKm(r))||0),0);
+  b.innerHTML = `${shaFoldBtn()}
+    <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px">
+      <button class="wpBtn primary" id="shaLAdd">＋ 日報を書く</button>
+      ${list.length?`<button class="wpBtn" id="shaLPrint">🖨 印刷</button><button class="wpBtn" id="shaLSave">💾 保存</button>`:''}
+    </div>
+    <div class="wpNote" style="margin-bottom:8px">運転日報：<b>${list.length}件</b>${km?`（走行距離の合計 ${km.toLocaleString('ja-JP')}km）`:''}</div>
+    ${list.length ? list.map(r=>{ const k=shaLogKm(r);
+      return `<div class="shaRec">
+        <div style="display:flex; gap:8px; align-items:baseline; flex-wrap:wrap">
+          <b style="font-size:14px">${hkEsc(shaFmt(r.date))}</b>
+          <span style="font-size:13px">${hkEsc(shaRecCar(r))}</span>
+          <span style="font-size:12px; color:var(--sub)">${hkEsc(r.driver||'')}</span>
+          <span style="flex:1"></span>
+          <button class="wpBtn" data-ledit="${hkEsc(r.id)}" style="font-size:11px; padding:3px 9px">編集</button></div>
+        <div style="font-size:13px; margin-top:5px">${hkEsc(r.dest||'')}</div>
+        <div style="font-size:12px; color:var(--sub); margin-top:3px">${r.out||r.back?`${hkEsc(r.out||'')}〜${hkEsc(r.back||'')}`:''}${k!==''?`　${k}km`:''}${r.fuel?`　給油 ${hkEsc(r.fuel)}L`:''}</div>
+      </div>`; }).join('') : `<div class="wpNote">まだ日報がありません。「＋ 日報を書く」から入れてください。</div>`}`;
+  shaFoldBind();
+  document.getElementById('shaLAdd').addEventListener('click',()=>shaLogForm(null));
+  b.querySelectorAll('[data-ledit]').forEach(x=>x.addEventListener('click',()=>shaLogForm(x.dataset.ledit)));
+  const sub=()=>{ const d=new Date(); return `${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日 時点／${list.length}件／おりーぶ庵株式会社`; };
+  const pr=document.getElementById('shaLPrint'); if(pr) pr.addEventListener('click',()=>shaTablePrint('車両使用記録（運転日報）', sub(), SHA_LOG_COLS, shaLogRows(list)));
+  const sv=document.getElementById('shaLSave'); if(sv) sv.addEventListener('click',()=>shaSaveTable('運転日報','使用記録','車両使用記録（運転日報）', sub(), SHA_LOG_COLS, shaLogRows(list)));
+  shaXImportBind('log','aiosShaLogV1', shaLogRender);
+}
+function shaLogForm(id){
+  const b=document.getElementById('shaBody');
+  const all=shaRecs('aiosShaLogV1');
+  let r=all.find(x=>x.id===id);
+  if(!r){                                         // 新しい日報：前回と同じ車・前回の帰着メーターを出発メーターに
+    const last=all.slice().sort((a,c)=>String(c.date+c.out).localeCompare(String(a.date+a.out)))[0];
+    r={date:shaToday(), car:last?last.car:'', driver:last?last.driver:'', m1:''};
+  }
+  const lastKm = car => { const l=shaRecs('aiosShaLogV1').filter(x=>x.car===car && x.m2!=='' && x.id!==id)
+      .sort((a,c)=>String(c.date+c.out).localeCompare(String(a.date+a.out)))[0]; return l?l.m2:''; };
+  if(!id && r.car && !r.m1) r.m1=lastKm(r.car);
+  const box='style="width:100%; padding:9px; border:1px solid #cfd6de; border-radius:8px; font-size:16px; box-sizing:border-box"';
+  const lb=t=>`<label style="display:block; font-size:12px; font-weight:700; color:var(--title); margin-top:9px">${t}</label>`;
+  b.innerHTML = `<button class="wpBtn" id="shaLBack">← 運転日報</button>
+    <div style="font-weight:800; font-size:15px; margin:10px 0 2px">${id?'日報の編集':'日報を書く'}</div>
+    <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:0 12px">
+      <div>${lb('日付')}<input type="date" data-l="date" value="${hkEsc(r.date||'')}" ${box}></div>
+      <div>${lb('車')}<select data-l="car" ${box}><option value="">（選んでください）</option>${shaCarOpts(r.car)}</select></div>
+      <div>${lb('運転者')}<input data-l="driver" value="${hkEsc(r.driver||'')}" ${box}></div>
+      <div style="grid-column:1/-1">${lb('行先・目的')}<input data-l="dest" value="${hkEsc(r.dest||'')}" ${box}></div>
+      <div>${lb('出発時刻')}<input type="time" data-l="out" value="${hkEsc(r.out||'')}" ${box}></div>
+      <div>${lb('帰着時刻')}<input type="time" data-l="back" value="${hkEsc(r.back||'')}" ${box}></div>
+      <div>${lb('出発時メーター(km)')}<input data-l="m1" inputmode="numeric" value="${hkEsc(r.m1||'')}" ${box}></div>
+      <div>${lb('帰着時メーター(km)')}<input data-l="m2" inputmode="numeric" value="${hkEsc(r.m2||'')}" ${box}></div>
+      <div>${lb('走行距離(km)')}<div id="shaLKm" style="padding:10px 2px; font-size:16px; font-weight:700">—</div></div>
+      <div>${lb('給油(L)')}<input data-l="fuel" inputmode="decimal" value="${hkEsc(r.fuel||'')}" ${box}></div>
+      <div style="grid-column:1/-1">${lb('備考')}<textarea data-l="memo" rows="2" ${box}>${hkEsc(r.memo||'')}</textarea></div>
+    </div>
+    <div style="display:flex; gap:8px; margin-top:14px; flex-wrap:wrap">
+      <button class="wpBtn primary" id="shaLSv" style="flex:1; padding:11px">💾 保存</button>
+      ${id?'<button class="wpBtn" id="shaLDel" style="color:#B42318; border-color:#e6b3ab">🗑 この日報を削除</button>':''}</div>`;
+  const val=k=>b.querySelector(`[data-l="${k}"]`).value.trim();
+  const showKm=()=>{ const k=shaLogKm({m1:shaXNum(val('m1')), m2:shaXNum(val('m2'))}); document.getElementById('shaLKm').textContent = k===''?'—':k+' km'; };
+  ['m1','m2'].forEach(k=>b.querySelector(`[data-l="${k}"]`).addEventListener('input', showKm)); showKm();
+  b.querySelector('[data-l="car"]').addEventListener('change', e=>{ const m1=b.querySelector('[data-l="m1"]'); if(!id && !m1.value){ m1.value=lastKm(e.target.value); showKm(); } });
+  document.getElementById('shaLBack').addEventListener('click', shaLogRender);
+  document.getElementById('shaLSv').addEventListener('click', async ()=>{
+    const o=Object.assign({}, r, {id:r.id||shaUid('lg')});
+    b.querySelectorAll('[data-l]').forEach(i=>o[i.dataset.l]=i.value.trim());
+    ['m1','m2','fuel'].forEach(k=>o[k]=shaXNum(o[k]));
+    if(o.m1!=='' && o.m2!=='' && Number(o.m2)<Number(o.m1)){ alert('帰着時のメーターが、出発時より小さくなっています'); return; }
+    const v=shaCarById(o.car); if(v) o.carName=shaCarLabel(v);
+    if(!o.date || !o.car){ alert('日付と車を入れてください'); return; }
+    try{ await shaRecPut('aiosShaLogV1', o); }catch(e){ alert(e.message||e); return; }
+    shaLogRender(); banner('📝 日報を保存しました');
+  });
+  const del=document.getElementById('shaLDel');
+  if(del) del.addEventListener('click', async ()=>{ if(!confirm('この日報を削除します。よろしいですか？')) return;
+    try{ await shaRecDel('aiosShaLogV1', id); }catch(e){ alert(e.message||e); return; } shaLogRender(); });
+}
+
+/* ---- 写真アルバム ---- */
+function shaAlbumRender(fCar, fSlot){
+  const b=document.getElementById('shaBody');
+  const cars=shaCars();
+  const all=[]; cars.forEach((v,vi)=>(v.photos||[]).forEach(ph=>all.push({ph, v, vi})));
+  const list=all.filter(x=>(!fCar || x.v._id===fCar) && (!fSlot || x.ph.slot===fSlot));
+  const slots=SHA_PHOTO_SLOTS.filter(sl=>all.some(x=>x.ph.slot===sl));
+  const chip=(attr,val,label,on)=>`<button type="button" ${attr}="${hkEsc(val)}" style="border:1px solid ${on?'var(--navy)':'#cfd6de'}; background:${on?'var(--navy)':'#fff'}; color:${on?'#fff':'#111'}; border-radius:999px; padding:5px 11px; font-size:12.5px; cursor:pointer; min-height:34px">${hkEsc(label)}</button>`;
+  b.innerHTML = `${shaFoldBtn()}
+    ${all.length ? `
+    <div style="display:flex; gap:5px; flex-wrap:wrap; margin-bottom:6px">${chip('data-fc','','すべての車',!fCar)}${cars.filter(v=>(v.photos||[]).length).map(v=>chip('data-fc',v._id,shaCarLabel(v),fCar===v._id)).join('')}</div>
+    <div style="display:flex; gap:5px; flex-wrap:wrap; margin-bottom:10px">${chip('data-fs','','すべての場所',!fSlot)}${slots.map(sl=>chip('data-fs',sl,sl,fSlot===sl)).join('')}</div>
+    <div class="wpNote" style="margin-bottom:8px">写真：<b>${list.length}枚</b></div>
+    <div class="shaGrid">${list.map((x,i)=>`<button type="button" data-ai="${i}" style="all:unset; cursor:pointer; display:block">
+        <img data-ph="${x.ph.id}" alt="${hkEsc(shaCarLabel(x.v)+' '+x.ph.slot)}" style="display:block; width:100%; aspect-ratio:4/3; object-fit:cover; border-radius:8px; background:#eef2f6">
+        <div style="font-size:12px; margin-top:3px; line-height:1.35"><b>${hkEsc(shaCarLabel(x.v))}</b><br><span style="color:var(--sub)">${hkEsc(x.ph.slot)}</span></div></button>`).join('')}</div>`
+    : `<div class="wpNote">まだ写真がありません。「車両台帳」で車を選び、「編集」から撮れます。</div>`}`;
+  shaFoldBind(); shaPhotoFill(b);
+  b.querySelectorAll('[data-fc]').forEach(x=>x.addEventListener('click',()=>shaAlbumRender(x.dataset.fc||'', fSlot)));
+  b.querySelectorAll('[data-fs]').forEach(x=>x.addEventListener('click',()=>shaAlbumRender(fCar, x.dataset.fs||'')));
+  b.querySelectorAll('[data-ai]').forEach(x=>x.addEventListener('click',()=>shaLightbox(list, +x.dataset.ai)));
+}
+function shaLightbox(list, i){
+  const ov=document.createElement('div');
+  ov.style.cssText='position:fixed; inset:0; z-index:9999; background:rgba(17,24,39,.92); display:flex; flex-direction:column; align-items:center; justify-content:center; padding:14px; box-sizing:border-box';
+  const paint=async()=>{
+    const x=list[i];
+    ov.innerHTML = `<img id="shaLbImg" alt="" style="max-width:100%; max-height:72vh; object-fit:contain; border-radius:8px">
+      <div style="color:#fff; font-size:15px; margin-top:10px; text-align:center"><b>${hkEsc(shaCarLabel(x.v))}</b>　${hkEsc(x.ph.slot)}　<small>${i+1} / ${list.length}</small></div>
+      <div style="display:flex; gap:8px; margin-top:12px; flex-wrap:wrap; justify-content:center">
+        <button class="wpBtn" id="shaLbP" ${i?'':'disabled'}>‹ 前</button>
+        <button class="wpBtn" id="shaLbCar">この車を開く</button>
+        <button class="wpBtn" id="shaLbN" ${i<list.length-1?'':'disabled'}>次 ›</button>
+        <button class="wpBtn" id="shaLbX">✕ 閉じる</button></div>`;
+    document.getElementById('shaLbImg').src = await shaPhotoUrl(x.ph.id);
+    document.getElementById('shaLbP').onclick=()=>{ if(i>0){ i--; paint(); } };
+    document.getElementById('shaLbN').onclick=()=>{ if(i<list.length-1){ i++; paint(); } };
+    document.getElementById('shaLbX').onclick=close;
+    document.getElementById('shaLbCar').onclick=()=>{ close(); shaRenderDetail(x.vi); };
+  };
+  const close=()=>{ ov.remove(); document.removeEventListener('keydown', key); };
+  const key=e=>{ if(e.key==='Escape') close(); if(e.key==='ArrowLeft' && i>0){ i--; paint(); } if(e.key==='ArrowRight' && i<list.length-1){ i++; paint(); } };
+  document.addEventListener('keydown', key);
+  ov.addEventListener('click', e=>{ if(e.target===ov) close(); });
+  document.body.appendChild(ov); paint();
+}
+
+/* ---- 期限カレンダー ---- */
+const SHA_EV_COLOR = {車検:'#155AA0', 自賠責:'#6B21A8', 任意保険:'#166534', 次回点検:'#92400E'};
+function shaEvents(){
+  const ev=[];
+  shaCars().forEach((v,vi)=>SHA_LIMITS.forEach(([k,label])=>{ if(v[k]) ev.push({date:v[k], kind:label, car:shaCarLabel(v), vi}); }));
+  shaRecs('aiosShaRepairV1').forEach(r=>{ if(r.next) ev.push({date:r.next, kind:'次回点検', car:shaRecCar(r), what:r.kind, rid:r.id}); });
+  return ev.sort((a,c)=>String(a.date).localeCompare(String(c.date)));
+}
+function shaCalRender(ym){
+  const b=document.getElementById('shaBody');
+  const now=new Date(); let y=now.getFullYear(), m=now.getMonth();
+  if(ym){ y=+ym.slice(0,4); m=+ym.slice(5,7)-1; }
+  const ev=shaEvents(), today=shaToday();
+  const pad=n=>String(n).padStart(2,'0'), key=`${y}-${pad(m+1)}`;
+  const first=new Date(y,m,1), start=new Date(y,m,1-first.getDay());
+  const over=ev.filter(e=>{ const d=shaDays(e.date); return d!==null && d<0; });
+  const cells=[];
+  for(let i=0;i<42;i++){
+    const d=new Date(start.getFullYear(), start.getMonth(), start.getDate()+i);
+    const ymd=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+    const es=ev.filter(e=>e.date===ymd);
+    cells.push(`<div class="d${d.getMonth()!==m?' o':''}${ymd===today?' t':''}"><div>${d.getDate()}</div>${es.map(e=>
+      `<span class="ev" style="background:${shaDays(e.date)<0?'#B42318':SHA_EV_COLOR[e.kind]}" title="${hkEsc(e.car+' '+e.kind)}">${hkEsc(e.kind)} ${hkEsc(e.car)}</span>`).join('')}</div>`);
+    if(i>=34 && d.getMonth()!==m && d.getDay()===6) break;
+  }
+  const month=ev.filter(e=>e.date.slice(0,7)===key);
+  const prev=new Date(y,m-1,1), next=new Date(y,m+1,1);
+  const li=e=>{ const d=shaDays(e.date), bg=shaBadge(d);
+    return `<div style="display:flex; gap:8px; align-items:center; padding:7px 0; border-top:1px solid var(--line); flex-wrap:wrap">
+      <b style="min-width:110px">${hkEsc(shaFmt(e.date))}</b>
+      <span style="font-size:11.5px; color:#fff; background:${SHA_EV_COLOR[e.kind]}; border-radius:999px; padding:2px 9px">${hkEsc(e.kind)}</span>
+      <span>${hkEsc(e.car)}${e.what?'（'+hkEsc(e.what)+'）':''}</span><span style="flex:1"></span>
+      <span style="font-size:11px; color:#fff; background:${bg.color}; border-radius:999px; padding:1px 9px">${bg.txt}</span></div>`; };
+  b.innerHTML = `${shaFoldBtn()}
+    ${over.length?`<div class="wpNote" style="background:#fdf3f3; border-color:#e6b3ab; margin-bottom:10px">⚠ <b>期限が過ぎているもの</b>${over.map(li).join('')}</div>`:''}
+    <div style="display:flex; align-items:center; gap:8px; margin-bottom:8px">
+      <button class="wpBtn" id="shaCP" aria-label="前の月">‹</button>
+      <b style="font-size:17px; flex:1; text-align:center">${y}年${m+1}月</b>
+      <button class="wpBtn" id="shaCN" aria-label="次の月">›</button></div>
+    <div class="shaCal">${['日','月','火','水','木','金','土'].map(w=>`<div class="h">${w}</div>`).join('')}${cells.join('')}</div>
+    <div style="display:flex; gap:6px; flex-wrap:wrap; margin:8px 0 2px; font-size:12px">${Object.entries(SHA_EV_COLOR).map(([k,c])=>
+      `<span style="color:#fff; background:${c}; border-radius:999px; padding:2px 9px">${k}</span>`).join('')}<span style="color:#fff; background:#B42318; border-radius:999px; padding:2px 9px">期限切れ</span></div>
+    <div style="margin-top:10px"><b>${m+1}月の期限</b>${month.length?month.map(li).join(''):'<div style="padding:7px 0; color:var(--sub)">この月の期限はありません。</div>'}</div>`;
+  shaFoldBind();
+  document.getElementById('shaCP').addEventListener('click',()=>shaCalRender(`${prev.getFullYear()}-${pad(prev.getMonth()+1)}`));
+  document.getElementById('shaCN').addEventListener('click',()=>shaCalRender(`${next.getFullYear()}-${pad(next.getMonth()+1)}`));
+}
+/* ▲▲▲ 車両フォルダー ここまで ▲▲▲ */
+
+/* =========================================================================
+   ▼▼▼ 車両 ⇄ Googleドライブの「車両管理表」（Apps Script 経由）▼▼▼
+   ・ウェブアプリのURLと合言葉は、この端末にだけ覚えます（公開ファイルには書きません）
+   ・スプレッドシートが原本。アプリの表示用に、最後に読んだ内容をこの端末に残します
+   ・写真はスプレッドシートには入れず、この端末に保存します（控えには入ります）
+   ========================================================================= */
+function shaGas(){ try{ return JSON.parse(localStorage.getItem('aiosShaGasV1')||'null'); }catch(e){ return null; } }
+function shaGasOn(){ const g=shaGas(); return !!(g && g.url && g.key); }
+function shaGasCache(){ try{ return JSON.parse(localStorage.getItem('aiosShaGasCacheV1')||'null'); }catch(e){ return null; } }
+async function shaGasCall(body, g){
+  g = g || shaGas();
+  let r;
+  try{
+    r = await fetch(g.url, {method:'POST', redirect:'follow',
+      headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify(Object.assign({key:g.key}, body))});
+  }catch(e){ throw new Error('スプレッドシートにつながりませんでした（インターネットの接続をご確認ください）'); }
+  let j; try{ j=await r.json(); }catch(e){ throw new Error('スプレッドシートから正しい返事がありませんでした（URLをご確認ください）'); }
+  if(!j || !j.ok) throw new Error((j&&j.err)||'うまくいきませんでした');
+  return j;
+}
+async function shaGasRefresh(g){
+  const j=await shaGasCall({op:'get'}, g);
+  localStorage.setItem('aiosShaGasCacheV1', JSON.stringify({cars:j.cars, logs:j.logs, repairs:j.repairs, at:j.at||new Date().toISOString()}));
+  sharyouData = shaRead();
+  return j;
+}
+function shaPhotoMap(){ try{ return JSON.parse(localStorage.getItem('aiosShaPhotoMapV1')||'{}')||{}; }catch(e){ return {}; } }
+function shaPhotoMapSave(m){ localStorage.setItem('aiosShaPhotoMapV1', JSON.stringify(m)); }
+const SHA_G_MAP = [['no',['ナンバー','登録番号']],['belong',['使用拠点','所属']],['kind',['主な用途','用途']],['seats',['乗車定員']],
+  ['shaken',['車検満了日']],['jibai',['自賠責満了日']],['hoken',['任意保険満了日']],['hokenCo',['任意保険会社','保険会社']],
+  ['hokenNo',['任意保険証券番号','証券番号']],['buy',['購入日取得日','購入日']],['place',['駐車場所','保管場所']],
+  ['staff',['鍵管理者','担当者']],['chassis',['車台番号']],['model',['型式']],['memo',['備考']]];
+const SHA_G_DATE = /満了日|購入日|予定日|^日付$/;
+function shaFromSheet(t){
+  if(!t || !t.rows) return [];
+  const pm=shaPhotoMap();
+  return t.rows.map(r=>{
+    const h={}; t.heads.forEach((k,i)=>{ if(k) h[k]=r.v[i]; });
+    const v={_row:r.row, _h:h, _id:'g'+(h['管理No']||h['ナンバー']||('r'+r.row))};
+    SHA_G_MAP.forEach(([k,names])=>{ const n=names.find(x=>x in h); if(n!==undefined) v[k]=SHA_G_DATE.test(n)?(shaToYmd(h[n])||''):h[n]; });
+    v.name=[h['メーカー'], h['車種名']||h['車名']].filter(Boolean).join(' ');
+    v.photos=pm[v._id]||[];
+    return v;
+  });
+}
+function shaGCheck(v){ const h=v._h||{}; const col=h['ナンバー'] ? 'ナンバー' : '車種名'; return {col, val:h[col]||''}; }
+// 点検・修理記録／使用記録を、アプリの形に
+function shaGRecs(k, c){
+  const t = c && (k==='aiosShaRepairV1' ? c.repairs : c.logs); if(!t || !t.rows) return [];
+  const cars=shaCars();
+  const carOf=(mgr,name)=>{ const v=cars.find(x=>mgr!=='' && String((x._h||{})['管理No'])===String(mgr)) || cars.find(x=>x.name===name); return v?v._id:''; };
+  const num=s=>String(s==null?'':s).replace(/,/g,'');
+  const tm=s=>{ const m=String(s||'').match(/^(\d{1,2}):(\d{2})/); return m ? m[1].padStart(2,'0')+':'+m[2] : String(s||''); };
+  return t.rows.map(r=>{
+    const h={}; t.heads.forEach((x,i)=>{ if(x) h[x]=r.v[i]; });
+    const base={_row:r.row, _key:h['日付']||'', id:(k==='aiosShaRepairV1'?'rp':'lg')+r.row, date:shaToYmd(h['日付'])||'',
+      car:carOf(h['管理No']||'', h['車種名']||''), carName:h['車種名']||'', memo:h['備考']||''};
+    return k==='aiosShaRepairV1'
+      ? Object.assign(base,{kind:h['区分']||'', content:h['内容']||'', vendor:h['依頼先業者']||'', cost:num(h['金額円']), next:shaToYmd(h['次回予定日'])||''})
+      : Object.assign(base,{driver:h['運転者']||'', dest:h['行先・目的']||'', out:tm(h['出発時刻']), back:tm(h['帰着時刻']),
+          m1:num(h['出発時メーターkm']), m2:num(h['帰着時メーターkm']), fuel:h['給油L']||''});
+  });
+}
+// 記録を保存／削除（つないでいればスプレッドシート、なければこの端末）
+async function shaRecPut(k, o){
+  if(shaGasOn()){
+    const sheet = k==='aiosShaRepairV1' ? 'repairs' : 'logs';
+    const car=shaCarById(o.car), ch=(car&&car._h)||{};
+    const head={'日付':o.date, '管理No':ch['管理No']||'', '車種名':car?car.name:(o.carName||''), '備考':o.memo||''};
+    const data = sheet==='repairs'
+      ? Object.assign(head, {'区分':o.kind||'', '内容':o.content||'', '依頼先業者':o.vendor||'', '金額円':o.cost||'', '次回予定日':o.next||''})
+      : Object.assign(head, {'運転者':o.driver||'', '行先・目的':o.dest||'', '出発時刻':o.out||'', '帰着時刻':o.back||'',
+          '出発時メーターkm':o.m1||'', '帰着時メーターkm':o.m2||'', '給油L':o.fuel||''});
+    await shaGasCall({op:'save', sheet, row:o._row||0, check:o._row?{col:'日付', val:o._key}:null, data});
+    await shaGasRefresh(); return;
+  }
+  const l=shaRecs(k); const i=l.findIndex(x=>x.id===o.id);
+  if(i>=0) l[i]=o; else l.push(o); shaRecsSet(k, l);
+}
+async function shaRecDel(k, id){
+  if(shaGasOn()){
+    const o=shaRecs(k).find(x=>x.id===id); if(!o) return;
+    await shaGasCall({op:'del', sheet:k==='aiosShaRepairV1'?'repairs':'logs', row:o._row, check:{col:'日付', val:o._key}});
+    await shaGasRefresh(); return;
+  }
+  shaRecsSet(k, shaRecs(k).filter(x=>x.id!==id));
+}
+// 車両台帳（つないでいるとき）：スプレッドシートの見出しどおりに入力欄を出す
+function shaGFieldsHtml(v){
+  const c=shaGasCache(), t=c&&c.cars; if(!t) return '';
+  const h=(v&&v._h)||{};
+  const box='style="width:100%; padding:8px; border:1px solid #cfe0ee; border-radius:8px; font-size:16px; box-sizing:border-box"';
+  let mgrNext='';
+  if(!v || !v._row){ const ns=(sharyouData||[]).map(x=>parseInt((x._h||{})['管理No'],10)).filter(n=>!isNaN(n)); mgrNext=String((ns.length?Math.max(...ns):0)+1); }
+  return t.heads.map((k,i)=>{
+    if(!k || t.formula[i]) return '';
+    const label=(t.labels&&t.labels[i])||k;
+    let val = h[k]!==undefined ? h[k] : (k==='管理No' ? mgrNext : '');
+    const isDate = SHA_G_DATE.test(k);
+    if(isDate) val = shaToYmd(val)||'';
+    const wide = k==='備考';
+    const input = wide ? `<textarea data-g="${hkEsc(k)}" rows="2" ${box}>${hkEsc(val)}</textarea>`
+      : `<input data-g="${hkEsc(k)}" ${isDate?'type="date"':'type="text"'} ${/金額|定員|距離|^管理No$/.test(k)?'inputmode="numeric"':''} value="${hkEsc(val)}" ${box}>`;
+    return `<div${wide?' style="grid-column:1 / -1"':''}><label style="display:block; font-size:11.5px; font-weight:700; color:#2b5d8a; margin-top:8px">${hkEsc(label)}</label>${input}</div>`;
+  }).join('');
+}
+function shaGDetailRows(v){
+  const c=shaGasCache(), t=c&&c.cars; if(!t) return '';
+  const skip=new Set(['車検満了日','自賠責満了日','任意保険満了日']);
+  return t.heads.map((k,i)=>{
+    if(!k || skip.has(k)) return '';
+    const label=(t.labels&&t.labels[i])||k, val=String(v._h[k]==null?'':v._h[k]).trim();
+    return `<div style="display:flex; gap:10px; padding:7px 2px; border-bottom:1px solid var(--line)">
+      <div style="flex:0 0 130px; font-size:11.5px; color:#7a8b80">${hkEsc(label)}</div>
+      <div style="flex:1; font-size:13px; color:#1f3a28; word-break:break-all; white-space:pre-wrap">${hkEsc(val||'—')}</div></div>`;
+  }).join('');
+}
+async function shaGSaveCar(b, idx, photos){
+  const v = idx>=0 ? sharyouData[idx] : null;
+  const data={}; b.querySelectorAll('[data-g]').forEach(i=>data[i.dataset.g]=i.value.trim());
+  if(!data['車種名'] && !data['ナンバー']){ alert('車種名またはナンバーを入れてください'); return; }
+  const btn=document.getElementById('shaSave'); btn.disabled=true; btn.textContent='保存しています…';
+  try{
+    const r=await shaGasCall({op:'save', sheet:'cars', row:v?v._row:0, check:v?shaGCheck(v):null, data});
+    await shaGasRefresh();
+    const nv=(sharyouData||[]).find(x=>x._row===r.row);
+    const pm=shaPhotoMap();
+    if(v && v._id && (!nv || nv._id!==v._id)) delete pm[v._id];
+    if(nv){ pm[nv._id]=photos; nv.photos=photos; }
+    shaPhotoMapSave(pm);
+    shaRenderList(); shaPhotoGC(); banner('🚗 車両管理表に保存しました');
+    logLine(`<b>車両</b>：「${hkEsc(data['車種名']||data['ナンバー'])}」を車両管理表に${v?'更新':'登録'}`);
+  }catch(e){ alert(e.message||e); btn.disabled=false; btn.textContent='💾 保存'; }
+}
+async function shaGDelCar(idx){
+  const v=sharyouData[idx]; if(!v) return;
+  try{
+    await shaGasCall({op:'del', sheet:'cars', row:v._row, check:shaGCheck(v)});
+    const pm=shaPhotoMap(); delete pm[v._id]; shaPhotoMapSave(pm);
+    await shaGasRefresh(); shaRenderList(); shaPhotoGC();
+    banner('🗑 車両管理表から消しました');
+  }catch(e){ alert(e.message||e); }
+}
+// 開いている画面だけを描き直す（入力中の画面はそのまま）
+function shaRerender(){
+  const b=document.getElementById('shaBody'); if(!b) return;
+  if(b.querySelector('.shaApps')) return shaFolder();
+  if(document.getElementById('shaSave') || document.getElementById('shaRSv') || document.getElementById('shaLSv')) return;
+  if(document.getElementById('shaAdd')) return shaRenderList();
+  if(document.getElementById('shaRAdd')) return shaRepairRender();
+  if(document.getElementById('shaLAdd')) return shaLogRender();
+  if(document.getElementById('shaCP')) return shaCalRender();
+}
+// 連携の設定（⚙）
+function shaLinkRender(msg, draft){
+  const b=document.getElementById('shaBody'); const g=draft||shaGas()||{}; const c=shaGasCache(), on=shaGasOn();
+  const box='style="width:100%; padding:10px; border:1px solid #cfd6de; border-radius:8px; font-size:16px; box-sizing:border-box"';
+  b.innerHTML = `${shaFoldBtn()}
+    ${msg?`<div class="wpNote" style="margin-bottom:10px">${msg}</div>`:''}
+    <label style="display:block; font-size:12px; font-weight:700; color:var(--title)">車両管理表（ウェブアプリのURL）</label>
+    <input id="shaGUrl" value="${hkEsc(g.url||'')}" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" ${box}>
+    <label style="display:block; font-size:12px; font-weight:700; color:var(--title); margin-top:9px">合言葉</label>
+    <input id="shaGKey" type="password" value="${hkEsc(g.key||'')}" autocomplete="off" ${box}>
+    <div class="calBar" style="margin-top:12px">
+      <button class="wpBtn primary" id="shaGGo">🔗 ${on?'つなぎ直す':'つなぐ'}</button>
+      ${on?'<button class="wpBtn" id="shaGNow">🔄 読み直す</button><button class="wpBtn" id="shaGOff">解除</button>':''}
+    </div>
+    ${on&&c?`<div style="font-size:13px; color:var(--sub)">✅ つながっています（最後に読み込み：${hkEsc(new Date(c.at).toLocaleString('ja-JP'))}）</div>`:''}`;
+  shaFoldBind();
+  document.getElementById('shaGGo').addEventListener('click', async ()=>{
+    const url=document.getElementById('shaGUrl').value.trim(), key=document.getElementById('shaGKey').value.trim();
+    if(!/^https:\/\/script\.google(usercontent)?\.com\//.test(url)){ shaLinkRender('⚠ URLは https://script.google.com/ から始まるものを入れてください。', {url,key}); return; }
+    if(!key){ shaLinkRender('⚠ 合言葉を入れてください。', {url,key}); return; }
+    const btn=document.getElementById('shaGGo'); btn.disabled=true; btn.textContent='つないでいます…';
+    const old=sharyouData;
+    try{
+      await shaGasRefresh({url,key});
+      localStorage.setItem('aiosShaGasV1', JSON.stringify({url,key}));
+      sharyouData=shaRead();
+      // この端末で撮った写真を、同じナンバー（なければ車名）の車につけ替える
+      const pm=shaPhotoMap(); let moved=0;
+      (shaReadLocal()||[]).forEach(lv=>{ if(!(lv.photos||[]).length) return;
+        const nv=(sharyouData||[]).find(x=>(lv.no && x.no===lv.no) || (!lv.no && x.name===lv.name));
+        if(nv && !(pm[nv._id]||[]).length){ pm[nv._id]=lv.photos; moved++; } });
+      shaPhotoMapSave(pm); sharyouData=shaRead();
+      shaFolder(); banner(`🔗 車両管理表とつながりました（車両${(sharyouData||[]).length}台）`);
+      logLine('<b>車両</b>：Googleドライブの車両管理表とつなぎました');
+    }catch(e){ sharyouData=old; shaLinkRender('⚠ '+hkEsc(e.message||e), {url,key}); }
+  });
+  const now=document.getElementById('shaGNow');
+  if(now) now.addEventListener('click', async ()=>{
+    try{ await shaGasRefresh(); shaLinkRender('✅ 読み直しました。'); }catch(e){ shaLinkRender('⚠ '+hkEsc(e.message||e)); } });
+  const off=document.getElementById('shaGOff');
+  if(off) off.addEventListener('click', ()=>{
+    if(!confirm('車両管理表とのつながりを解除します。スプレッドシートの中身は消えません。よろしいですか？')) return;
+    localStorage.removeItem('aiosShaGasV1'); localStorage.removeItem('aiosShaGasCacheV1');
+    sharyouData=null; shaRender(shaFolder);
+  });
+}
+/* ▲▲▲ 車両 ⇄ 車両管理表 ここまで ▲▲▲ */
+
 function shaRenderList(){
   const b=document.getElementById('shaBody');
   const list=sharyouData||[];
@@ -6005,11 +6704,12 @@ function shaRenderList(){
   list.forEach((v,i)=>v._i=i);
   b.innerHTML = `
     <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px">
+      <button class="wpBtn" id="shaToFold">← 車両</button>
       <button class="wpBtn primary" id="shaAdd">＋ 車両を追加</button>
       ${list.length ? `<button class="wpBtn" id="shaPrint">🖨 印刷</button>
       <button class="wpBtn" id="shaSaveX" title="車両台帳をExcelで保存します（保存先フォルダを設定していればそこへ）">💾 保存</button>` : ''}
       <span class="grow" style="flex:1"></span>
-      <button class="wpBtn" id="shaClear" style="font-size:11px; color:#d0503f; border-color:#e6b3ab">🗑 全部消す</button>
+      ${shaGasOn()?'':`<button class="wpBtn" id="shaClear" style="font-size:11px; color:#d0503f; border-color:#e6b3ab">🗑 全部消す</button>`}
       <input type="file" id="shaFile" accept=".xlsx,.xlsm,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel.sheet.macroEnabled.12" hidden>
     </div>
     ${alerts.length ? `<div class="wpNote" style="background:#fdf3f3; border-color:#e6b3ab; margin-bottom:10px">
@@ -6018,17 +6718,17 @@ function shaRenderList(){
       : (list.length?`<div class="wpNote" style="background:#eef7f0">✅ 90日以内に期限が来る車両はありません。</div>`:'')}
     <div class="wpNote" style="margin-bottom:8px">登録車両：<b>${list.length}台</b>（期限の近い順）</div>
     ${sorted.length ? sorted.map(row).join('') : `<div class="wpNote">まだ車両が登録されていません。「＋ 車両を追加」から登録してください。
-      <div style="margin-top:10px; padding-top:10px; border-top:1px dashed var(--line)">
-        <small>最初の1回だけ：お手元の「車両管理表」のExcelがあれば、まとめて読み込めます。</small><br>
-        <button class="wpBtn" id="shaImport" style="margin-top:6px">📗 Excelから読み込む（初回のみ）</button></div></div>`}`;
-  shaPhotoFill(b);
+      ${shaGasOn()?'':`<div style="margin-top:10px"><button class="wpBtn primary" id="shaToLink">🔗 車両管理表とつなぐ</button></div>`}</div>`}`;
+  shaPhotoFill(b); shaFoldBind();
   document.getElementById('shaAdd').addEventListener('click', ()=>shaRenderForm(-1));
   b.querySelectorAll('[data-edit]').forEach(btn=>btn.addEventListener('click',()=>shaRenderForm(+btn.dataset.edit)));
   b.querySelectorAll('[data-detail]').forEach(el=>el.addEventListener('click',()=>shaRenderDetail(+el.dataset.detail)));
-  document.getElementById('shaClear').addEventListener('click', async ()=>{
+  const clr=document.getElementById('shaClear');
+  if(clr) clr.addEventListener('click', async ()=>{
     if(!confirm('登録した車両データを'+aiosThis()+'からすべて消します。よろしいですか？')) return;
     sharyouData=[]; await shaPersist(); shaRenderList();
   });
+  const tl=document.getElementById('shaToLink'); if(tl) tl.addEventListener('click',()=>shaLinkRender());
   const imp=document.getElementById('shaImport');
   if(imp) imp.addEventListener('click',()=>document.getElementById('shaFile').click());
   const prt=document.getElementById('shaPrint');
@@ -6095,7 +6795,7 @@ function shaRenderDetail(idx){
     </div>`;
   }).join('');
   const LIMIT_KEYS = SHA_LIMITS.map(x=>x[0]);
-  const rows = SHA_FIELDS.filter(([k])=>!LIMIT_KEYS.includes(k)).map(([k,label])=>{
+  const rows = v._h ? shaGDetailRows(v) : SHA_FIELDS.filter(([k])=>!LIMIT_KEYS.includes(k)).map(([k,label])=>{
     const val=String(v[k]==null?'':v[k]).trim();
     const show = /^\d{4}-\d{2}-\d{2}$/.test(val) ? shaFmt(val) : (val || '—');
     return `<div style="display:flex; gap:10px; padding:7px 2px; border-bottom:1px solid var(--line)">
@@ -6163,7 +6863,7 @@ function shaRenderForm(idx){
     <div style="font-weight:800; font-size:14px; color:#1f3a28; margin:10px 0 2px">${idx>=0?'車両の編集':'車両の追加'}</div>
     <div id="shaPhBox" style="border:1px solid var(--line); border-radius:12px; padding:10px 12px; margin:8px 0 4px; background:#fff"></div>
     <div style="display:grid; grid-template-columns:1fr 1fr; gap:0 12px">
-      ${SHA_FIELDS.map(f=>`<div${f[0]==='memo'?' style="grid-column:1 / -1"':''}>${field(f)}</div>`).join('')}
+      ${shaGasOn() ? shaGFieldsHtml(idx>=0?v:null) : SHA_FIELDS.map(f=>`<div${f[0]==='memo'?' style="grid-column:1 / -1"':''}>${field(f)}</div>`).join('')}
     </div>
     <div style="display:flex; gap:8px; margin-top:14px; flex-wrap:wrap">
       <button class="wpBtn primary" id="shaSave" style="flex:1; padding:11px">💾 保存</button>
@@ -6225,6 +6925,7 @@ function shaRenderForm(idx){
   phPaint();
   document.getElementById('shaBack').addEventListener('click', ()=>{ shaRenderList(); shaPhotoGC(); });
   document.getElementById('shaSave').addEventListener('click', async ()=>{
+    if(shaGasOn()) return shaGSaveCar(b, idx, photos);
     const obj = idx>=0 ? Object.assign({}, sharyouData[idx]) : {};   // 画面にない項目（写真など）を消さない
     b.querySelectorAll('[data-k]').forEach(i=>obj[i.dataset.k]=i.value.trim());
     obj.photos = photos;
@@ -6237,6 +6938,7 @@ function shaRenderForm(idx){
   const del=document.getElementById('shaDel');
   if(del) del.addEventListener('click', async ()=>{
     if(!confirm('この車両を削除します。よろしいですか？')) return;
+    if(shaGasOn()) return shaGDelCar(idx);
     sharyouData.splice(idx,1); await shaPersist(); shaRenderList(); shaPhotoGC();
   });
 }
@@ -6975,7 +7677,7 @@ function openCalPanel(){
 /* この画面の版（直したときに書きかえます）
    ★iPad・携帯のブラウザは古い画面をしまいこむことがあるので、
      「🔄 最新にする」でキャッシュを通さずに読み直せるようにしています。 */
-const AIOS_VER = '試作 2026-12-04n7';
+const AIOS_VER = '試作 2026-12-04n8';
 // ホーム画面のアイコンから開いているか（＝アプリとして使っているか）
 const aiosApp = ()=> (window.matchMedia && matchMedia('(display-mode: standalone)').matches)
                    || navigator.standalone === true;
@@ -7357,7 +8059,7 @@ const BK_EXT   = '.aiosbackup';
 // ★このファイルの後ろで決めている名前もあるので、使うときに組み立てます
 const BK_PLAIN_KEYS = ()=> [SHARYOU_PLAIN, SHARYOU_KEY, GIJI_PLAIN, CALEV_KEY, CAL_KEY, CAL_MODE,
                        CALKIND_KEY, AIOS_HIST, 'aiosRecentV1', 'aiosKoubouUrlV1', DESIGN_KEY, KAISHA_KEY,
-                       'aiosTodoV1', 'aiosOshiraseV1'];
+                       'aiosTodoV1', 'aiosOshiraseV1', 'aiosShaRepairV1', 'aiosShaLogV1', 'aiosShaPhotoMapV1'];
 const BK_SEC_KEYS   = ()=> [RIYOU_KEY];
 const bkLast    = ()=>{ try{ return localStorage.getItem(BK_LAST)||''; }catch(e){ return ''; } };
 const bkSetLast = ()=>{ try{ localStorage.setItem(BK_LAST, new Date().toISOString()); }catch(e){} };
@@ -8752,7 +9454,7 @@ const HOME_MENU = [
   ]},
   {g:'期限管理', items:[
     {k:'利用者', n:'利用者',      d:'受給者証の照会と期限',            fn:()=>openRiyouPanel(), lv:'all'},
-    {k:'車両',   n:'車両管理',    d:'車検・自賠責・任意保険の期限',     fn:()=>openSharyouPanel(), lv:'honbu'},
+    {k:'車両',   n:'車両管理',    d:'台帳・点検・日報・写真・期限',     fn:()=>openSharyouPanel(), lv:'honbu'},
   ]},
   {g:'職員管理', items:[
     {k:'人事',   n:'人事・労務',   d:'従業員名簿アプリをひらく',         fn:()=>openRosterApp(), lv:'honbu'},
@@ -8882,7 +9584,8 @@ function bizRender(hit){
   const soonN = HOME_ALL.filter(i=>!i.fn && aiosCanSee(i)).length;
   grid.innerHTML = (items.length ? items.map(i=>
     `<button class="bizBtn${i.fn?'':' soon'}${homeCur===i.k?' cur':''}" ${i.fn?`data-open="${i.k}"`:'disabled aria-disabled="true"'} title="${hkEsc(i.d)}">
-      <span class="bi" style="background:${i.fn?aiTileBg(i.k):'#cfd6db'}">${aiTileHtml(i.k,'')}</span>
+      ${i.k==='車両' ? `<span class="bi fold" aria-hidden="true">${['📋','🔧','📝','🖼','📅'].map(e=>`<i>${e}</i>`).join('')}</span>`
+        : `<span class="bi" style="background:${i.fn?aiTileBg(i.k):'#cfd6db'}">${aiTileHtml(i.k,'')}</span>`}
       <span class="bn">${i.tn||i.n}<span class="bd">${hkEsc(i.d)}</span></span>
       <span class="bg">${i.fn?'›':'準備中'}</span></button>`).join('')
     : '<div class="bizEmpty">見つかりませんでした。</div>')
