@@ -5819,6 +5819,105 @@ function shaShareNote(){
       src ? `<br>最後に読み込み：<b>${hkEsc(src.name)}</b>（${aiosShareStamp(new Date(src.at))}）` : ''}
     <button class="wpBtn" id="shaForget" style="font-size:10.5px; padding:2px 8px; margin-left:6px">解除</button></div>`;
 }
+/* ---- 車両台帳の印刷・保存 ----
+   ・印刷：A4横の一覧表（期限の状態は色だけでなく文字でも出します）
+   ・保存：Excel（.xlsx）。SheetJSの書き出しは使わず、JSZipで1から組み立てます */
+const SHA_OUT_COLS = [
+  ['No',6], ['車名',20], ['登録番号',16], ['所属',10], ['担当者',10],
+  ['車検満了日',12], ['自賠責満了日',12], ['任意保険満了日',13],
+  ['保険会社',14], ['証券番号',14], ['状態',16], ['備考',24],
+];
+function shaOutRows(list){
+  return list.map((v,i)=>{
+    let st='', worst=null;
+    for(const [k,label] of SHA_LIMITS){
+      const d=shaDays(v[k]); if(d===null) continue;
+      if(worst===null || d<worst.d) worst={d,label};
+    }
+    if(worst) st = worst.d<0 ? `${worst.label} ${-worst.d}日超過` : worst.d<=90 ? `${worst.label} あと${worst.d}日` : '期限まで余裕あり';
+    const f=k=>{ const x=String(v[k]==null?'':v[k]).trim(); return /^\d{4}-\d{2}-\d{2}$/.test(x) ? x.replace(/-/g,'/') : x; };
+    return { over: !!(worst && worst.d<0), soon: !!(worst && worst.d>=0 && worst.d<=90),
+      cells:[String(i+1), f('name'), f('no'), f('belong'), f('staff'), f('shaken'), f('jibai'), f('hoken'),
+             f('hokenCo'), f('hokenNo'), st, f('memo')] };
+  });
+}
+function shaPrintList(list){
+  const d=new Date(), today=`${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日`;
+  const rows=shaOutRows(list);
+  const html = `<!doctype html><html lang="ja"><head><meta charset="utf-8"><title>車両台帳</title>
+<style>
+  @page{ size:A4 landscape; margin:12mm }
+  body{ font-family:"Yu Gothic","Hiragino Sans","Meiryo",sans-serif; color:#111; font-size:9.5pt; margin:0 }
+  h1{ font-size:15pt; margin:0 0 2px } .sub{ font-size:9pt; color:#333; margin:0 0 8px }
+  table{ border-collapse:collapse; width:100% }
+  th,td{ border:1px solid #333; padding:4px 5px; vertical-align:top }
+  td.nw{ white-space:nowrap } td.memo{ font-size:8.5pt; word-break:break-all }
+  th{ background:#e8eef5; font-weight:700; white-space:nowrap }
+  tr.over td.st{ color:#B42318; font-weight:800 } tr.soon td.st{ color:#92400E; font-weight:800 }
+  thead{ display:table-header-group } tr{ page-break-inside:avoid }
+</style></head><body>
+<h1>車両台帳</h1><p class="sub">${today} 時点／${list.length}台（期限の近い順）　おりーぶ庵株式会社</p>
+<table><thead><tr>${SHA_OUT_COLS.map(c=>`<th>${c[0]}</th>`).join('')}</tr></thead><tbody>
+${rows.map(r=>`<tr class="${r.over?'over':r.soon?'soon':''}">${r.cells.map((c,i)=>`<td class="${[0,2,5,6,7,9].includes(i)?'nw':''}${i===10?' st nw':''}${i===11?' memo':''}">${hkEsc(c)}</td>`).join('')}</tr>`).join('')}
+</tbody></table>
+<script>window.onload=function(){ setTimeout(function(){ window.print(); }, 200); };<\/script>
+</body></html>`;
+  const w=window.open('', '_blank');
+  if(!w){ alert('印刷用の画面を開けませんでした。ポップアップを許可してから、もう一度お試しください。'); return; }
+  w.document.open(); w.document.write(html); w.document.close();
+}
+async function shaXlsxBlob(list){
+  if(typeof JSZip==='undefined') throw new Error('Excelを作る部品を読み込めませんでした');
+  const esc=t=>String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  const col=n=>{ let s=''; n++; while(n){ const m=(n-1)%26; s=String.fromCharCode(65+m)+s; n=Math.floor((n-1)/26); } return s; };
+  const cell=(r,c,t,st)=>`<c r="${col(c)}${r}" s="${st}" t="inlineStr"><is><t xml:space="preserve">${esc(t)}</t></is></c>`;
+  const d=new Date();
+  const rows=shaOutRows(list);
+  let x = `<row r="1">${cell(1,0,'車両台帳',3)}</row>`
+        + `<row r="2">${cell(2,0,`${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日 時点／${list.length}台／おりーぶ庵株式会社`,0)}</row>`
+        + `<row r="3">${SHA_OUT_COLS.map((h,i)=>cell(3,i,h[0],1)).join('')}</row>`;
+  rows.forEach((r,ri)=>{ const R=ri+4;
+    x += `<row r="${R}">${r.cells.map((t,i)=>cell(R,i, t, (i===10 && r.over)?4 : (i===10 && r.soon)?5 : 2)).join('')}</row>`; });
+  const last=col(SHA_OUT_COLS.length-1)+(rows.length+3);
+  const sheet = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><dimension ref="A1:${last}"/>
+<sheetViews><sheetView workbookViewId="0"><pane ySplit="3" topLeftCell="A4" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>
+<sheetFormatPr defaultRowHeight="18"/>
+<cols>${SHA_OUT_COLS.map((h,i)=>`<col min="${i+1}" max="${i+1}" width="${h[1]}" customWidth="1"/>`).join('')}</cols>
+<sheetData>${x}</sheetData>
+<pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/>
+<pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/>
+</worksheet>`;
+  const styles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+<fonts count="5"><font><sz val="11"/><name val="游ゴシック"/></font><font><b/><sz val="11"/><name val="游ゴシック"/></font><font><b/><sz val="14"/><name val="游ゴシック"/></font><font><b/><sz val="11"/><color rgb="FFB42318"/><name val="游ゴシック"/></font><font><b/><sz val="11"/><color rgb="FF92400E"/><name val="游ゴシック"/></font></fonts>
+<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE8EEF5"/><bgColor indexed="64"/></patternFill></fill></fills>
+<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color auto="1"/></left><right style="thin"><color auto="1"/></right><top style="thin"><color auto="1"/></top><bottom style="thin"><color auto="1"/></bottom><diagonal/></border></borders>
+<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
+<cellXfs count="6">
+<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
+<xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
+<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>
+<xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/>
+<xf numFmtId="0" fontId="3" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>
+<xf numFmtId="0" fontId="4" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>
+</cellXfs>
+<cellStyles count="1"><cellStyle name="標準" xfId="0" builtinId="0"/></cellStyles>
+</styleSheet>`;
+  const z=new JSZip();
+  z.file('[Content_Types].xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`);
+  z.file('_rels/.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`);
+  z.file('xl/workbook.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="車両台帳" sheetId="1" r:id="rId1"/></sheets><definedNames><definedName name="_xlnm.Print_Titles" localSheetId="0">車両台帳!$3:$3</definedName></definedNames></workbook>`);
+  z.file('xl/_rels/workbook.xml.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`);
+  z.file('xl/worksheets/sheet1.xml', sheet);
+  z.file('xl/styles.xml', styles);
+  return z.generateAsync({type:'blob', mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+}
 function shaRenderList(){
   const b=document.getElementById('shaBody');
   const list=sharyouData||[];
@@ -5858,10 +5957,8 @@ function shaRenderList(){
   b.innerHTML = `
     <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px">
       <button class="wpBtn primary" id="shaAdd">＋ 車両を追加</button>
-      <button class="wpBtn" id="shaImport">📗 車両台帳Excelから取り込む</button>
-      ${aiosCanShare() ? (aiosShareName
-        ? `<button class="wpBtn" id="shaShare" title="${hkEsc(aiosShareName)}">🔁 共有フォルダから更新</button>`
-        : `<button class="wpBtn" id="shaShare">📂 共有フォルダを覚える</button>`) : ''}
+      ${list.length ? `<button class="wpBtn" id="shaPrint">🖨 印刷</button>
+      <button class="wpBtn" id="shaSaveX" title="車両台帳をExcelで保存します（保存先フォルダを設定していればそこへ）">💾 保存</button>` : ''}
       <span class="grow" style="flex:1"></span>
       <button class="wpBtn" id="shaClear" style="font-size:11px; color:#d0503f; border-color:#e6b3ab">🗑 全部消す</button>
       <input type="file" id="shaFile" accept=".xlsx,.xlsm,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel.sheet.macroEnabled.12" hidden>
@@ -5870,9 +5967,11 @@ function shaRenderList(){
         ⚠ <b>期限が近い車両（90日以内）</b><br>${alerts.map(a=>
           `${hkEsc(a.v.name||a.v.no)}：${a.label} ${a.d<0?`<b style="color:#d0503f">${-a.d}日超過</b>`:`あと<b>${a.d}日</b>`}`).join('<br>')}</div>`
       : (list.length?`<div class="wpNote" style="background:#eef7f0">✅ 90日以内に期限が来る車両はありません。</div>`:'')}
-    ${shaShareNote()}
     <div class="wpNote" style="margin-bottom:8px">登録車両：<b>${list.length}台</b>（期限の近い順）</div>
-    ${sorted.length ? sorted.map(row).join('') : '<p class="wpNote">まだ車両が登録されていません。「＋ 車両を追加」から登録してください。</p>'}`;
+    ${sorted.length ? sorted.map(row).join('') : `<div class="wpNote">まだ車両が登録されていません。「＋ 車両を追加」から登録してください。
+      <div style="margin-top:10px; padding-top:10px; border-top:1px dashed var(--line)">
+        <small>最初の1回だけ：お手元の「車両管理表」のExcelがあれば、まとめて読み込めます。</small><br>
+        <button class="wpBtn" id="shaImport" style="margin-top:6px">📗 Excelから読み込む（初回のみ）</button></div></div>`}`;
   document.getElementById('shaAdd').addEventListener('click', ()=>shaRenderForm(-1));
   b.querySelectorAll('[data-edit]').forEach(btn=>btn.addEventListener('click',()=>shaRenderForm(+btn.dataset.edit)));
   b.querySelectorAll('[data-detail]').forEach(el=>el.addEventListener('click',()=>shaRenderDetail(+el.dataset.detail)));
@@ -5880,7 +5979,20 @@ function shaRenderList(){
     if(!confirm('登録した車両データを'+aiosThis()+'からすべて消します。よろしいですか？')) return;
     sharyouData=[]; await shaPersist(); shaRenderList();
   });
-  document.getElementById('shaImport').addEventListener('click',()=>document.getElementById('shaFile').click());
+  const imp=document.getElementById('shaImport');
+  if(imp) imp.addEventListener('click',()=>document.getElementById('shaFile').click());
+  const prt=document.getElementById('shaPrint');
+  if(prt) prt.addEventListener('click',()=>shaPrintList(sorted));
+  const svx=document.getElementById('shaSaveX');
+  if(svx) svx.addEventListener('click', async ()=>{
+    try{
+      const d=new Date(), z=n=>String(n).padStart(2,'0');
+      const name=`車両台帳_${d.getFullYear()}${z(d.getMonth()+1)}${z(d.getDate())}.xlsx`;
+      await aiosSaveBlob(await shaXlsxBlob(sorted), name);
+      banner(`💾 ${name} を保存しました`);
+      logLine(`<b>車両AI</b>：${name} を保存`);
+    }catch(e){ if(e && e.name!=='AbortError') alert('保存できませんでした：'+(e.message||e)); }
+  });
   const shr=document.getElementById('shaShare');
   if(shr) shr.addEventListener('click', async ()=>{
     const first = !aiosShareName;
@@ -6735,7 +6847,7 @@ function openCalPanel(){
 /* この画面の版（直したときに書きかえます）
    ★iPad・携帯のブラウザは古い画面をしまいこむことがあるので、
      「🔄 最新にする」でキャッシュを通さずに読み直せるようにしています。 */
-const AIOS_VER = '試作 2026-12-03n4';
+const AIOS_VER = '試作 2026-12-04n5';
 // ホーム画面のアイコンから開いているか（＝アプリとして使っているか）
 const aiosApp = ()=> (window.matchMedia && matchMedia('(display-mode: standalone)').matches)
                    || navigator.standalone === true;
