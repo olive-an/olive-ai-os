@@ -5626,7 +5626,7 @@ function shaRenderTakeOver(old){
   document.getElementById('shaSkip').addEventListener('click', async ()=>{
     if(!confirm('以前の車両データは引き継がず、最初から始めます。よろしいですか？')) return;
     localStorage.removeItem(SHARYOU_KEY); secForget(SHARYOU_KEY);
-    sharyouData=[]; await shaPersist(); shaRenderList();
+    sharyouData=[]; await shaPersist(); shaRenderList(); shaPhotoGC();
   });
 }
 async function shaPersist(){ localStorage.setItem(SHARYOU_PLAIN, JSON.stringify(sharyouData)); }
@@ -5750,6 +5750,54 @@ async function shaXlsxBlob(list){
   z.file('xl/styles.xml', styles);
   return z.generateAsync({type:'blob', mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
 }
+/* ---- 車両の写真（車を売るサイトのように、場所の名前を付けて撮る）----
+   ・写真はこの端末の中（IndexedDB）に保存し、どこにも送りません
+   ・ほかの写真と同じ形（暗号化した形）で保存するので「控え（バックアップ）」にも入ります。
+     車両は合言葉なしで使う画面のため、下の鍵は形式をそろえるためのもので、秘密ではありません */
+const SHA_PHOTO_SLOTS = ['前（ななめ前）','後ろ','右横','左横','運転席・内装','メーター','車検証','キズ・へこみ','その他'];
+const SHA_PHOTO_KEY = 'olive-sharyou-photo';
+const shaPhotoCache = new Map();
+function shaPhotoId(){ return 'v'+Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
+async function shaPhotoStore(pages, slot){
+  const out=[];
+  for(const pg of pages||[]){
+    const id=shaPhotoId();
+    await jinFilePut(id, await jinEncBytes(pg.bytes, SHA_PHOTO_KEY));
+    out.push({id, slot:slot||'その他', at:new Date().toISOString()});
+  }
+  return out;
+}
+async function shaPhotoUrl(id){
+  if(shaPhotoCache.has(id)) return shaPhotoCache.get(id);
+  const rec=await jinFileGet(id); if(!rec) return '';
+  const bytes=await jinDecBytes(rec, SHA_PHOTO_KEY);
+  const url=URL.createObjectURL(new Blob([bytes],{type:'image/jpeg'}));
+  shaPhotoCache.set(id,url); return url;
+}
+async function shaPhotoFill(root){                      // <img data-ph="id"> に写真を入れる
+  for(const im of root.querySelectorAll('img[data-ph]')){
+    try{ const u=await shaPhotoUrl(im.dataset.ph); if(u) im.src=u; }catch(e){}
+  }
+}
+async function shaPhotoGC(){                            // どの車両にも使われていない写真を片づける
+  const used=new Set();
+  (sharyouData||[]).forEach(v=>(v.photos||[]).forEach(ph=>used.add(ph.id)));
+  await aiosFileGC(['v'], used);
+}
+// カメラで撮る（カメラが使えない端末は、写真を選ぶ画面に切り替えます）
+async function shaPhotoShoot(slot){
+  const pages = await aiosCamShoot(`車の写真：${slot}`);
+  if(pages===null && !(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) return 'pick';
+  return pages||[];
+}
+async function shaPhotoFromFiles(files){
+  const pages=[];
+  for(const f of files||[]){
+    if(!/^image\//.test(f.type)) continue;
+    const r=await jinShrink(f); pages.push({bytes:r.jpeg, w:r.w, h:r.h});
+  }
+  return pages;
+}
 function shaRenderList(){
   const b=document.getElementById('shaBody');
   const list=sharyouData||[];
@@ -5772,8 +5820,11 @@ function shaRenderList(){
         <span style="display:inline-block; font-size:10px; color:#fff; background:${bg.color}; border-radius:999px; padding:1px 8px; margin-top:2px">${bg.txt}</span>
       </div>`;
     }).join('');
+    const ph0=(v.photos||[])[0];
     return `<div style="border:1px solid var(--line); border-radius:12px; padding:10px 12px; margin-bottom:8px; background:#fff">
       <div style="display:flex; gap:8px; align-items:baseline; flex-wrap:wrap">
+        ${ph0?`<img data-ph="${ph0.id}" data-detail="${v._i}" alt="${hkEsc(v.name||'車')}の写真" title="写真${(v.photos||[]).length}枚"
+           style="width:72px; height:54px; object-fit:cover; border-radius:8px; background:#eef2f6; cursor:pointer; align-self:center">`:''}
         <b data-detail="${v._i}" title="押すと詳しい内容が出ます"
            style="font-size:14.5px; color:#1f3a28; cursor:pointer; text-decoration:underline; text-decoration-color:#c3d3c0; text-underline-offset:3px">${hkEsc(v.name||'（車名なし）')}</b>
         <span data-detail="${v._i}" style="font-size:12px; color:#455038; cursor:pointer">${hkEsc(v.no||'')}</span>
@@ -5804,6 +5855,7 @@ function shaRenderList(){
       <div style="margin-top:10px; padding-top:10px; border-top:1px dashed var(--line)">
         <small>最初の1回だけ：お手元の「車両管理表」のExcelがあれば、まとめて読み込めます。</small><br>
         <button class="wpBtn" id="shaImport" style="margin-top:6px">📗 Excelから読み込む（初回のみ）</button></div></div>`}`;
+  shaPhotoFill(b);
   document.getElementById('shaAdd').addEventListener('click', ()=>shaRenderForm(-1));
   b.querySelectorAll('[data-edit]').forEach(btn=>btn.addEventListener('click',()=>shaRenderForm(+btn.dataset.edit)));
   b.querySelectorAll('[data-detail]').forEach(el=>el.addEventListener('click',()=>shaRenderDetail(+el.dataset.detail)));
@@ -5892,11 +5944,32 @@ function shaRenderDetail(idx){
       <span style="font-size:13px; color:#455038">${hkEsc(v.no||'')}</span>
       ${v.belong?`<span style="font-size:10.5px; background:var(--olive); color:#fff; border-radius:999px; padding:2px 9px">${hkEsc(v.belong)}</span>`:''}
     </div>
+    ${(v.photos||[]).length ? `
+    <div style="margin:10px 0 4px">
+      <div style="position:relative; background:#eef2f6; border-radius:12px; overflow:hidden">
+        <img id="shaBig" data-ph="${v.photos[0].id}" alt="${hkEsc(v.name||'車')}の写真"
+             style="display:block; width:100%; max-height:320px; object-fit:contain">
+        <span id="shaBigCap" style="position:absolute; left:8px; bottom:8px; background:rgba(17,24,39,.75); color:#fff;
+             font-size:12px; border-radius:999px; padding:2px 10px">${hkEsc(v.photos[0].slot)}</span>
+      </div>
+      <div style="display:flex; gap:6px; overflow-x:auto; padding:6px 0">
+        ${v.photos.map((ph,i)=>`<button data-thumb="${i}" title="${hkEsc(ph.slot)}"
+            style="flex:0 0 auto; padding:0; border:2px solid ${i?'transparent':'var(--navy)'}; border-radius:8px; background:none; cursor:pointer">
+            <img data-ph="${ph.id}" alt="${hkEsc(ph.slot)}" style="display:block; width:76px; height:57px; object-fit:cover; border-radius:6px"></button>`).join('')}
+      </div>
+    </div>` : `<div class="wpNote" style="margin:10px 0">📷 写真はまだありません。「この車両を編集する」から撮れます。</div>`}
     <div style="display:flex; gap:8px; flex-wrap:wrap; margin:10px 0 12px">${lim}</div>
     <div style="border-top:1px solid var(--line)">${rows}</div>
     <div style="display:flex; gap:8px; margin-top:14px; flex-wrap:wrap">
       <button class="wpBtn primary" id="shaEdit2" style="flex:1; padding:11px">✏️ この車両を編集する</button>
     </div>`;
+  shaPhotoFill(b);
+  b.querySelectorAll('[data-thumb]').forEach(btn=>btn.addEventListener('click', async ()=>{
+    const ph=v.photos[+btn.dataset.thumb]; if(!ph) return;
+    const big=document.getElementById('shaBig'); big.src=await shaPhotoUrl(ph.id); big.dataset.ph=ph.id;
+    document.getElementById('shaBigCap').textContent=ph.slot;
+    b.querySelectorAll('[data-thumb]').forEach(x=>x.style.borderColor = x===btn ? 'var(--navy)' : 'transparent');
+  }));
   document.getElementById('shaBack2').addEventListener('click', shaRenderList);
   document.getElementById('shaEdit2').addEventListener('click', ()=>shaRenderForm(idx));
 }
@@ -5917,9 +5990,12 @@ function shaRenderForm(idx){
     ${input}
     ${c ? jinChipsHtml(k, c.opts, c.multi) : ''}`;
   };
+  let photos = (v.photos||[]).slice();
+  let slot = SHA_PHOTO_SLOTS.find(sl=>!photos.some(ph=>ph.slot===sl)) || 'その他';
   b.innerHTML = `
     <button class="wpBtn" id="shaBack">← 一覧にもどる</button>
     <div style="font-weight:800; font-size:14px; color:#1f3a28; margin:10px 0 2px">${idx>=0?'車両の編集':'車両の追加'}</div>
+    <div id="shaPhBox" style="border:1px solid var(--line); border-radius:12px; padding:10px 12px; margin:8px 0 4px; background:#fff"></div>
     <div style="display:grid; grid-template-columns:1fr 1fr; gap:0 12px">
       ${SHA_FIELDS.map(f=>`<div${f[0]==='memo'?' style="grid-column:1 / -1"':''}>${field(f)}</div>`).join('')}
     </div>
@@ -5928,20 +6004,74 @@ function shaRenderForm(idx){
       ${idx>=0?'<button class="wpBtn" id="shaDel" style="color:#d0503f; border-color:#e6b3ab">🗑 この車両を削除</button>':''}
     </div>`;
   jinBindChips(b);
-  document.getElementById('shaBack').addEventListener('click', shaRenderList);
+  // 写真の欄
+  const phBox=document.getElementById('shaPhBox');
+  const phPaint=()=>{
+    phBox.innerHTML = `
+      <div style="font-size:11.5px; font-weight:700; color:#2b5d8a">📷 写真（${photos.length}枚）</div>
+      <div style="font-size:11px; color:#5b6b7a; margin:2px 0 6px">撮る場所を選んでから「カメラで撮る」を押してください。いちばん左がこの車の代表の写真になります。</div>
+      <div style="display:flex; gap:5px; flex-wrap:wrap">${SHA_PHOTO_SLOTS.map(sl=>{
+        const n=photos.filter(ph=>ph.slot===sl).length;
+        return `<button type="button" data-slot="${hkEsc(sl)}" style="border:1px solid ${sl===slot?'var(--navy)':'#cfd6de'};
+          background:${sl===slot?'var(--navy)':'#fff'}; color:${sl===slot?'#fff':'#111'}; border-radius:999px;
+          padding:5px 11px; font-size:12px; cursor:pointer; min-height:32px">${hkEsc(sl)}${n?` ✓${n>1?n:''}`:''}</button>`; }).join('')}</div>
+      <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:8px">
+        <button type="button" class="wpBtn primary" id="shaShoot">📷 カメラで撮る（${hkEsc(slot)}）</button>
+        <button type="button" class="wpBtn" id="shaPick">🖼 写真を選ぶ</button>
+        <input type="file" id="shaPhFile" accept="image/*" multiple hidden>
+        <input type="file" id="shaPhCam" accept="image/*" capture="environment" hidden>
+      </div>
+      ${photos.length?`<div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px">${photos.map((ph,i)=>`
+        <div style="width:112px">
+          <div style="position:relative">
+            <img data-ph="${ph.id}" alt="${hkEsc(ph.slot)}" style="display:block; width:112px; height:84px; object-fit:cover; border-radius:8px; background:#eef2f6; ${i===0?'outline:3px solid var(--navy); outline-offset:-3px':''}">
+            <button type="button" data-phdel="${i}" title="この写真を消す" aria-label="この写真を消す"
+              style="position:absolute; top:3px; right:3px; width:26px; height:26px; border-radius:50%; border:0; background:rgba(17,24,39,.75); color:#fff; cursor:pointer">✕</button>
+          </div>
+          <div style="font-size:11px; color:#374151; margin-top:2px">${i===0?'★ ':''}${hkEsc(ph.slot)}</div>
+          ${i?`<button type="button" data-phtop="${i}" style="font-size:10.5px; border:1px solid #cfd6de; background:#fff; border-radius:6px; padding:2px 6px; cursor:pointer">代表にする</button>`:''}
+        </div>`).join('')}</div>`:''}`;
+    shaPhotoFill(phBox);
+    phBox.querySelectorAll('[data-slot]').forEach(x=>x.addEventListener('click',()=>{ slot=x.dataset.slot; phPaint(); }));
+    phBox.querySelectorAll('[data-phdel]').forEach(x=>x.addEventListener('click',()=>{
+      if(!confirm('この写真を消します。よろしいですか？（「保存」を押すまでは元にもどせます）')) return;
+      photos.splice(+x.dataset.phdel,1); phPaint(); }));
+    phBox.querySelectorAll('[data-phtop]').forEach(x=>x.addEventListener('click',()=>{
+      const i=+x.dataset.phtop; photos.unshift(photos.splice(i,1)[0]); phPaint(); }));
+    const addPages = async pages=>{
+      if(!pages || !pages.length) return;
+      photos = photos.concat(await shaPhotoStore(pages, slot));
+      const nx = SHA_PHOTO_SLOTS.find(sl=>!photos.some(ph=>ph.slot===sl)); if(nx) slot=nx;
+      phPaint(); banner(`📷 写真を${pages.length}枚つけました（まだ「保存」が必要です）`);
+    };
+    document.getElementById('shaShoot').addEventListener('click', async ()=>{
+      try{ const r=await shaPhotoShoot(slot);
+        if(r==='pick'){ document.getElementById('shaPhCam').click(); return; }
+        await addPages(r);
+      }catch(e){ alert('写真をとれませんでした：'+(e.message||e)); }
+    });
+    document.getElementById('shaPick').addEventListener('click', ()=>document.getElementById('shaPhFile').click());
+    ['shaPhFile','shaPhCam'].forEach(id=>document.getElementById(id).addEventListener('change', async function(){
+      const fs=[...this.files]; this.value='';
+      try{ await addPages(await shaPhotoFromFiles(fs)); }catch(e){ alert('写真を読み込めませんでした：'+(e.message||e)); }
+    }));
+  };
+  phPaint();
+  document.getElementById('shaBack').addEventListener('click', ()=>{ shaRenderList(); shaPhotoGC(); });
   document.getElementById('shaSave').addEventListener('click', async ()=>{
-    const obj={};
+    const obj = idx>=0 ? Object.assign({}, sharyouData[idx]) : {};   // 画面にない項目（写真など）を消さない
     b.querySelectorAll('[data-k]').forEach(i=>obj[i.dataset.k]=i.value.trim());
+    obj.photos = photos;
     if(!obj.name && !obj.no){ alert('車名または登録番号のどちらかを入れてください'); return; }
     if(idx>=0) sharyouData[idx]=obj; else sharyouData.push(obj);
-    await shaPersist(); shaRenderList();
+    await shaPersist(); shaRenderList(); shaPhotoGC();
     banner('🚗 車両を保存しました');
     logLine(`<b>車両AI</b>：車両「${hkEsc(obj.name||obj.no)}」を${idx>=0?'更新':'登録'}`);
   });
   const del=document.getElementById('shaDel');
   if(del) del.addEventListener('click', async ()=>{
     if(!confirm('この車両を削除します。よろしいですか？')) return;
-    sharyouData.splice(idx,1); await shaPersist(); shaRenderList();
+    sharyouData.splice(idx,1); await shaPersist(); shaRenderList(); shaPhotoGC();
   });
 }
 /* ▲▲▲ 車両AI ここまで ▲▲▲ */
@@ -6679,7 +6809,7 @@ function openCalPanel(){
 /* この画面の版（直したときに書きかえます）
    ★iPad・携帯のブラウザは古い画面をしまいこむことがあるので、
      「🔄 最新にする」でキャッシュを通さずに読み直せるようにしています。 */
-const AIOS_VER = '2026-12-04a';
+const AIOS_VER = '2026-12-04b';
 // ホーム画面のアイコンから開いているか（＝アプリとして使っているか）
 const aiosApp = ()=> (window.matchMedia && matchMedia('(display-mode: standalone)').matches)
                    || navigator.standalone === true;
