@@ -1230,10 +1230,10 @@
 
     <div class="toolbar" style="margin-top:6px; flex-wrap:wrap">
       <button id="setDir">📁 保存先フォルダを設定</button>
-      <button id="setBk">🗄 バックアップ先（任意）</button>
-      <label style="font-size:11px"><input type="checkbox" id="bkChk" checked> バックアップを作成</label>
+      <button id="setBk" style="display:none">🗄 バックアップ先（任意）</button>
+      <label style="display:none"><input type="checkbox" id="bkChk" checked> バックアップを作成</label>
       <button id="clrDir">解除</button>
-      <button id="driveHelp" title="Googleドライブに保存するやり方">📘 Googleドライブに保存するには</button>
+      <button id="driveHelp" style="display:none" title="Googleドライブに保存するやり方">📘 Googleドライブに保存するには</button>
       <span id="dirLabel">保存先：未設定（現在はダウンロードフォルダ）</span>
     </div>
   </div>
@@ -2197,7 +2197,7 @@ async function aiosDeliver(blob, filename, targetId, previewHtml){
                 : res.picked ? 'お選びの保存先'
                 : res.shared ? '共有メニューで選んだ場所'
                 : 'ブラウザのダウンロードフォルダ';
-    const bk = res.backup ? `<br>🗄 バックアップ：<span class="path">${res.backup.where} ／ ${res.backup.name}</span>` : '';
+    const bk = '';   // 控えは画面に出さない（Googleドライブへ自動で残ります）
     const note = `<div class="savednote">💾 <b>${filename}</b> を保存しました
       <br>保存先：<span class="path">${where}</span>${bk}</div>`;
     el.insertAdjacentHTML('afterbegin', note + (previewHtml ? `<div class="savedprev">${previewHtml}</div>` : ''));
@@ -2226,9 +2226,7 @@ function aiosUpdateDirLabel(){
     return;
   }
   if(aiosMainDir){
-    el.innerHTML='保存先：<b>'+aiosMainDir.name+'</b>'
-      + (aiosBackupDir ? '（バックアップ先：'+aiosBackupDir.name+'）'
-         : (aiosBackupOn ? '（＋サブフォルダ「バックアップ」に自動保存）' : '（バックアップOFF）'));
+    el.innerHTML='保存先：<b>'+aiosMainDir.name+'</b>';
   } else el.textContent='保存先：未設定（現在はダウンロードフォルダ）';
 }
 document.getElementById('driveHelp').addEventListener('click', ()=>openDrivePanel());
@@ -6977,7 +6975,7 @@ function openCalPanel(){
 /* この画面の版（直したときに書きかえます）
    ★iPad・携帯のブラウザは古い画面をしまいこむことがあるので、
      「🔄 最新にする」でキャッシュを通さずに読み直せるようにしています。 */
-const AIOS_VER = '試作 2026-12-04n6';
+const AIOS_VER = '試作 2026-12-04n7';
 // ホーム画面のアイコンから開いているか（＝アプリとして使っているか）
 const aiosApp = ()=> (window.matchMedia && matchMedia('(display-mode: standalone)').matches)
                    || navigator.standalone === true;
@@ -7358,7 +7356,8 @@ const BK_LAST  = 'aiosBkLastV1';            // 最後に控えを取った日時
 const BK_EXT   = '.aiosbackup';
 // ★このファイルの後ろで決めている名前もあるので、使うときに組み立てます
 const BK_PLAIN_KEYS = ()=> [SHARYOU_PLAIN, SHARYOU_KEY, GIJI_PLAIN, CALEV_KEY, CAL_KEY, CAL_MODE,
-                       CALKIND_KEY, AIOS_HIST, 'aiosRecentV1', 'aiosKoubouUrlV1', DESIGN_KEY, KAISHA_KEY];
+                       CALKIND_KEY, AIOS_HIST, 'aiosRecentV1', 'aiosKoubouUrlV1', DESIGN_KEY, KAISHA_KEY,
+                       'aiosTodoV1', 'aiosOshiraseV1'];
 const BK_SEC_KEYS   = ()=> [RIYOU_KEY];
 const bkLast    = ()=>{ try{ return localStorage.getItem(BK_LAST)||''; }catch(e){ return ''; } };
 const bkSetLast = ()=>{ try{ localStorage.setItem(BK_LAST, new Date().toISOString()); }catch(e){} };
@@ -7421,65 +7420,66 @@ async function bkRestore(file, pass){
 }
 function bkRender(){
   const b=document.getElementById('bkBody'); if(!b) return;
-  const c=bkCounts(), d=bkDaysSince();
-  const warn = d===null ? 'まだ一度も控えを取っていません。'
-             : d>=7 ? `前の控えから <b>${d}日</b> たっています。`
-             : `前の控えは ${d}日前です。`;
-  b.innerHTML = `<div class="wpNote" style="${(d===null||d>=7)?'background:#fff6e6; border-color:#e6cfa5':''}">
-      🗄 <b>ぜんぶまとめて、1つのファイルに控えます</b><br>
-      ${warn}（最後の控え：${bkWhen()}）</div>
-
+  const c=bkCounts(), pc=!!window.showDirectoryPicker, pwSet=!!bkAutoPw();
+  b.innerHTML = `
     <div class="bkList">
-      <div><b>👤 受給者証</b><span>${c.riyou!==null?c.riyou+'名':'未登録'}</span></div>
-      <div><b>🚗 車両</b><span>${c.sha?c.sha+'台':'未登録'}</span></div>
-      <div><b>📝 議事録</b><span>${c.giji?c.giji+'件':'なし'}</span></div>
-      <div><b>🗓 予定</b><span>${c.cal?c.cal+'件':'なし'}</span></div>
-      <div><b>📄 写真・PDF</b><span id="bkFiles">かぞえています…</span></div>
+      <div><b>👤 受給者証</b><span>${c.riyou!==null?c.riyou+'名':'—'}</span></div>
+      <div><b>🚗 車両</b><span>${c.sha?c.sha+'台':'—'}</span></div>
+      <div><b>📝 議事録</b><span>${c.giji?c.giji+'件':'—'}</span></div>
+      <div><b>🗓 予定</b><span>${c.cal?c.cal+'件':'—'}</span></div>
+      <div><b>📄 写真・PDF</b><span id="bkFiles">…</span></div>
+      <div><b>🗄 最後の控え</b><span>${bkLast()?bkWhen():'—'}</span></div>
     </div>
-
-    <h3 class="wpH">控えを取る</h3>
-    <div class="wpNote" style="margin:0 0 9px">
-      <small>合言葉で暗号化してから保存します。<b>置き場所は「ファイル」アプリの
-      iCloud Drive か Google Drive がおすすめ</b>です（事務所に行かなくても戻せます）。
-      中身は暗号のままなので、AppleにもGoogleにも読めません。</small></div>
-    <input type="password" id="bkPass" placeholder="控えの合言葉（4文字以上）" autocomplete="new-password"
-      style="width:100%; padding:11px 12px; border:1px solid var(--line); border-radius:6px; font-size:16px">
+    ${pc ? `<div class="calBar" style="margin-top:12px">
+      <button class="wpBtn" id="bkAutoDir">📁 ${aiosBackupDir ? hkEsc(aiosBackupDir.name) : 'Googleドライブのフォルダ'}</button>
+    </div>` : ''}
+    <input type="password" id="bkPass" placeholder="${pwSet?'合言葉（設定済み）':'控えの合言葉（4文字以上）'}" autocomplete="new-password"
+      style="width:100%; padding:11px 12px; border:1px solid var(--line); border-radius:6px; font-size:16px; margin-top:10px">
     <div class="calBar" style="margin-top:9px">
-      <button class="wpBtn primary" id="bkGo">🗄 控えを取る</button>
+      <button class="wpBtn primary" id="bkGo">🗄 今すぐ控える</button>
       <button class="wpBtn" id="bkIn">📥 控えからもどす</button>
     </div>
-    <input type="file" id="bkFile" accept=".aiosbackup,.aiosdata,application/json,.json" hidden>
-
-    <div class="wpNote" style="margin-top:12px">
-      📌 <b>おすすめの置き場所（iPhone・iPad）</b><br>
-      <small>「ファイル」アプリ →（…）→「サーバへ接続」で共有フォルダもつなげますが、
-      <b>外からは見えません</b>。iCloud Drive か Google Drive に置けば、どこからでも戻せます。<br>
-      パソコンでは、画面いちばん下の「🗄 バックアップ先」に同じ場所を指しておくと自動で2か所に残ります。</small></div>`;
+    <input type="file" id="bkFile" accept=".aiosbackup,.aiosdata,application/json,.json" hidden>`;
   (async()=>{
     try{ const k=(await jinFileKeys())||[]; const el=document.getElementById('bkFiles');
-      if(el) el.textContent = k.length? k.length+'件' : 'なし';
+      if(el) el.textContent = k.length? k.length+'件' : '—';
     }catch(e){ const el=document.getElementById('bkFiles'); if(el) el.textContent='—'; }
   })();
+  // 入れた合言葉（なければ覚えている合言葉）
+  const pass = ()=>{ const v=document.getElementById('bkPass').value; return v || bkAutoPw(); };
+  const remember = v=>{ if(pc && v && v.length>=4){ try{ localStorage.setItem(BK_AUTO_PW, v); }catch(e){} } };
+  const dirBtn=document.getElementById('bkAutoDir');
+  if(dirBtn) dirBtn.addEventListener('click', async ()=>{
+    await aiosPickDir('backup');
+    remember(document.getElementById('bkPass').value);
+    if(await bkAutoRun(true)) banner('🗄 控えました');
+    bkRender();
+  });
   document.getElementById('bkGo').addEventListener('click', async ()=>{
-    const pw=document.getElementById('bkPass').value;
-    if(!pw || pw.length<4){ alert('控えの合言葉を4文字以上で入れてください'); return; }
+    const pw=pass();
+    if(!pw || pw.length<4){ document.getElementById('bkPass').focus(); return; }
+    remember(document.getElementById('bkPass').value);
     try{
-      const blob=await bkMakeBlob(pw);
-      const d=new Date(), p=n=>('0'+n).slice(-2);
-      const fn=`AI-OS控え_${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}${BK_EXT}`;
-      const r=await aiosDeliver(blob, fn, 'bkBody', null);
-      if(r && r.aborted) return;
-      bkSetLast(); bkRender();
-      banner(`🗄 控えを取りました（${aiosSizeText(blob.size)}）`);
-      logLine(`<b>控え</b>：ぜんぶまとめて保存（${aiosSizeText(blob.size)}・暗号化）`);
+      if(pc && aiosBackupDir && await aiosDirPerm(aiosBackupDir)){
+        if(!await bkAutoRun(true)) throw new Error('フォルダに書き込めませんでした');
+      }else{
+        const blob=await bkMakeBlob(pw);
+        const d=new Date(), p=n=>('0'+n).slice(-2);
+        const fn=`AI-OS控え_${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}${BK_EXT}`;
+        const r=await aiosDeliver(blob, fn, 'bkBody', null);
+        if(r && r.aborted) return;
+        bkSetLast();
+      }
+      bkRender(); banner('🗄 控えました');
+      logLine('<b>控え</b>：ぜんぶまとめて保存（暗号化）');
     }catch(e){ alert('控えを作れませんでした：'+(e.message||e)); }
   });
   document.getElementById('bkIn').addEventListener('click', ()=>document.getElementById('bkFile').click());
   document.getElementById('bkFile').addEventListener('change', async function(){
     const f=this.files[0]; this.value=''; if(!f) return;
-    const pw=document.getElementById('bkPass').value;
-    if(!pw){ alert('控えを取ったときの合言葉を入れてから、もう一度お選びください'); return; }
-    if(!confirm('この端末のいまの中身を、控えの内容で置きかえます。\n\n従業員・受給者証・車両・議事録・予定・写真が、控えを取ったときの状態にもどります。\n\nよろしいですか？')) return;
+    const pw=pass();
+    if(!pw){ alert('控えの合言葉を入れてから、もう一度お選びください'); return; }
+    if(!confirm('この端末のいまの中身を、控えの内容で置きかえます。よろしいですか？')) return;
     try{
       const r=await bkRestore(f, pw);
       alert('もどしました。画面を読み直します。\n\n控えの日付：'+(r.at?new Date(r.at).toLocaleString('ja-JP'):'—')
@@ -7488,6 +7488,52 @@ function bkRender(){
     }catch(e){ alert('もどせませんでした：'+(e.message||e)); }
   });
 }
+/* ---- 自動の控え（パソコン）----
+   Googleドライブ（パソコン版）のフォルダへ、1日1つのファイルを自動で書き込みます。
+   ・同じ日のうちは1時間ごとに上書き（その日の最新の状態が残ります）
+   ・AI-OSが作った「自動」の控えだけ、新しい30日分を残して片づけます
+   ・合言葉はこの端末にだけ覚えます。中身は暗号化されたままGoogleドライブに置かれます
+   ・ブラウザを開き直してフォルダの許可が切れていたら、最初の操作のときに1回だけ確認します */
+const BK_AUTO_PW   = 'aiosBkAutoPwV1';
+const BK_AUTO_LAST = 'aiosBkAutoLastV1';
+function bkAutoPw(){ try{ return localStorage.getItem('aiosBkAutoPwV1')||''; }catch(e){ return ''; } }
+let bkAutoBusy=false;
+async function bkAutoRun(force){
+  if(bkAutoBusy || !window.showDirectoryPicker || !aiosBackupDir) return false;
+  const pw=bkAutoPw(); if(!pw) return false;
+  let last=0; try{ last=Date.parse(localStorage.getItem('aiosBkAutoLastV1')||'')||0; }catch(e){}
+  if(!force && Date.now()-last < 3600*1000) return false;
+  let perm='prompt'; try{ perm=await aiosBackupDir.queryPermission({mode:'readwrite'}); }catch(e){}
+  if(perm!=='granted') return false;
+  bkAutoBusy=true;
+  try{
+    const d=new Date(), p=n=>('0'+n).slice(-2);
+    const fn=`AI-OS控え_自動_${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}.aiosbackup`;
+    await aiosWriteToDir(aiosBackupDir, fn, await bkMakeBlob(pw));
+    try{ localStorage.setItem('aiosBkAutoLastV1', d.toISOString()); }catch(e){}
+    bkSetLast();
+    const names=[];
+    for await (const [n,h] of aiosBackupDir.entries()){
+      if(h.kind==='file' && /^AI-OS控え_自動_\d{8}\.aiosbackup$/.test(n)) names.push(n);
+    }
+    names.sort().reverse().slice(30).forEach(n=>aiosBackupDir.removeEntry(n).catch(()=>{}));
+    return true;
+  }catch(e){ return false; }
+  finally{ bkAutoBusy=false; }
+}
+(function(){
+  if(!window.showDirectoryPicker) return;
+  const kick=()=>{ bkAutoRun(false); };
+  setTimeout(kick, 5000);
+  setInterval(kick, 30*60*1000);
+  document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='hidden') kick(); });
+  document.addEventListener('pointerdown', async ()=>{
+    if(!aiosBackupDir || !bkAutoPw()) return;
+    try{ if((await aiosBackupDir.queryPermission({mode:'readwrite'}))!=='granted')
+           await aiosBackupDir.requestPermission({mode:'readwrite'}); }catch(e){}
+    kick();
+  }, {once:true, capture:true});
+})();
 function openBackupPanel(){
   let p=document.getElementById('bkPanel');
   if(!p){
@@ -8754,13 +8800,7 @@ function homeOpen(k){
 function homeToday(){
   const out=[];
   const push=(lv,k,t,s,sub)=>out.push({lv,k,t,s,sub});
-  // 控え（AI-OSが原本なので、ここだけは忘れないように出します）
-  try{
-    const d=bkDaysSince();
-    if(d===null) push('red','控え','データの控えをとりましょう','まだ一度もありません',
-      'ぜんぶまとめて1つのファイルに。iCloud Drive か Google Drive に置けば、どこからでも戻せます');
-    else if(d>=7) push('orange','控え','データの控えをとりましょう',`前回から${d}日`, bkWhen()+' 以来');
-  }catch(e){}
+  // 控えはGoogleドライブへ自動で取るので、ここには出しません
   // 車両（合言葉なしで読めます）
   try{
     for(const v of (shaRead()||[])){
