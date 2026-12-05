@@ -1651,7 +1651,7 @@ const STAFF_OPEN = {
   keikaku:{ fn:()=>openKeikakuPanel(), say:'個別支援計画書ですね、お任せください！', title:'個別支援計画書を作成する' },
   kansa:  { fn:()=>openKansaMenu(),    say:'監査まわりですね、お任せください！', title:'運営指導チェック・勤務形態一覧表' },
   riyou:  { fn:()=>openRiyouPanel(),   say:'利用者さんの受給者証ですね！', title:'受給者証データを調べる' },
-  sharyou:{ fn:()=>openSharyouPanel(), say:'車両の管理ですね、お任せください！', title:'車両台帳・車検/保険の期限' },
+  sharyou:{ fn:()=>openSharyouApp(), say:'車両の管理ですね、お任せください！', title:'車両台帳・車検/保険の期限' },
   jinji:  { fn:()=>openRosterApp(),    say:'職員さんのことですね、名簿アプリをひらきます！', title:'従業員名簿アプリをひらく' },
   koubou: { fn:()=>openKoubouPanel(),  say:'工房のことですね、お任せください！', title:'工房のアプリ・共有フォルダ' },
 };
@@ -1801,7 +1801,7 @@ function openRealPanel(kind){
   else if(kind==='keikaku') openKeikakuPanel();
   else if(kind==='f12')     openF12Panel();
   else if(kind==='riyou')   openRiyouPanel();
-  else if(kind==='sharyou') openSharyouPanel();
+  else if(kind==='sharyou') openSharyouApp();
   else if(kind==='koubou')  openKoubouPanel();
   else return false;
   return true;
@@ -7509,7 +7509,7 @@ function openCalPanel(){
 /* この画面の版（直したときに書きかえます）
    ★iPad・携帯のブラウザは古い画面をしまいこむことがあるので、
      「🔄 最新にする」でキャッシュを通さずに読み直せるようにしています。 */
-const AIOS_VER = '2026-12-05a';
+const AIOS_VER = '2026-12-05b';
 // ホーム画面のアイコンから開いているか（＝アプリとして使っているか）
 const aiosApp = ()=> (window.matchMedia && matchMedia('(display-mode: standalone)').matches)
                    || navigator.standalone === true;
@@ -9280,7 +9280,7 @@ const HOME_MENU = [
     {k:'人事',   n:'人事・労務',   d:'従業員名簿アプリをひらく',         fn:()=>openRosterApp()},
     {k:'経理',   n:'経理',       d:'売上と経費の集計'},
     {k:'請求',   n:'請求',       d:'国保連の請求データ'},
-    {k:'車両',   n:'車両管理',    d:'台帳・点検・日報・写真・期限',     fn:()=>openSharyouPanel()},
+    {k:'車両',   n:'車両管理',    d:'台帳・点検・日報・写真・期限',     fn:()=>openSharyouApp()},
     {k:'会社',   n:'会社書類',    d:'履歴事項全部証明書・決算書のPDF',  fn:()=>openKaishaPanel()},
   ]},
   {g:'利用者・ホーム', items:[
@@ -9621,6 +9621,25 @@ function openHistPanel(){
 
 /* 起動したことは記録しません（作業の履歴だけを残します）*/
 
+
+/* ---- 車両は独立したアプリ（olive-sharyou）へ ----
+   ・新しいアプリが公開されていれば、そちらを開きます（同じタブを使い回します）
+   ・まだ公開されていない／つながらないときは、これまでどおりAI-OSの中の車両を開きます
+   ・つながりの設定と写真は、AI-OSと新しいアプリで共通です（同じ olive-an.github.io の下のため） */
+const SHARYOU_APP_URL = 'https://olive-an.github.io/olive-sharyou/';
+function openSharyouApp(sub){
+  const url = SHARYOU_APP_URL + (sub ? '#'+sub : '');
+  const w = window.open('', 'olive-sharyou');            // 押したその場で窓を用意（ポップアップ止め対策）
+  fetch(SHARYOU_APP_URL, {method:'HEAD', cache:'no-store'}).then(r=>{
+    if(!r.ok) throw new Error('not yet');
+    if(w) w.location.href = url; else location.href = url;
+  }).catch(()=>{
+    try{ if(w && !w.closed) w.close(); }catch(e){}
+    openSharyouPanel();
+    const map={'台帳':'list','点検':'repair','日報':'log','写真':'album','期限':'cal','連携':'link'};
+    if(sub && map[sub]) shaOpenApp(map[sub]);
+  });
+}
 /* ---- 画面を直接ひらくURL ----
    URLの最後に「#画面の名前」を付けると、その画面が直接ひらきます。
    例：ai-os.html#車両 ／ ai-os.html#車両/日報 ／ ai-os.html#行政/変更届 ／ ai-os.html#カレンダー
@@ -9640,7 +9659,7 @@ function aiosOpenFromHash(){
   const it=homeItem(k); if(!it) return;
   if(typeof aiosCanSee==='function' && !aiosCanSee(it)){ homeOpen(k); return; }   // 見られない画面は homeOpen がお知らせ
   const t=sub ? (AIOS_DEEP_SUB[k]||{})[sub] : null;
-  if(k==='車両'){ homeOpen(k); if(t) shaOpenApp(t); return; }
+  if(k==='車両'){ if(typeof aiosCanSee==='function' && !aiosCanSee(it)){ homeOpen(k); return; } openSharyouApp(sub||''); return; }
   if(t && typeof window[t]==='function'){ window[t](); return; }
   homeOpen(k);
 }
