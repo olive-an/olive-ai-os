@@ -5599,7 +5599,8 @@ function shaPhotoMap(){ try{ return JSON.parse(localStorage.getItem('aiosShaPhot
 const SHA_G_MAP = [['no',['ナンバー','登録番号']],['belong',['使用拠点','所属']],['kind',['主な用途','用途']],['seats',['乗車定員']],
   ['shaken',['車検満了日']],['jibai',['自賠責満了日']],['hoken',['任意保険満了日']],['hokenCo',['任意保険会社','保険会社']],
   ['hokenNo',['任意保険証券番号','証券番号']],['buy',['購入日取得日','購入日']],['place',['駐車場所','保管場所']],
-  ['staff',['鍵管理者','担当者']],['chassis',['車台番号']],['model',['型式']],['memo',['備考']]];
+  ['staff',['鍵管理者','担当者']],['chassis',['車台番号']],['model',['型式']],['memo',['備考']],
+  ['lease',['リース満了日']],['taxMonth',['自動車税納付月']],['own',['所有区分']]];
 const SHA_G_DATE = /満了日|購入日|予定日|^日付$/;
 function shaFromSheet(t){
   if(!t || !t.rows) return [];
@@ -5612,6 +5613,31 @@ function shaFromSheet(t){
     v.photos=pm[v._id]||[];
     return v;
   });
+}
+/* リース満了・自動車税（車両アプリと同じ決まり。お知らせ日数も車両アプリの⚙の設定を使います）
+   ・リース満了日：入っている車だけ
+   ・自動車税：「所有区分」が自己所有、または「自動車税納付月」が入っている車だけ。月末が目安（空なら5月末） */
+const SHA_WARN_DEF = {shaken:90, jibai:90, hoken:90, lease:90, tax:30, next:14};
+function shaWarn(){
+  let o={}; try{ o=JSON.parse(localStorage.getItem('aiosShaWarnV1')||'{}')||{}; }catch(e){}
+  const r={}; for(const k in SHA_WARN_DEF){ const n=Number(o[k]); r[k]=(Number.isFinite(n)&&n>=1&&n<=365)?Math.round(n):SHA_WARN_DEF[k]; }
+  return r;
+}
+function shaTaxOn(v){ return !!(v && (String(v.taxMonth==null?'':v.taxMonth).trim() || /自己/.test(String(v.own==null?'':v.own)))); }
+function shaTaxMonth(v){ const n=parseInt(String(v.taxMonth==null?'':v.taxMonth).replace(/[^0-9]/g,''),10); return (n>=1&&n<=12)?n:5; }
+function shaTaxYmd(v,y){ const m=shaTaxMonth(v), d=new Date(y,m,0).getDate(); return `${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`; }
+function shaTaxNext(v){
+  if(!shaTaxOn(v)) return '';
+  const y=new Date().getFullYear(), a=shaTaxYmd(v,y);
+  return shaDays(a)>=0 ? a : shaTaxYmd(v,y+1);
+}
+function shaIsYmd(x){ return /^\d{4}-\d{2}-\d{2}$/.test(String(x||'')); }
+function shaLimitDate(v,k){ return k==='tax' ? shaTaxNext(v) : v[k]; }
+function shaLimitsFor(v){
+  const L=SHA_LIMITS.slice();
+  if(v && shaIsYmd(v.lease)) L.push(['lease','リース満了']);
+  if(shaTaxNext(v)) L.push(['tax','自動車税']);
+  return L;
 }
 /* ▲▲▲ 車両AI ここまで ▲▲▲ */
 
@@ -6240,8 +6266,13 @@ function calHolidays(y){
 /* AI-OSが知っている期限を、カレンダーにならべます（開いているデータだけ） */
 function calAuto(){
   const out=[];
-  try{ for(const v of (shaRead()||[])) for(const [k,label] of SHA_LIMITS){
-    if(v[k]) out.push({d:v[k], x:`🚗 ${v.name||v.no||'車両'}の${label}`, lim:1}); } }catch(e){}
+  try{ const y=new Date().getFullYear();
+    for(const v of (shaRead()||[])){
+      const nm=v.name||v.no||'車両';
+      for(const [k,label] of SHA_LIMITS) if(v[k]) out.push({d:v[k], x:`🚗 ${nm}の${label}`, lim:1});
+      if(shaIsYmd(v.lease)) out.push({d:v.lease, x:`🚗 ${nm}のリース満了`, lim:1});
+      if(shaTaxOn(v)) [y,y+1].forEach(yy=>out.push({d:shaTaxYmd(v,yy), x:`🚗 ${nm}の自動車税（納期限の目安）`, lim:1}));
+    } }catch(e){}
   try{ if(riyouData) riyouData.forEach(u=>{ if(u.limTo)
     out.push({d:u.limTo, x:`👤 ${u.name||''} 受給者証の期限`, lim:1}); }); }catch(e){}
   return out.filter(o=>/^\d{4}-\d{2}-\d{2}$/.test(o.d));
@@ -6348,7 +6379,7 @@ function openCalPanel(){
 /* この画面の版（直したときに書きかえます）
    ★iPad・携帯のブラウザは古い画面をしまいこむことがあるので、
      「🔄 最新にする」でキャッシュを通さずに読み直せるようにしています。 */
-const AIOS_VER = '試作 2026-12-11n11';
+const AIOS_VER = '試作 2026-12-11n12';
 // ホーム画面のアイコンから開いているか（＝アプリとして使っているか）
 const aiosApp = ()=> (window.matchMedia && matchMedia('(display-mode: standalone)').matches)
                    || navigator.standalone === true;
@@ -6730,7 +6761,7 @@ const BK_EXT   = '.aiosbackup';
 // ★このファイルの後ろで決めている名前もあるので、使うときに組み立てます
 const BK_PLAIN_KEYS = ()=> [SHARYOU_PLAIN, SHARYOU_KEY, GIJI_PLAIN, CALEV_KEY, CAL_KEY, CAL_MODE,
                        CALKIND_KEY, AIOS_HIST, 'aiosRecentV1', 'aiosKoubouUrlV1', DESIGN_KEY, KAISHA_KEY,
-                       'aiosTodoV1', 'aiosOshiraseV1', 'aiosShaRepairV1', 'aiosShaLogV1', 'aiosShaPhotoMapV1'];
+                       'aiosTodoV1', 'aiosOshiraseV1', 'aiosShaRepairV1', 'aiosShaLogV1', 'aiosShaPhotoMapV1', 'aiosShaWarnV1'];
 const BK_SEC_KEYS   = ()=> [RIYOU_KEY];
 const bkLast    = ()=>{ try{ return localStorage.getItem(BK_LAST)||''; }catch(e){ return ''; } };
 const bkSetLast = ()=>{ try{ localStorage.setItem(BK_LAST, new Date().toISOString()); }catch(e){} };
@@ -8176,11 +8207,12 @@ function homeToday(){
   // 控えはGoogleドライブへ自動で取るので、ここには出しません
   // 車両（合言葉なしで読めます）
   try{
+    const W=shaWarn();
     for(const v of (shaRead()||[])){
-      for(const [key,label] of SHA_LIMITS){
-        const d=shaDays(v[key]); if(d===null || d>90) continue;
+      for(const [key,label] of shaLimitsFor(v)){
+        const ymd=shaLimitDate(v,key), d=shaDays(ymd); if(d===null || d>W[key]) continue;
         push(d<=30?'red':'orange', '車両', `${v.name||v.no||'車両'}の${label}`,
-             d<0?`${-d}日超過`:`あと${d}日`, shaFmt(v[key]));
+             d<0?`${-d}日超過`:`あと${d}日`, shaFmt(ymd)+(key==='tax'?'（月末の目安）':''));
       }
     }
   }catch(e){}
