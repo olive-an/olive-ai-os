@@ -90,6 +90,8 @@ h3{margin:0 0 6px;font-size:16px}
 .dr button.go{background:var(--navy);color:#fff}
 .dr .ok{color:var(--ok)}.dr .ng{color:var(--danger)}
 #navBadge{display:inline-block;min-width:18px;padding:0 5px;margin-left:4px;border-radius:999px;background:#c0392b;color:#fff;font-size:11px;line-height:18px}
+.qrbox{background:#fff;border-radius:12px;padding:10px;margin:12px auto;max-width:340px}
+.qrbox svg{width:100%;height:auto;display:block}
 .hide{display:none!important}
 .spin{display:inline-block;width:18px;height:18px;border:3px solid #cfd6e8;border-top-color:var(--navy);border-radius:50%;animation:s 1s linear infinite;vertical-align:-3px;margin-right:8px}
 @keyframes s{to{transform:rotate(360deg)}}
@@ -142,6 +144,7 @@ h3{margin:0 0 6px;font-size:16px}
       <p class="note">自分のGoogleアカウントに小さなスクリプトを1回設置すると、Claude APIなしで、Googleの文字認識で名刺を読み取れます。設置手順はリポジトリの meishi-gas/README.md にあります。写真は読み取りのためGoogleに送られます。「共有する」をオンにすると、名刺のデータはあなたのスプレッドシート、写真はドライブに保存され、同じURLと合言葉を入れた人と共有されます。合言葉を知っている人は全員が全名刺を見られます。</p>
       <div class="row"><button class="btn" id="gasSaveBtn">保存</button><button class="btn ghost" id="gasTest">接続テスト</button></div>
       <button class="btn ghost" id="gasUp" style="width:100%;margin-top:8px">この端末だけにある名刺を共有に送る</button>
+      <button class="btn ghost" id="qrBtn" style="width:100%;margin-top:8px">📱 別の端末に設定を送る（QRコード）</button>
       <div id="gasMsg"></div>
     </div>
     <div class="card pad" style="margin-bottom:12px">
@@ -199,6 +202,7 @@ h3{margin:0 0 6px;font-size:16px}
 <div class="sheet" id="edit"><div class="in" id="editIn"></div></div>
 
 <div class="sheet" id="pick2" style="z-index:30"><div class="in" id="pickIn"></div></div>
+<div class="sheet" id="qrSheet" style="z-index:35"><div class="in" id="qrIn"></div></div>
 <div id="toast"></div>
 <div class="camBox hide" id="camBox">
   <video id="camV" playsinline muted autoplay></video>
@@ -214,6 +218,7 @@ h3{margin:0 0 6px;font-size:16px}
   <button data-v="set"><b>⚙️</b>設定</button>
 </nav>
 
+<script src="qrcode-generator.js"></script>
 <script>
 "use strict";
 var FIELDS=[["company","会社名"],["department","部署"],["title","役職"],["name","氏名"],["kana","ふりがな"],["postal","郵便番号"],["address","住所"],["tel","電話番号"],["fax","FAX"],["mobile","携帯電話"],["email","メールアドレス"],["url","URL"],["memo","メモ"]];
@@ -404,6 +409,44 @@ function wireCheck(root){
     }
     el.addEventListener("input",run);el.addEventListener("change",run);run();
   });
+}
+
+/* ---------- 別の端末に設定を送る（QRコード） ---------- */
+var GAS_RE=/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_\-]+\/exec$/;
+function b64u(str){return btoa(unescape(encodeURIComponent(str))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")}
+function unb64u(t){t=t.replace(/-/g,"+").replace(/_/g,"/");while(t.length%4)t+="=";return decodeURIComponent(escape(atob(t)))}
+function setupLink(){
+  var o={u:lsGet("m_gasUrl",""),t:lsGet("m_gasToken",""),s:lsGet("m_shared","0")==="1"?1:0};
+  return location.href.split("#")[0]+"#setup="+b64u(JSON.stringify(o));
+}
+var qrTimer=null;
+function closeQr(){clearTimeout(qrTimer);$("qrIn").innerHTML="";show("qrSheet",false)}
+$("qrBtn").onclick=function(){
+  saveGas();
+  var u=lsGet("m_gasUrl",""),t=lsGet("m_gasToken","");
+  if(!u||!t){msg("gasMsg","err","先に、URLと合言葉を入れて、「保存」「接続テスト」で、つながるのを確認してください。");return}
+  if(!GAS_RE.test(u)){msg("gasMsg","err","URLの形が正しくありません（https://script.google.com/macros/s/…/exec の形です）。");return}
+  if(typeof qrcode!=="function"){msg("gasMsg","err","QRコードの部品を読み込めませんでした。ページを再読み込みしてください。");return}
+  var qr=qrcode(0,"M");qr.addData(setupLink());qr.make();
+  $("qrIn").innerHTML='<button class="x" id="qx">×</button><h2>別の端末に設定を送る</h2>'+
+    '<div class="msg err"><b>このQRコードには、合言葉が入っています。</b>人に見せたり、写真に撮られたりしないでください。読み取ったら、すぐ閉じます（2分で自動で閉じます）。</div>'+
+    '<div class="qrbox">'+qr.createSvgTag(4,2)+'</div>'+
+    '<p class="note">受け取る端末で、カメラのアプリを開き、このQRコードを写します。出てきたリンクを開くと、「この端末に設定を入れますか？」と出るので、「OK」を押します。入れたあと、自動で接続テストが走ります。<br>ホーム画面から開くアプリと、Safariなどのブラウザとは、設定が別々に保存されます。ふだん使う方で、リンクを開いてください。</p>'+
+    '<button class="btn ghost" id="qc" style="width:100%">閉じる</button>';
+  $("qx").onclick=$("qc").onclick=closeQr;
+  show("qrSheet",true);
+  clearTimeout(qrTimer);qrTimer=setTimeout(closeQr,120000);
+};
+function applySetupFromHash(){
+  var m=location.hash.match(/^#setup=([A-Za-z0-9_\-]+)$/);if(!m)return;
+  try{history.replaceState(null,"",location.href.split("#")[0])}catch(e){}
+  var o;
+  try{o=JSON.parse(unb64u(m[1]))}catch(e){alert("設定のリンクを読めません。もう一度、QRコードを作ってください。");return}
+  if(!o||typeof o.u!=="string"||typeof o.t!=="string"||!GAS_RE.test(o.u)||o.t.length<4||o.t.length>200){alert("設定の内容が正しくありません。もう一度、QRコードを作ってください。");return}
+  if(!confirm("この端末に、名刺アプリの設定を入れます。\n\n読み取りと共有の送り先：\n"+o.u.slice(0,46)+"…"+o.u.slice(-14)+"\n\n自分で作ったQRコードでないときは、「キャンセル」を押してください。"))return;
+  lsSet("m_gasUrl",o.u);lsSet("m_gasToken",o.t);lsSet("m_shared",o.s?"1":"0");
+  go("set");loadSettings();toast("設定を入れました");
+  $("gasTest").onclick();
 }
 
 /* ---------- 郵便番号から住所（番地より前）を自動入力 ---------- */
@@ -927,6 +970,7 @@ function reload(){return dbAll().then(function(a){
 })}
 [$("detail"),$("pick2")].forEach(function(s){s.onclick=function(e){if(e.target===s)s.classList.remove("show")}});
 $("edit").onclick=function(e){if(e.target===$("edit"))finishEdit(false)};
+applySetupFromHash();
 openDB().then(reload).then(function(){
   cards.forEach(function(c){if(c.draft&&c.status==="wait"){c.status="fail";c.err="中断しました。再読み取りを押してください";dbPut(c)}});
   renderInbox();
