@@ -42,6 +42,10 @@ nav button.on{color:var(--navy)}
 .sheet{position:fixed;inset:0;background:rgba(27,42,73,.5);display:none;align-items:flex-end;z-index:20}
 .sheet.show{display:flex}
 .sheet .in{background:var(--bg);width:100%;max-height:92vh;overflow:auto;border-radius:24px 24px 0 0;padding:20px 18px calc(24px + env(safe-area-inset-bottom));box-sizing:border-box;max-width:720px;margin:0 auto}
+.cb{position:relative;overflow:hidden;touch-action:none;border-radius:10px;background:#000;user-select:none;-webkit-user-select:none}
+.cb img{width:100%;display:block;pointer-events:none}
+.cb .cr{position:absolute;border:2px solid #c9a45c;box-shadow:0 0 0 999px rgba(0,0,0,.5);pointer-events:none}
+.cb .hd{position:absolute;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;background:#c9a45c;border:3px solid #fff;box-sizing:border-box;touch-action:none}
 .sheet h2{margin:0 0 6px;font-size:22px}
 .x{float:right;width:40px;height:40px;border-radius:50%;border:0;background:#e3e7f1;font-size:20px;cursor:pointer}
 .big{font-size:30px;font-weight:800;margin:10px 0 0}
@@ -208,6 +212,7 @@ h3{margin:0 0 6px;font-size:16px}
 
 <div class="sheet" id="pick2" style="z-index:30"><div class="in" id="pickIn"></div></div>
 <div class="sheet" id="qrSheet" style="z-index:35"><div class="in" id="qrIn"></div></div>
+<div class="sheet" id="cropSheet" style="z-index:36"><div class="in" id="cropIn"></div></div>
 <div id="toast"></div>
 <div class="camBox hide" id="camBox">
   <video id="camV" playsinline muted autoplay></video>
@@ -584,6 +589,63 @@ function rotateDraft(c){
     BIG[c.id]=scale(k,1600,0.8);
   });
 }
+function autoBox(im){
+  var r=Math.min(1,140/Math.max(im.width,im.height)),w=Math.max(8,Math.round(im.width*r)),h=Math.max(8,Math.round(im.height*r));
+  var k=document.createElement("canvas");k.width=w;k.height=h;var x=k.getContext("2d");x.drawImage(im,0,0,w,h);
+  var d=x.getImageData(0,0,w,h).data,sr=0,sg=0,sb=0,n=0,i,j;
+  function px(a,b){return (b*w+a)*4}
+  for(i=0;i<w;i++)for(j=0;j<h;j++)if(i<3||j<3||i>=w-3||j>=h-3){var p=px(i,j);sr+=d[p];sg+=d[p+1];sb+=d[p+2];n++}
+  sr/=n;sg/=n;sb/=n;
+  var rows=new Array(h).fill(0),cols=new Array(w).fill(0);
+  for(i=0;i<w;i++)for(j=0;j<h;j++){var q=px(i,j);if(Math.abs(d[q]-sr)+Math.abs(d[q+1]-sg)+Math.abs(d[q+2]-sb)>90){rows[j]++;cols[i]++}}
+  function span(a,len,min){var s=-1,e=-1;for(var m=0;m<a.length;m++)if(a[m]>=min){if(s<0)s=m;e=m}return s<0?null:[s/len,(e+1)/len]}
+  var ys=span(rows,h,w*0.15),xs=span(cols,w,h*0.15);
+  if(!xs||!ys)return [0.06,0.06,0.94,0.94];
+  var b=[Math.max(0,xs[0]-0.015),Math.max(0,ys[0]-0.015),Math.min(1,xs[1]+0.015),Math.min(1,ys[1]+0.015)];
+  var area=(b[2]-b[0])*(b[3]-b[1]);
+  return (area<0.12||area>0.97)?[0.06,0.06,0.94,0.94]:b;
+}
+function closeCrop(){$("cropIn").innerHTML="";show("cropSheet",false)}
+function openCrop(id){
+  var c=cards.filter(function(x){return x.id===id})[0];if(!c||!c.image)return;
+  loadDataUrl(c.image).then(function(im){
+    var B=autoBox(im);
+    $("cropIn").innerHTML='<button class="x" id="cx">×</button><h2>名刺の部分だけに切り抜く</h2>'+
+      '<p class="note">金色の枠が、残す範囲です。四隅の丸をドラッグして、名刺の端に合わせてください。切り抜いたあと、自動で読み取り直します。文字が枠からはみ出さないようにしてください。</p>'+
+      '<div class="cb" id="cb"><img id="ci" src="'+c.image+'" alt=""><div class="cr" id="cr"></div>'+
+      ["a","b","c","d"].map(function(k){return '<div class="hd" data-k="'+k+'"></div>'}).join("")+'</div>'+
+      '<div class="row" style="margin-top:14px"><button class="btn gold" id="cgo">この範囲で切り抜く</button><button class="btn ghost" id="cno">そのままにする</button></div>'+
+      '<button class="btn ghost pk" id="call">枠を、写真全体に戻す</button>';
+    var cb=$("cb"),cr=$("cr"),hs=cb.querySelectorAll(".hd");
+    function draw(){
+      cr.style.left=B[0]*100+"%";cr.style.top=B[1]*100+"%";cr.style.width=(B[2]-B[0])*100+"%";cr.style.height=(B[3]-B[1])*100+"%";
+      var pos={a:[B[0],B[1]],b:[B[2],B[1]],c:[B[0],B[3]],d:[B[2],B[3]]};
+      hs.forEach(function(h){var p=pos[h.dataset.k];h.style.left=p[0]*100+"%";h.style.top=p[1]*100+"%"});
+    }
+    draw();
+    hs.forEach(function(h){
+      h.onpointerdown=function(e){e.preventDefault();h.setPointerCapture(e.pointerId)};
+      h.onpointermove=function(e){
+        if(!h.hasPointerCapture||!h.hasPointerCapture(e.pointerId))return;
+        var r=cb.getBoundingClientRect(),fx=Math.min(1,Math.max(0,(e.clientX-r.left)/r.width)),fy=Math.min(1,Math.max(0,(e.clientY-r.top)/r.height)),k=h.dataset.k,m=0.1;
+        if(k==="a"||k==="c")B[0]=Math.min(fx,B[2]-m);else B[2]=Math.max(fx,B[0]+m);
+        if(k==="a"||k==="b")B[1]=Math.min(fy,B[3]-m);else B[3]=Math.max(fy,B[1]+m);
+        draw();
+      };
+    });
+    $("cx").onclick=$("cno").onclick=closeCrop;
+    $("call").onclick=function(){B=[0,0,1,1];draw()};
+    $("cgo").onclick=function(){
+      var sx=Math.round(B[0]*im.width),sy=Math.round(B[1]*im.height),sw=Math.round((B[2]-B[0])*im.width),sh=Math.round((B[3]-B[1])*im.height);
+      var k=document.createElement("canvas");k.width=sw;k.height=sh;k.getContext("2d").drawImage(im,sx,sy,sw,sh,0,0,sw,sh);
+      c.image=scale(k,1400,0.75);c.thumb=scale(k,200,0.6);BIG[c.id]=scale(k,1600,0.8);
+      c.status="wait";delete c.err;delete c.sec;c.t0=0;
+      closeCrop();
+      dbPut(c).then(function(){QUEUE.push(id);renderInbox();pump()});
+    };
+    show("cropSheet",true);
+  });
+}
 function pump(){while(RUNNING<maxPar()&&QUEUE.length)runJob(QUEUE.shift())}
 function runJob(id){
   var c=cards.filter(function(x){return x.id===id})[0];if(!c||!c.draft)return;
@@ -619,7 +681,7 @@ function renderInbox(){
       var st=c.status==="wait"?'<span>'+(c.t0?'読み取り中… <b class="tk" data-t0="'+c.t0+'">'+Math.round((Date.now()-c.t0)/1000)+'</b>秒（写真 '+(c.kb||0)+'KB）':'順番待ち…')+'</span>':c.status==="fail"?'<span class="ng">失敗：'+esc((c.err||"").slice(0,40))+'</span>':c.method==="local"?'<span class="ng">端末内の読み取り（精度が低い）。必ず見比べてください</span>':'<span class="ok">'+(c.method==="gas"?"Google読み取り済み。":c.method==="claude"?"AI読み取り済み。":"")+(c.sec!=null?c.sec+'秒。':'')+'名刺と見比べて確認してください</span>';
       var ttl=c.company||c.name||(c.status==="wait"?"（読み取り中）":"（内容なし）");
       return '<div class="dr" data-id="'+c.id+'"><img src="'+c.thumb+'" alt=""><div class="t"><b>'+esc(ttl)+'</b>'+st+'</div>'+
-        (((c.status==="done"&&c.method)||c.status==="fail")&&c.image?'<button data-a="rot" aria-label="写真を右に90度回す">↻回す</button>':'')+(c.status==="done"?'<button class="go" data-a="open">確認</button>'+(c.method?'<button data-a="retry">再読取</button>':''):c.status==="fail"?'<button data-a="retry">再読み取り</button><button data-a="open">手入力</button>':'')+
+        (((c.status==="done"&&c.method)||c.status==="fail")&&c.image?'<button data-a="rot" aria-label="写真を右に90度回す">↻回す</button><button data-a="crop">✂切り抜き</button>':'')+(c.status==="done"?'<button class="go" data-a="open">確認</button>'+(c.method?'<button data-a="retry">再読取</button>':''):c.status==="fail"?'<button data-a="retry">再読み取り</button><button data-a="open">手入力</button>':'')+
         '<button data-a="del" aria-label="削除">✕</button></div>';
     }).join("");
   if($("inGo"))$("inGo").onclick=function(){openNextDraft()};
@@ -627,6 +689,7 @@ function renderInbox(){
     var id=b.parentNode.dataset.id,a=b.dataset.a,c=cards.filter(function(x){return x.id===id})[0];if(!c)return;
     if(a==="open")openDraft(id,false);
     else if(a==="retry"){c.status="wait";delete c.err;dbPut(c);QUEUE.push(id);renderInbox();pump()}
+    else if(a==="crop")openCrop(id);
     else if(a==="rot"){rotateDraft(c).then(function(){c.status="wait";delete c.err;delete c.sec;c.t0=0;return dbPut(c)}).then(function(){QUEUE.push(id);renderInbox();pump()})}
     else if(a==="del"){if(confirm("この写真を、確認待ちから消します。よろしいですか？")){cards=cards.filter(function(x){return x.id!==id});delete BIG[id];dbDel(id).then(renderInbox)}}
   }});
