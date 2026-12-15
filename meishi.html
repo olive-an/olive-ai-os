@@ -149,7 +149,8 @@ h3{margin:0 0 6px;font-size:16px}
       <label>ウェブアプリのURL</label>
       <input id="gasUrl" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off">
       <label>合言葉</label>
-      <input id="gasToken" type="password" autocomplete="off">
+      <input id="gasToken" type="password" name="meishi-passphrase" autocomplete="new-password" autocapitalize="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore>
+      <p class="note" id="tokInfo" style="margin:4px 0 0"></p>
       <label style="display:flex;gap:8px;align-items:center;font-size:14px;color:var(--text)"><input id="gasShared" type="checkbox" style="width:auto"> 名刺データをスプレッドシートで共有する（写真はGoogleドライブに保存）</label>
       <p class="note">自分のGoogleアカウントに小さなスクリプトを1回設置すると、Claude APIなしで、Googleの文字認識で名刺を読み取れます。設置手順はリポジトリの meishi-gas/README.md にあります。写真は読み取りのためGoogleに送られます。「共有する」をオンにすると、名刺のデータはあなたのスプレッドシート、写真はドライブに保存され、同じURLと合言葉を入れた人と共有されます。合言葉を知っている人は全員が全名刺を見られます。</p>
       <div class="row"><button class="btn" id="gasSaveBtn">保存</button><button class="btn ghost" id="gasTest">接続テスト</button></div>
@@ -1023,12 +1024,18 @@ function ocr(dataUrl,key){
 function loadSettings(){
   $("apiKey").value=lsGet("m_key","");
   $("model").value=lsGet("m_model","claude-sonnet-5-5");
-  $("regs").value=getRegs().join("\n");$("mailMode").value=lsGet("m_mail","auto");$("ocrMode").value=lsGet("m_ocr","auto");$("gasUrl").value=lsGet("m_gasUrl","");$("gasToken").value=lsGet("m_gasToken","");$("gasShared").checked=lsGet("m_shared","0")==="1";
+  $("regs").value=getRegs().join("\n");$("mailMode").value=lsGet("m_mail","auto");$("ocrMode").value=lsGet("m_ocr","auto");$("gasUrl").value=lsGet("m_gasUrl","");$("gasToken").value=lsGet("m_gasToken","");GAS_DIRTY.u=GAS_DIRTY.t=false;tokInfo();$("gasShared").checked=lsGet("m_shared","0")==="1";
   $("cats").value=getCats().join("\n");
 }
 function lines(s){return s.split("\n").map(function(x){return x.trim()}).filter(Boolean)}
 $("mailMode").onchange=function(){lsSet("m_mail",this.value);msg("setMsg","ok","メールの開き方を保存しました。");toast("メールの開き方を保存しました")};
-function saveGas(){lsSet("m_gasUrl",$("gasUrl").value.trim());lsSet("m_gasToken",$("gasToken").value.trim());lsSet("m_shared",$("gasShared").checked?"1":"0");render()}
+var GAS_DIRTY={u:false,t:false};
+function tokInfo(){var n=lsGet("m_gasToken","").length;$("tokInfo").textContent=n?"この端末に保存されている合言葉：「"+n+"文字」（QRで受け取った設定と同じ長さか、確認に使えます）":"この端末には、合言葉が保存されていません。";}
+function saveGas(){
+  if(GAS_DIRTY.u||!lsGet("m_gasUrl",""))lsSet("m_gasUrl",$("gasUrl").value.trim());
+  if(GAS_DIRTY.t||!lsGet("m_gasToken",""))lsSet("m_gasToken",$("gasToken").value.trim());
+  GAS_DIRTY.u=GAS_DIRTY.t=false;tokInfo();lsSet("m_shared",$("gasShared").checked?"1":"0");render()}
+$("gasUrl").addEventListener("input",function(){GAS_DIRTY.u=true});$("gasToken").addEventListener("input",function(){GAS_DIRTY.t=true});
 $("gasSaveBtn").onclick=function(){saveGas();msg("gasMsg","ok","保存しました。");toast("保存しました")};
 $("gasTest").onclick=function(){
   saveGas();msg("gasMsg","info",'<span class="spin"></span>接続を確認しています…');
