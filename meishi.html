@@ -76,6 +76,7 @@ h3{margin:0 0 6px;font-size:16px}
 .camBox video{flex:1;min-height:0;width:100%;object-fit:cover;background:#000}
 .camTop{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:calc(12px + env(safe-area-inset-top)) 16px 12px;color:#fff;font-weight:800;background:linear-gradient(#000a,#0000)}
 .camTop button{border:0;border-radius:999px;background:#fff;color:#1b2a49;font-weight:800;font-size:16px;padding:10px 20px}
+.camTop #camAuto{background:#fff3;color:#fff;font-size:14px;padding:8px 12px;border:1px solid #fff6}.camTop #camAuto.on{background:#c9a45c;color:#1b2a49;border-color:#c9a45c}
 .camGuide{position:absolute;left:6%;right:6%;top:50%;aspect-ratio:91/55;transform:translateY(-62%);border:2px dashed #fff9;border-radius:10px;pointer-events:none}
 .camHint{position:absolute;left:0;right:0;top:calc(50% + 28%);text-align:center;color:#fffc;font-size:13px;pointer-events:none}
 .camBottom{position:absolute;left:0;right:0;bottom:0;padding:14px 16px calc(18px + env(safe-area-inset-bottom));background:linear-gradient(#0000,#000b);display:flex;flex-direction:column;align-items:center;gap:12px}
@@ -217,8 +218,8 @@ h3{margin:0 0 6px;font-size:16px}
 <div class="camBox hide" id="camBox">
   <video id="camV" playsinline muted autoplay></video>
   <div class="camGuide"></div>
-  <div class="camTop"><span id="camCnt">0枚</span><button id="camClose">完了</button></div>
-  <div class="camHint">名刺を枠に合わせて、シャッターを押します</div>
+  <div class="camTop"><span id="camCnt">0枚</span><button id="camAuto" aria-pressed="false">自動撮影：切</button><button id="camClose">完了</button></div>
+  <div class="camHint" id="camHint">名刺を枠に合わせて、シャッターを押します</div>
   <div class="camBottom"><div id="camThumbs"></div><button id="camShot" aria-label="撮影"></button></div>
   <div id="camFlash"></div>
 </div>
@@ -737,10 +738,46 @@ function openCam(){
   }).catch(function(e){alert("カメラを開けません："+(e&&e.message?e.message:e)+"\n「標準カメラで1枚」か、「写真・ドライブから選ぶ」を使ってください。")});
 }
 function closeCam(){
+  autoStop();
   if(camStream){camStream.getTracks().forEach(function(t){t.stop()});camStream=null}
   $("camV").srcObject=null;$("camBox").classList.add("hide");document.body.style.overflow="";
   renderInbox();
   if(camN)msg("addMsg","ok",camN+"枚を撮影しました。読み取りが終わった名刺から、確認できます。");
+}
+var AUTO_ON=false,AUTO_T=null,AUTO_PREV=null,AUTO_LAST=null,AUTO_STILL=0,AUTO_HOLD=false;
+function autoSample(src){
+  var k=autoSample.k||(autoSample.k=document.createElement("canvas"));k.width=64;k.height=40;
+  var x=k.getContext("2d");x.drawImage(src,0,0,64,40);
+  var d=x.getImageData(0,0,64,40).data,g=new Array(2560);
+  for(var i=0;i<2560;i++)g[i]=(d[i*4]*299+d[i*4+1]*587+d[i*4+2]*114)/1000;
+  return g;
+}
+function autoDiff(a,b){var s=0;for(var i=0;i<a.length;i++)s+=Math.abs(a[i]-b[i]);return s/a.length}
+function autoDetail(g){var s=0,n=0;for(var y=0;y<40;y++)for(var x=1;x<64;x++){s+=Math.abs(g[y*64+x]-g[y*64+x-1]);n++}return s/n}
+// 1回分の判定。撮るべきときだけ true を返す
+function autoFeed(g){
+  var still=AUTO_PREV&&autoDiff(g,AUTO_PREV)<2.5;
+  AUTO_PREV=g;
+  AUTO_STILL=still?AUTO_STILL+1:0;
+  if(AUTO_STILL<4)return false;                 // 約1秒、止まっていない
+  if(autoDetail(g)<2.5)return false;              // 文字や絵がほとんどない（机だけ等）
+  if(AUTO_LAST&&autoDiff(g,AUTO_LAST)<8)return false; // 直前に撮ったものと同じ
+  AUTO_LAST=g;AUTO_STILL=0;return true;
+}
+function autoStart(){
+  AUTO_ON=true;AUTO_PREV=null;AUTO_LAST=null;AUTO_STILL=0;
+  $("camAuto").textContent="自動撮影：入";$("camAuto").classList.add("on");$("camAuto").setAttribute("aria-pressed","true");
+  $("camHint").textContent="名刺を1枚ずつ、枠に入れて、約1秒止めてください。自動で撮ります";
+  clearInterval(AUTO_T);
+  AUTO_T=setInterval(function(){
+    var v=$("camV");if(!AUTO_ON||!v.videoWidth)return;
+    if(autoFeed(autoSample(v))){shot();var f=$("camHint");f.textContent="撮りました。次の名刺を入れてください";}
+  },250);
+}
+function autoStop(){
+  AUTO_ON=false;clearInterval(AUTO_T);AUTO_T=null;
+  var b=$("camAuto");b.textContent="自動撮影：切";b.classList.remove("on");b.setAttribute("aria-pressed","false");
+  $("camHint").textContent="名刺を枠に合わせて、シャッターを押します";
 }
 function updCam(){
   document.querySelectorAll("#camThumbs .th").forEach(function(d){
@@ -764,6 +801,7 @@ function shot(){
     var th=$("camThumbs");th.appendChild(d);updCam();while(th.children.length>8)th.removeChild(th.firstChild);
   },0);
 }
+$("camAuto").onclick=function(){AUTO_ON?autoStop():autoStart()};
 $("btnBurst").onclick=openCam;$("camShot").onclick=shot;$("camClose").onclick=closeCam;
 $("cam").onchange=$("pick").onchange=function(e){var fs=Array.prototype.slice.call(e.target.files);e.target.value="";if(fs.length)importFiles(fs)};
 
