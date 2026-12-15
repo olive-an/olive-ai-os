@@ -1030,7 +1030,11 @@ function loadSettings(){
 function lines(s){return s.split("\n").map(function(x){return x.trim()}).filter(Boolean)}
 $("mailMode").onchange=function(){lsSet("m_mail",this.value);msg("setMsg","ok","メールの開き方を保存しました。");toast("メールの開き方を保存しました")};
 var GAS_DIRTY={u:false,t:false};
-function tokInfo(){var n=lsGet("m_gasToken","").length;$("tokInfo").textContent=n?"この端末に保存されている合言葉：「"+n+"文字」（QRで受け取った設定と同じ長さか、確認に使えます）":"この端末には、合言葉が保存されていません。";}
+function tokStamp(s){var h=5381;for(var i=0;i<s.length;i++)h=((h*33)^s.charCodeAt(i))>>>0;return ("0000"+(h%65536).toString(16).toUpperCase()).slice(-4)}
+function tokInfo(){
+  var s=lsGet("m_gasToken",""),u=lsGet("m_gasUrl","");
+  $("tokInfo").textContent=s?"この端末に保存されている合言葉：「"+s.length+"文字」／照合印「"+tokStamp(s)+"」　URLの照合印「"+tokStamp(u)+"」（PCとiPhoneで、同じになれば、同じ合言葉とURLです。合言葉そのものは出しません）":"この端末には、合言葉が保存されていません。";
+}
 function saveGas(){
   if(GAS_DIRTY.u||!lsGet("m_gasUrl",""))lsSet("m_gasUrl",$("gasUrl").value.trim());
   if(GAS_DIRTY.t||!lsGet("m_gasToken",""))lsSet("m_gasToken",$("gasToken").value.trim());
