@@ -515,6 +515,7 @@ function openEdit(c,isNew,note){
   var h='<button class="x" id="ex">×</button><h2>'+(isNew?"内容の確認":"名刺の編集")+'</h2>';
   if(note)h+=note;
   if(c.image)h+='<img class="pic" src="'+c.image+'" alt="名刺画像" style="margin:0 0 12px;max-height:38vh;object-fit:contain">';
+  if(c.raw)h+='<details class="note" style="margin:0 0 12px"><summary style="cursor:pointer;font-weight:700">読み取った文字（原文）を見る</summary><pre style="white-space:pre-wrap;word-break:break-all;background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px;font-size:13px;margin:6px 0 0">'+esc(c.raw)+'</pre></details>';
   h+='<div class="card pad">';
   FIELDS.forEach(function(f){
     var k=f[0];
@@ -541,7 +542,7 @@ function openEdit(c,isNew,note){
     if(c.registrant)lsSet("m_lastReg",c.registrant);
     if(c.registrant&&getRegs().indexOf(c.registrant)<0){var r=getRegs();r.push(c.registrant);lsSet("m_regs",JSON.stringify(r))}
     if(!c.created)c.created=Date.now();
-    delete c.draft;delete c.status;delete c.err;
+    delete c.draft;delete c.status;delete c.err;delete c.raw;
     var btn=$("es");
     if(shared()){
       btn.disabled=true;btn.textContent="共有に保存中…";
@@ -657,6 +658,7 @@ function runJob(id){
   else p=loadDataUrl(big).then(ocrLocal);
   p.then(function(d){
     FIELDS.forEach(function(f){if(d[f[0]])c[f[0]]=String(d[f[0]])});
+    if(d._raw)c.raw=String(d._raw).slice(0,3000);
     c.status="done";c.method=method;delete c.err;c.sec=Math.round((Date.now()-c.t0)/100)/10;
   }).catch(function(e){c.sec=Math.round((Date.now()-c.t0)/100)/10;c.status="fail";c.err=e&&e.message?e.message:String(e)})
   .then(function(){delete BIG[id];RUNNING--;return dbPut(c)})
@@ -915,7 +917,7 @@ function syncDown(){
 }
 function ocrGas(dataUrl){
   return gasCall({action:"ocr",image:dataUrl.split(",")[1],mime:"image/jpeg",filename:"meishi_"+Date.now()+".jpg"})
-    .then(function(j){return parseCard(j.text||"")});
+    .then(function(j){var d=parseCard(j.text||"");d._raw=j.text||"";return d});
 }
 /* ---------- キー不要の端末内OCR（Tesseract.js） ---------- */
 var TESS_URL="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";
@@ -989,7 +991,7 @@ function parseCard(raw){
     var best="";
     lines.forEach(function(l,i){
       if(used[i])return;
-      if(/^[一-鿿々ぁ-んァ-ヶー]{2,6}$/.test(l)&&!/\d/.test(l)&&l.length>best.length)best=l;
+      if(/^[一-鿿々ぁ-んァ-ヶー]{2,6}$/.test(l)&&!/\d/.test(l)&&!/^(ローマ字|ふりがな|フリガナ|お名前|氏名|名刺|お客様|担当|連絡先|住所|所在地|電話|電話番号|メール|ホームページ)$/.test(l)&&l.length>best.length)best=l;
     });
     if(best)out.name=best;
   }
