@@ -569,17 +569,18 @@ function enqueue(src){
   dbPut(c);QUEUE.push(c.id);renderInbox();pump();
   return c;
 }
+setInterval(function(){document.querySelectorAll('.tk').forEach(function(e){e.textContent=Math.round((Date.now()-(+e.dataset.t0))/1000)})},1000);
 function pump(){while(RUNNING<maxPar()&&QUEUE.length)runJob(QUEUE.shift())}
 function runJob(id){
   var c=cards.filter(function(x){return x.id===id})[0];if(!c||!c.draft)return;
-  var method=pickMethod(),big=BIG[id]||c.image,p;RUNNING++;
+  var method=pickMethod(),big=BIG[id]||c.image,p;RUNNING++;c.t0=Date.now();c.kb=Math.round(big.length*0.75/1024);
   if(method==="gas")p=ocrGas(big);
   else if(method==="claude")p=ocr(big,lsGet("m_key",""));
   else p=loadDataUrl(big).then(ocrLocal);
   p.then(function(d){
     FIELDS.forEach(function(f){if(d[f[0]])c[f[0]]=String(d[f[0]])});
-    c.status="done";c.method=method;delete c.err;
-  }).catch(function(e){c.status="fail";c.err=e&&e.message?e.message:String(e)})
+    c.status="done";c.method=method;delete c.err;c.sec=Math.round((Date.now()-c.t0)/100)/10;
+  }).catch(function(e){c.sec=Math.round((Date.now()-c.t0)/100)/10;c.status="fail";c.err=e&&e.message?e.message:String(e)})
   .then(function(){delete BIG[id];RUNNING--;return dbPut(c)})
   .then(function(){
     renderInbox();
@@ -600,7 +601,7 @@ function renderInbox(){
   var done=list.filter(function(c){return c.status==="done"}).length;
   box.innerHTML=(done?'<button class="btn gold" id="inGo" style="width:100%;margin-bottom:6px">順に確認して保存する（'+done+'件）</button>':"")+
     list.map(function(c){
-      var st=c.status==="wait"?'<span>読み取り中…</span>':c.status==="fail"?'<span class="ng">失敗：'+esc((c.err||"").slice(0,40))+'</span>':c.method==="local"?'<span class="ng">端末内の読み取り（精度が低い）。必ず見比べてください</span>':'<span class="ok">'+(c.method==="gas"?"Google読み取り済み。":c.method==="claude"?"AI読み取り済み。":"")+'名刺と見比べて確認してください</span>';
+      var st=c.status==="wait"?'<span>'+(c.t0?'読み取り中… <b class="tk" data-t0="'+c.t0+'">'+Math.round((Date.now()-c.t0)/1000)+'</b>秒（写真 '+(c.kb||0)+'KB）':'順番待ち…')+'</span>':c.status==="fail"?'<span class="ng">失敗：'+esc((c.err||"").slice(0,40))+'</span>':c.method==="local"?'<span class="ng">端末内の読み取り（精度が低い）。必ず見比べてください</span>':'<span class="ok">'+(c.method==="gas"?"Google読み取り済み。":c.method==="claude"?"AI読み取り済み。":"")+(c.sec!=null?c.sec+'秒。':'')+'名刺と見比べて確認してください</span>';
       var ttl=c.company||c.name||(c.status==="wait"?"（読み取り中）":"（内容なし）");
       return '<div class="dr" data-id="'+c.id+'"><img src="'+c.thumb+'" alt=""><div class="t"><b>'+esc(ttl)+'</b>'+st+'</div>'+
         (c.status==="done"?'<button class="go" data-a="open">確認</button>'+(c.method?'<button data-a="retry">再読取</button>':''):c.status==="fail"?'<button data-a="retry">再読み取り</button><button data-a="open">手入力</button>':'')+
