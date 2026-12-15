@@ -385,6 +385,27 @@ function openDetail(id){
 }
 
 /* ---------- 編集 ---------- */
+/* ---------- 数字・英字の、見間違いに気づくためのチェック（保存は止めない） ---------- */
+var CHECKS={
+  tel:[/^\+?\d{2,4}-\d{1,4}-\d{3,4}$/,"電話番号の形が、ふつうと違います。数字を、名刺と見比べてください"],
+  fax:[/^\+?\d{2,4}-\d{1,4}-\d{3,4}$/,"FAXの形が、ふつうと違います。数字を、名刺と見比べてください"],
+  mobile:[/^0[5789]0-\d{4}-\d{4}$/,"携帯電話の形が、ふつうと違います。数字を、名刺と見比べてください"],
+  email:[/^[A-Za-z0-9._%+\-]+@[A-Za-z0-9\-]+(\.[A-Za-z0-9\-]+)*\.[A-Za-z]{2,}$/,"メールアドレスの形が、ふつうと違います。英字を、名刺と見比べてください"],
+  postal:[/^\d{3}-?\d{4}$/,"郵便番号は、7桁の数字です"]
+};
+function wireCheck(root){
+  Object.keys(CHECKS).forEach(function(k){
+    var el=root.querySelector('[data-k="'+k+'"]');if(!el)return;
+    var h=document.createElement("div");h.className="note";h.style.cssText="margin-top:4px;color:var(--danger);font-weight:700";
+    el.parentNode.insertBefore(h,el.nextSibling);
+    function run(){
+      var v=el.value.normalize("NFKC").replace(/\s+/g,"");
+      h.textContent=v&&!CHECKS[k][0].test(v)?"⚠ "+CHECKS[k][1]:"";
+    }
+    el.addEventListener("input",run);el.addEventListener("change",run);run();
+  });
+}
+
 /* ---------- 郵便番号から住所（番地より前）を自動入力 ---------- */
 var zipCache={};
 function zipLookup(z){
@@ -438,6 +459,7 @@ function openEdit(c,isNew,note){
   var regs=getRegs(),cats=getCats();
   var h='<button class="x" id="ex">×</button><h2>'+(isNew?"内容の確認":"名刺の編集")+'</h2>';
   if(note)h+=note;
+  if(c.image)h+='<img class="pic" src="'+c.image+'" alt="名刺画像" style="margin:0 0 12px;max-height:38vh;object-fit:contain">';
   h+='<div class="card pad">';
   FIELDS.forEach(function(f){
     var k=f[0];
@@ -445,14 +467,21 @@ function openEdit(c,isNew,note){
   });
   h+='<label>分類</label><select data-k="category">'+cats.map(function(n){return '<option'+(c.category===n?" selected":"")+'>'+esc(n)+'</option>'}).join("")+'</select>';
   h+='<label>登録者</label><input data-k="registrant" list="regList" value="'+esc(c.registrant||lsGet("m_lastReg",""))+'"><datalist id="regList">'+regs.map(function(r){return '<option value="'+esc(r)+'">'}).join("")+'</datalist>';
-  h+='</div>'+(c.image?'<img class="pic" src="'+c.image+'" alt="名刺画像">':'')+
+  var needChk=!!(isNew&&c.draft&&c.method&&c.method!=="none");
+  h+='</div>'+(needChk?'<label style="display:flex;gap:10px;align-items:flex-start;font-size:15px;font-weight:800;color:var(--text);margin:14px 0 0"><input id="chk" type="checkbox" style="width:22px;height:22px;flex:none"> 名刺の写真と見比べて、会社名・氏名・電話・メールを確認しました</label>':'')+
      '<div class="row" style="margin-top:16px"><button class="btn gold" id="es">保存</button><button class="btn ghost" id="ec">'+(editDone&&QN>1?"スキップ":"キャンセル")+'</button></div>'+(editDone&&QN>1?'<button class="btn danger pk" id="eq">ここで取り込みをやめる</button>':'');
   $("editIn").innerHTML=h;
   wireZip($("editIn"));
+  wireCheck($("editIn"));
+  if(needChk){$("es").disabled=true;$("chk").onchange=function(){$("es").disabled=!this.checked}}
   $("ex").onclick=$("ec").onclick=function(){finishEdit(false)};
   if($("eq"))$("eq").onclick=function(){editDone=null;QN=0;show("edit",false);reload().then(function(){go("list")})};
   $("es").onclick=function(){
-    $("editIn").querySelectorAll("[data-k]").forEach(function(e){c[e.dataset.k]=e.value.trim()});
+    $("editIn").querySelectorAll("[data-k]").forEach(function(e){
+      var v=e.value.trim();
+      if(/^(tel|fax|mobile|postal|email|url)$/.test(e.dataset.k))v=v.normalize("NFKC").replace(/\s+/g,"");
+      c[e.dataset.k]=v;
+    });
     if(!c.company&&!c.name){alert("会社名か氏名のどちらかは入力してください。");return}
     if(c.registrant)lsSet("m_lastReg",c.registrant);
     if(c.registrant&&getRegs().indexOf(c.registrant)<0){var r=getRegs();r.push(c.registrant);lsSet("m_regs",JSON.stringify(r))}
@@ -489,10 +518,10 @@ function drafts(){return cards.filter(function(c){return c.draft}).sort(function
 function enqueue(src){
   // src：Image か canvas（width/height を持つもの）
   var c=blank();c.draft=1;c.status="wait";c.created=Date.now();
-  c.image=scale(src,1000,0.7);c.thumb=scale(src,200,0.6);
+  c.image=scale(src,1400,0.75);c.thumb=scale(src,200,0.6);
   var method=pickMethod();
   cards.push(c);
-  if(method==="none"){c.status="done";dbPut(c);renderInbox();return c}
+  if(method==="none"||method==="setup"){c.status="done";dbPut(c);renderInbox();return c}
   BIG[c.id]=scale(src,1600,0.8);
   dbPut(c);QUEUE.push(c.id);renderInbox();pump();
   return c;
@@ -528,10 +557,10 @@ function renderInbox(){
   var done=list.filter(function(c){return c.status==="done"}).length;
   box.innerHTML=(done?'<button class="btn gold" id="inGo" style="width:100%;margin-bottom:6px">順に確認して保存する（'+done+'件）</button>':"")+
     list.map(function(c){
-      var st=c.status==="wait"?'<span>読み取り中…</span>':c.status==="fail"?'<span class="ng">失敗：'+esc((c.err||"").slice(0,40))+'</span>':'<span class="ok">確認してください</span>';
+      var st=c.status==="wait"?'<span>読み取り中…</span>':c.status==="fail"?'<span class="ng">失敗：'+esc((c.err||"").slice(0,40))+'</span>':c.method==="local"?'<span class="ng">端末内の読み取り（精度が低い）。必ず見比べてください</span>':'<span class="ok">'+(c.method==="gas"?"Google読み取り済み。":c.method==="claude"?"AI読み取り済み。":"")+'名刺と見比べて確認してください</span>';
       var ttl=c.company||c.name||(c.status==="wait"?"（読み取り中）":"（内容なし）");
       return '<div class="dr" data-id="'+c.id+'"><img src="'+c.thumb+'" alt=""><div class="t"><b>'+esc(ttl)+'</b>'+st+'</div>'+
-        (c.status==="done"?'<button class="go" data-a="open">確認</button>':c.status==="fail"?'<button data-a="retry">再読み取り</button><button data-a="open">手入力</button>':'')+
+        (c.status==="done"?'<button class="go" data-a="open">確認</button>'+(c.method?'<button data-a="retry">再読取</button>':''):c.status==="fail"?'<button data-a="retry">再読み取り</button><button data-a="open">手入力</button>':'')+
         '<button data-a="del" aria-label="削除">✕</button></div>';
     }).join("");
   if($("inGo"))$("inGo").onclick=function(){openNextDraft()};
@@ -559,6 +588,7 @@ function openNextDraft(after){
   openDraft(n.id,true);
 }
 function importFiles(files){
+  if(!checkReady())return;
   var list=Array.prototype.slice.call(files).filter(function(f){return /^image\//.test(f.type)||/\.(jpe?g|png|heic|heif|webp)$/i.test(f.name)});
   if(!list.length){msg("addMsg","err","画像ファイルが選ばれていません。");return}
   msg("addMsg","info",'<span class="spin"></span>'+list.length+"枚を取り込んでいます…");
@@ -575,6 +605,7 @@ function importFiles(files){
 /* ---------- 連続撮影（カメラを開いたまま） ---------- */
 var camStream=null,camN=0;
 function openCam(){
+  if(!checkReady())return;
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){$("cam").click();return}
   navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"},width:{ideal:1920},height:{ideal:1080}},audio:false}).then(function(st){
     camStream=st;var v=$("camV");v.srcObject=st;var pl=v.play();if(pl&&pl.catch)pl.catch(function(){});
@@ -619,7 +650,12 @@ function pickMethod(){
   if(mode==="none"||mode==="local")return mode;
   if(mode==="gas")return "gas";
   if(mode==="claude")return "claude";
-  return gas?"gas":key?"claude":"local";
+  return gas?"gas":key?"claude":"setup";
+}
+function checkReady(){
+  if(pickMethod()!=="setup")return true;
+  msg("addMsg","err","この端末には、文字の読み取りの設定が入っていません。このまま撮ると、文字が入りません。<br>「設定」の「Googleドライブ連携」に、URLと合言葉を入れて、「接続テスト」で「接続できました。」と出るのを確認してください。<br>写真だけ保存して、手入力する場合は、設定の「文字の読み取り方法」を「読み取りしない」にします。");
+  window.scrollTo(0,0);return false;
 }
 function gasCall(payload){
   var url=lsGet("m_gasUrl",""),token=lsGet("m_gasToken","");
