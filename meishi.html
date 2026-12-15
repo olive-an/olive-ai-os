@@ -4,8 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>名刺管理 | おりーぶ庵</title>
-<link rel="icon" href="favicon.ico">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/svg+xml" href="meishi-icon.svg">
+<link rel="manifest" href="meishi.webmanifest">
+<link rel="apple-touch-icon" href="meishi-apple-touch-icon.png">
 <style>
 :root{--navy:#1b2a49;--gold:#c9a45c;--bg:#edf0f7;--card:#fff;--text:#1b2a49;--sub:#6b7691;--line:#dde2ee;--danger:#c0392b;--ok:#2e7d5b}
 html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Yu Gothic",sans-serif;-webkit-text-size-adjust:100%}
@@ -74,8 +75,12 @@ h3{margin:0 0 6px;font-size:16px}
 .camGuide{position:absolute;left:6%;right:6%;top:50%;aspect-ratio:91/55;transform:translateY(-62%);border:2px dashed #fff9;border-radius:10px;pointer-events:none}
 .camHint{position:absolute;left:0;right:0;top:calc(50% + 28%);text-align:center;color:#fffc;font-size:13px;pointer-events:none}
 .camBottom{position:absolute;left:0;right:0;bottom:0;padding:14px 16px calc(18px + env(safe-area-inset-bottom));background:linear-gradient(#0000,#000b);display:flex;flex-direction:column;align-items:center;gap:12px}
-#camThumbs{display:flex;gap:6px;overflow:hidden;max-width:100%;min-height:42px}
-#camThumbs img{width:64px;height:40px;object-fit:cover;border-radius:5px;border:2px solid #fff6}
+#camThumbs{display:flex;gap:6px;overflow:hidden;max-width:100%;min-height:62px}
+#camThumbs .th{width:76px;flex:none;color:#fff;font-size:11px;text-align:center}
+#camThumbs .th img{width:72px;height:44px;object-fit:cover;border-radius:5px;border:2px solid #fff6;display:block}
+#camThumbs .th .lb{display:block;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#fffc}
+#camThumbs .th.ok img{border-color:#6fdc9c}#camThumbs .th.ok .lb{color:#9ff0c3;font-weight:800}
+#camThumbs .th.ng img{border-color:#ff8a80}#camThumbs .th.ng .lb{color:#ffb4ab;font-weight:800}
 #camShot{width:74px;height:74px;border-radius:50%;border:5px solid #fff;background:#fff3;position:relative}
 #camShot::after{content:"";position:absolute;inset:6px;border-radius:50%;background:#fff}
 #camShot:active::after{background:#ddd}
@@ -599,6 +604,7 @@ function runJob(id){
   });
 }
 function renderInbox(){
+  updCam();
   var list=drafts(),box=$("inbox");
   var n=list.length,wait=list.filter(function(c){return c.status==="wait"}).length;
   $("navBadge")&&($("navBadge").textContent=n||"");
@@ -673,6 +679,13 @@ function closeCam(){
   renderInbox();
   if(camN)msg("addMsg","ok",camN+"枚を撮影しました。読み取りが終わった名刺から、確認できます。");
 }
+function updCam(){
+  document.querySelectorAll("#camThumbs .th").forEach(function(d){
+    var c=cards.filter(function(x){return x.id===d.dataset.id})[0],lb=d.querySelector(".lb");if(!c||!lb)return;
+    var s=c.status==="wait"?"読取中…":c.status==="fail"?"失敗":(c.company||c.name||"読取済");
+    d.className="th"+(c.status==="fail"?" ng":c.status==="done"?" ok":"");lb.textContent=s;
+  });
+}
 function shot(){
   var v=$("camV");if(!v.videoWidth)return;
   var r=Math.min(1,1600/Math.max(v.videoWidth,v.videoHeight)),snap=document.createElement("canvas");
@@ -683,7 +696,9 @@ function shot(){
   if(navigator.vibrate)try{navigator.vibrate(20)}catch(e){}
   setTimeout(function(){
     var c=enqueue(snap),im=document.createElement("img");im.src=c.thumb;
-    var th=$("camThumbs");th.appendChild(im);while(th.children.length>8)th.removeChild(th.firstChild);
+    var d=document.createElement("div");d.className="th";d.dataset.id=c.id;d.appendChild(im);
+    var lb=document.createElement("span");lb.className="lb";d.appendChild(lb);
+    var th=$("camThumbs");th.appendChild(d);updCam();while(th.children.length>8)th.removeChild(th.firstChild);
   },0);
 }
 $("btnBurst").onclick=openCam;$("camShot").onclick=shot;$("camClose").onclick=closeCam;
