@@ -570,6 +570,15 @@ function enqueue(src){
   return c;
 }
 setInterval(function(){document.querySelectorAll('.tk').forEach(function(e){e.textContent=Math.round((Date.now()-(+e.dataset.t0))/1000)})},1000);
+function rotateDraft(c){
+  return loadDataUrl(c.image).then(function(im){
+    var k=document.createElement("canvas");k.width=im.height;k.height=im.width;
+    var x=k.getContext("2d");x.translate(k.width,0);x.rotate(Math.PI/2);x.drawImage(im,0,0);
+    c.image=k.toDataURL("image/jpeg",0.75);
+    c.thumb=scale(k,200,0.6);
+    BIG[c.id]=scale(k,1600,0.8);
+  });
+}
 function pump(){while(RUNNING<maxPar()&&QUEUE.length)runJob(QUEUE.shift())}
 function runJob(id){
   var c=cards.filter(function(x){return x.id===id})[0];if(!c||!c.draft)return;
@@ -604,7 +613,7 @@ function renderInbox(){
       var st=c.status==="wait"?'<span>'+(c.t0?'読み取り中… <b class="tk" data-t0="'+c.t0+'">'+Math.round((Date.now()-c.t0)/1000)+'</b>秒（写真 '+(c.kb||0)+'KB）':'順番待ち…')+'</span>':c.status==="fail"?'<span class="ng">失敗：'+esc((c.err||"").slice(0,40))+'</span>':c.method==="local"?'<span class="ng">端末内の読み取り（精度が低い）。必ず見比べてください</span>':'<span class="ok">'+(c.method==="gas"?"Google読み取り済み。":c.method==="claude"?"AI読み取り済み。":"")+(c.sec!=null?c.sec+'秒。':'')+'名刺と見比べて確認してください</span>';
       var ttl=c.company||c.name||(c.status==="wait"?"（読み取り中）":"（内容なし）");
       return '<div class="dr" data-id="'+c.id+'"><img src="'+c.thumb+'" alt=""><div class="t"><b>'+esc(ttl)+'</b>'+st+'</div>'+
-        (c.status==="done"?'<button class="go" data-a="open">確認</button>'+(c.method?'<button data-a="retry">再読取</button>':''):c.status==="fail"?'<button data-a="retry">再読み取り</button><button data-a="open">手入力</button>':'')+
+        (((c.status==="done"&&c.method)||c.status==="fail")&&c.image?'<button data-a="rot" aria-label="写真を右に90度回す">↻回す</button>':'')+(c.status==="done"?'<button class="go" data-a="open">確認</button>'+(c.method?'<button data-a="retry">再読取</button>':''):c.status==="fail"?'<button data-a="retry">再読み取り</button><button data-a="open">手入力</button>':'')+
         '<button data-a="del" aria-label="削除">✕</button></div>';
     }).join("");
   if($("inGo"))$("inGo").onclick=function(){openNextDraft()};
@@ -612,6 +621,7 @@ function renderInbox(){
     var id=b.parentNode.dataset.id,a=b.dataset.a,c=cards.filter(function(x){return x.id===id})[0];if(!c)return;
     if(a==="open")openDraft(id,false);
     else if(a==="retry"){c.status="wait";delete c.err;dbPut(c);QUEUE.push(id);renderInbox();pump()}
+    else if(a==="rot"){rotateDraft(c).then(function(){c.status="wait";delete c.err;delete c.sec;c.t0=0;return dbPut(c)}).then(function(){QUEUE.push(id);renderInbox();pump()})}
     else if(a==="del"){if(confirm("この写真を、確認待ちから消します。よろしいですか？")){cards=cards.filter(function(x){return x.id!==id});delete BIG[id];dbDel(id).then(renderInbox)}}
   }});
 }
