@@ -6379,7 +6379,7 @@ function openCalPanel(){
 /* この画面の版（直したときに書きかえます）
    ★iPad・携帯のブラウザは古い画面をしまいこむことがあるので、
      「🔄 最新にする」でキャッシュを通さずに読み直せるようにしています。 */
-const AIOS_VER = '試作 2026-12-11n12';
+const AIOS_VER = '試作 2026-12-15n13';
 // ホーム画面のアイコンから開いているか（＝アプリとして使っているか）
 const aiosApp = ()=> (window.matchMedia && matchMedia('(display-mode: standalone)').matches)
                    || navigator.standalone === true;
@@ -8156,7 +8156,7 @@ const HOME_MENU = [
   ]},
   {g:'期限管理', items:[
     {k:'利用者', n:'利用者',      d:'受給者証の照会と期限',            fn:()=>openRiyouPanel(), lv:'all'},
-    {k:'車両',   n:'車両管理',    d:'台帳・点検・日報・写真・期限',     fn:()=>openSharyouApp(), lv:'honbu'},
+    {k:'車両',   n:'車両管理',    d:'台帳・点検・写真・期限',     fn:()=>openSharyouApp(), lv:'honbu'},
   ]},
   {g:'職員管理', items:[
     {k:'人事',   n:'人事・労務',   d:'従業員名簿アプリをひらく',         fn:()=>openRosterApp(), lv:'honbu'},
@@ -8761,12 +8761,12 @@ function openSharyouApp(sub){
 }
 /* ---- 画面を直接ひらくURL ----
    URLの最後に「#画面の名前」を付けると、その画面が直接ひらきます。
-   例：ai-os.html#車両 ／ ai-os.html#車両/日報 ／ ai-os.html#行政/変更届 ／ ai-os.html#カレンダー
+   例：ai-os.html#車両 ／ ai-os.html#車両/点検 ／ ai-os.html#行政/変更届 ／ ai-os.html#カレンダー
    ※権限で見られない画面は、ひらかずにお知らせします（試作版） */
 const AIOS_DEEP_SUB = {
   '行政': {'変更届':'openHenkouPanel', '付表12':'openF12Panel', '様式':'openOsakaDocsMenu'},
   '監査': {'運営指導':'openKansaPanel', '勤務形態':'openKinmuPanel'},
-  '車両': {'台帳':'list', '点検':'repair', '日報':'log', '写真':'album', '期限':'cal', '連携':'link'},
+  '車両': {'台帳':'list', '点検':'repair', '写真':'album', '期限':'cal', '連携':'link'},
 };
 const AIOS_DEEP_EXTRA = {'カレンダー':'openCalPanel', '履歴':'openHistPanel', '理念':'openRinenPanel'};
 function aiosOpenFromHash(){
