@@ -161,7 +161,7 @@ h3{margin:0 0 6px;font-size:16px}
     <div class="card pad" style="margin-bottom:12px">
       <h3>文字の読み取り方法</h3>
       <select id="ocrMode">
-        <option value="auto">自動（Googleドライブ連携 → Claude API → 端末内 の順に使う）</option>
+        <option value="auto">自動（Claude APIのキーがあればAI、なければGoogleドライブ連携を使う）</option>
         <option value="gas">Googleドライブ連携（無料のGoogle文字認識）</option>
         <option value="claude">Claude API（精度が高い・有料）</option>
         <option value="local">端末内で読み取る（画像を外に送らない）</option>
@@ -571,7 +571,20 @@ var BIG={},QUEUE=[],RUNNING=0,AUTO=null;
 function loadDataUrl(u){return new Promise(function(res,rej){var i=new Image();i.onload=function(){res(i)};i.onerror=function(){rej(new Error("画像を開けませんでした"))};i.src=u})}
 function maxPar(){var m=pickMethod();return m==="gas"?3:m==="claude"?2:1}
 function drafts(){return cards.filter(function(c){return c.draft}).sort(function(a,b){return (a.created||0)-(b.created||0)})}
+function autoCrop(src){
+  try{
+    var B=autoBox(src),w=src.width,h=src.height,area=(B[2]-B[0])*(B[3]-B[1]);
+    if(area<0.15||area>0.85)return src;                       // 枠が小さすぎ・大きすぎは、判定を信用しない
+    var m=0.025,x0=Math.max(0,B[0]-m),y0=Math.max(0,B[1]-m),x1=Math.min(1,B[2]+m),y1=Math.min(1,B[3]+m);
+    var sw=Math.round((x1-x0)*w),sh=Math.round((y1-y0)*h),a=sw/sh;
+    if(!((a>=1.2&&a<=2.3)||(a>=0.43&&a<=0.83)))return src;    // 名刺の縦横比でなければ、切らない
+    var k=document.createElement("canvas");k.width=sw;k.height=sh;
+    k.getContext("2d").drawImage(src,Math.round(x0*w),Math.round(y0*h),sw,sh,0,0,sw,sh);
+    return k;
+  }catch(e){return src}
+}
 function enqueue(src){
+  src=autoCrop(src);
   // src：Image か canvas（width/height を持つもの）
   var c=blank();c.draft=1;c.status="wait";c.created=Date.now();
   c.image=scale(src,1400,0.75);c.thumb=scale(src,200,0.6);
@@ -653,8 +666,12 @@ function pump(){while(RUNNING<maxPar()&&QUEUE.length)runJob(QUEUE.shift())}
 function runJob(id){
   var c=cards.filter(function(x){return x.id===id})[0];if(!c||!c.draft)return;
   var method=pickMethod(),big=BIG[id]||c.image,p;RUNNING++;c.t0=Date.now();c.kb=Math.round(big.length*0.75/1024);
+  var gasOk=lsGet("m_gasUrl","")&&lsGet("m_gasToken","");
   if(method==="gas")p=ocrGas(big);
-  else if(method==="claude")p=ocr(big,lsGet("m_key",""));
+  else if(method==="claude")p=ocr(big,lsGet("m_key","")).catch(function(e){
+    if(lsGet("m_ocr","auto")==="auto"&&gasOk){method="gas";return ocrGas(big)}   // AIが使えないときは、Googleの読み取りに切り替える
+    throw e;
+  });
   else p=loadDataUrl(big).then(ocrLocal);
   p.then(function(d){
     FIELDS.forEach(function(f){if(d[f[0]])c[f[0]]=String(d[f[0]])});
@@ -823,7 +840,7 @@ function pickMethod(){
   if(mode==="none"||mode==="local")return mode;
   if(mode==="gas")return "gas";
   if(mode==="claude")return "claude";
-  return gas?"gas":key?"claude":"setup";
+  return key?"claude":gas?"gas":"setup";
 }
 function checkReady(){
   if(pickMethod()!=="setup")return true;
