@@ -67,6 +67,29 @@ h3{margin:0 0 6px;font-size:16px}
 .rowi small{display:inline-block;border:1px solid var(--sub);color:var(--sub);border-radius:4px;padding:0 5px;font-size:11px;margin-left:6px}
 .pk{display:block;width:100%;margin-top:10px}
 #toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#1b2a49;color:#fff;padding:10px 16px;border-radius:999px;font-size:14px;z-index:40;display:none}
+.camBox{position:fixed;inset:0;background:#000;z-index:60;display:flex;flex-direction:column}
+.camBox video{flex:1;min-height:0;width:100%;object-fit:cover;background:#000}
+.camTop{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:calc(12px + env(safe-area-inset-top)) 16px 12px;color:#fff;font-weight:800;background:linear-gradient(#000a,#0000)}
+.camTop button{border:0;border-radius:999px;background:#fff;color:#1b2a49;font-weight:800;font-size:16px;padding:10px 20px}
+.camGuide{position:absolute;left:6%;right:6%;top:50%;aspect-ratio:91/55;transform:translateY(-62%);border:2px dashed #fff9;border-radius:10px;pointer-events:none}
+.camHint{position:absolute;left:0;right:0;top:calc(50% + 28%);text-align:center;color:#fffc;font-size:13px;pointer-events:none}
+.camBottom{position:absolute;left:0;right:0;bottom:0;padding:14px 16px calc(18px + env(safe-area-inset-bottom));background:linear-gradient(#0000,#000b);display:flex;flex-direction:column;align-items:center;gap:12px}
+#camThumbs{display:flex;gap:6px;overflow:hidden;max-width:100%;min-height:42px}
+#camThumbs img{width:64px;height:40px;object-fit:cover;border-radius:5px;border:2px solid #fff6}
+#camShot{width:74px;height:74px;border-radius:50%;border:5px solid #fff;background:#fff3;position:relative}
+#camShot::after{content:"";position:absolute;inset:6px;border-radius:50%;background:#fff}
+#camShot:active::after{background:#ddd}
+#camFlash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .12s}
+.dr{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.dr:last-child{border-bottom:0}
+.dr img{width:72px;height:45px;object-fit:cover;border-radius:5px;background:#000;flex:none}
+.dr .t{flex:1;min-width:0}
+.dr .t b{display:block;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dr .t span{font-size:12px;color:var(--sub)}
+.dr button{border:0;border-radius:10px;padding:9px 12px;font-weight:800;font-size:13px;background:#eef1f8;color:var(--navy);flex:none}
+.dr button.go{background:var(--navy);color:#fff}
+.dr .ok{color:var(--ok)}.dr .ng{color:var(--danger)}
+#navBadge{display:inline-block;min-width:18px;padding:0 5px;margin-left:4px;border-radius:999px;background:#c0392b;color:#fff;font-size:11px;line-height:18px}
 .hide{display:none!important}
 .spin{display:inline-block;width:18px;height:18px;border:3px solid #cfd6e8;border-top-color:var(--navy);border-radius:50%;animation:s 1s linear infinite;vertical-align:-3px;margin-right:8px}
 @keyframes s{to{transform:rotate(360deg)}}
@@ -94,13 +117,17 @@ h3{margin:0 0 6px;font-size:16px}
       <input id="cam" type="file" accept="image/*" capture="environment" class="hide">
       <input id="pick" type="file" accept="image/*" multiple class="hide">
       <div class="row">
-        <button class="btn gold" id="btnCam">📷 撮影する</button>
-        <button class="btn ghost" id="btnPick">🖼 写真・ドライブから選ぶ（複数可）</button>
+        <button class="btn gold" id="btnBurst">🎞 連続撮影</button>
+        <button class="btn ghost" id="btnPick">🖼 写真・ドライブ（複数可）</button>
       </div>
-      <div style="margin-top:10px"><button class="btn ghost" id="btnManual" style="width:100%">画像なしで手入力する</button></div>
-      <p class="note" style="margin-top:12px">すでに撮ってある名刺の写真は、「写真・ドライブから選ぶ」でまとめて取り込めます。Googleドライブの画像は、選択画面で「ファイル」（Androidは「ドライブ」）からGoogleドライブを開いて選んでください。1枚ずつ確認画面が出るので、確認して保存します。</p>
+      <div class="row" style="margin-top:10px">
+        <button class="btn ghost" id="btnCam">📷 標準カメラ</button>
+        <button class="btn ghost" id="btnManual">手入力（写真なし）</button>
+      </div>
+      <p class="note" style="margin-top:12px">連続撮影は、カメラを開いたまま、名刺を何枚でも続けて撮れます。撮った写真は、裏で順に読み取り、下の「確認待ち」にたまります。あとでまとめて確認・保存します。写真・ドライブからは、複数枚を同時に選べます。</p>
       <div id="addMsg"></div>
     </div>
+    <div class="card pad hide" id="inboxCard" style="margin-top:12px"><h3 id="inboxTitle">確認待ち</h3><div id="inbox"></div></div>
   </section>
 
   <!-- 設定 -->
@@ -173,6 +200,14 @@ h3{margin:0 0 6px;font-size:16px}
 
 <div class="sheet" id="pick2" style="z-index:30"><div class="in" id="pickIn"></div></div>
 <div id="toast"></div>
+<div class="camBox hide" id="camBox">
+  <video id="camV" playsinline muted autoplay></video>
+  <div class="camGuide"></div>
+  <div class="camTop"><span id="camCnt">0枚</span><button id="camClose">完了</button></div>
+  <div class="camHint">名刺を枠に合わせて、シャッターを押します</div>
+  <div class="camBottom"><div id="camThumbs"></div><button id="camShot" aria-label="撮影"></button></div>
+  <div id="camFlash"></div>
+</div>
 <nav>
   <button data-v="list" class="on"><b>📋</b>一覧</button>
   <button data-v="add"><b>📸</b>追加</button>
@@ -229,6 +264,7 @@ function render(){
   sel.value=cur;
   var q=$("q").value.trim().toLowerCase(),reg=sel.value;
   var base=cards.filter(function(c){
+    if(c.draft)return false;
     if(reg&&c.registrant!==reg)return false;
     if(!q)return true;
     return FIELDS.map(function(f){return c[f[0]]||""}).join(" ").toLowerCase().indexOf(q)>=0;
@@ -421,6 +457,7 @@ function openEdit(c,isNew,note){
     if(c.registrant)lsSet("m_lastReg",c.registrant);
     if(c.registrant&&getRegs().indexOf(c.registrant)<0){var r=getRegs();r.push(c.registrant);lsSet("m_regs",JSON.stringify(r))}
     if(!c.created)c.created=Date.now();
+    delete c.draft;delete c.status;delete c.err;
     var btn=$("es");
     if(shared()){
       btn.disabled=true;btn.textContent="共有に保存中…";
@@ -444,22 +481,127 @@ function finishEdit(saved){
   var cb=editDone;editDone=null;
   if(cb)cb(saved);else if(saved)go("list");
 }
+/* ---------- 読み取りキュー（撮るそばから裏で読み取る） ---------- */
+var BIG={},QUEUE=[],RUNNING=0,AUTO=null;
+function loadDataUrl(u){return new Promise(function(res,rej){var i=new Image();i.onload=function(){res(i)};i.onerror=function(){rej(new Error("画像を開けませんでした"))};i.src=u})}
+function maxPar(){var m=pickMethod();return m==="gas"?3:m==="claude"?2:1}
+function drafts(){return cards.filter(function(c){return c.draft}).sort(function(a,b){return (a.created||0)-(b.created||0)})}
+function enqueue(src){
+  // src：Image か canvas（width/height を持つもの）
+  var c=blank();c.draft=1;c.status="wait";c.created=Date.now();
+  c.image=scale(src,1000,0.7);c.thumb=scale(src,200,0.6);
+  var method=pickMethod();
+  cards.push(c);
+  if(method==="none"){c.status="done";dbPut(c);renderInbox();return c}
+  BIG[c.id]=scale(src,1600,0.8);
+  dbPut(c);QUEUE.push(c.id);renderInbox();pump();
+  return c;
+}
+function pump(){while(RUNNING<maxPar()&&QUEUE.length)runJob(QUEUE.shift())}
+function runJob(id){
+  var c=cards.filter(function(x){return x.id===id})[0];if(!c||!c.draft)return;
+  var method=pickMethod(),big=BIG[id]||c.image,p;RUNNING++;
+  if(method==="gas")p=ocrGas(big);
+  else if(method==="claude")p=ocr(big,lsGet("m_key",""));
+  else p=loadDataUrl(big).then(ocrLocal);
+  p.then(function(d){
+    FIELDS.forEach(function(f){if(d[f[0]])c[f[0]]=String(d[f[0]])});
+    c.status="done";c.method=method;delete c.err;
+  }).catch(function(e){c.status="fail";c.err=e&&e.message?e.message:String(e)})
+  .then(function(){delete BIG[id];RUNNING--;return dbPut(c)})
+  .then(function(){
+    renderInbox();
+    if(AUTO===id&&c.status==="done"){AUTO=null;openDraft(id,false)}
+    else if(AUTO===id){AUTO=null;msg("addMsg","err","読み取りに失敗しました："+esc(c.err||""))}
+    pump();
+  });
+}
+function renderInbox(){
+  var list=drafts(),box=$("inbox");
+  var n=list.length,wait=list.filter(function(c){return c.status==="wait"}).length;
+  $("navBadge")&&($("navBadge").textContent=n||"");
+  var nb=document.querySelector('nav button[data-v="add"]');
+  if(nb){var bd=nb.querySelector("#navBadge");if(!bd){bd=document.createElement("span");bd.id="navBadge";nb.appendChild(bd)}bd.textContent=n||"";bd.style.display=n?"":"none"}
+  $("inboxCard").classList.toggle("hide",!n);
+  if(!n){box.innerHTML="";return}
+  $("inboxTitle").textContent="確認待ち　"+n+"件"+(wait?"（読み取り中 "+wait+"件）":"");
+  var done=list.filter(function(c){return c.status==="done"}).length;
+  box.innerHTML=(done?'<button class="btn gold" id="inGo" style="width:100%;margin-bottom:6px">順に確認して保存する（'+done+'件）</button>':"")+
+    list.map(function(c){
+      var st=c.status==="wait"?'<span>読み取り中…</span>':c.status==="fail"?'<span class="ng">失敗：'+esc((c.err||"").slice(0,40))+'</span>':'<span class="ok">確認してください</span>';
+      var ttl=c.company||c.name||(c.status==="wait"?"（読み取り中）":"（内容なし）");
+      return '<div class="dr" data-id="'+c.id+'"><img src="'+c.thumb+'" alt=""><div class="t"><b>'+esc(ttl)+'</b>'+st+'</div>'+
+        (c.status==="done"?'<button class="go" data-a="open">確認</button>':c.status==="fail"?'<button data-a="retry">再読み取り</button><button data-a="open">手入力</button>':'')+
+        '<button data-a="del" aria-label="削除">✕</button></div>';
+    }).join("");
+  if($("inGo"))$("inGo").onclick=function(){openNextDraft()};
+  box.querySelectorAll(".dr button").forEach(function(b){b.onclick=function(){
+    var id=b.parentNode.dataset.id,a=b.dataset.a,c=cards.filter(function(x){return x.id===id})[0];if(!c)return;
+    if(a==="open")openDraft(id,false);
+    else if(a==="retry"){c.status="wait";delete c.err;dbPut(c);QUEUE.push(id);renderInbox();pump()}
+    else if(a==="del"){if(confirm("この写真を、確認待ちから消します。よろしいですか？")){cards=cards.filter(function(x){return x.id!==id});delete BIG[id];dbDel(id).then(renderInbox)}}
+  }});
+}
+function openDraft(id,chain){
+  var c=cards.filter(function(x){return x.id===id})[0];if(!c)return;
+  var rest=drafts().filter(function(x){return x.status==="done"&&x.id!==id}).length;
+  var note='<div class="msg info">'+(c.method==="local"?"端末内で読み取りました。精度は低めなので、必ず見比べて直してください。":c.status==="fail"?"読み取りに失敗しました。写真を見ながら、入力してください。":"読み取り結果です。数字や漢字の読み違いがないか、名刺と見比べて確認してください。")+(chain&&rest?"　残り "+rest+" 件":"")+'</div>';
+  editDone=function(sv){
+    renderInbox();
+    if(sv&&chain){openNextDraft(true)}
+    else if(sv&&!drafts().length){go("list");toast("保存しました")}
+  };
+  openEdit(c,true,note);
+}
+function openNextDraft(after){
+  var n=drafts().filter(function(c){return c.status==="done"||c.status==="fail"})[0];
+  if(!n){if(after){go("list");toast("すべて保存しました")}else toast("読み取りが終わった名刺は、ありません");return}
+  openDraft(n.id,true);
+}
 function importFiles(files){
   var list=Array.prototype.slice.call(files).filter(function(f){return /^image\//.test(f.type)||/\.(jpe?g|png|heic|heif|webp)$/i.test(f.name)});
   if(!list.length){msg("addMsg","err","画像ファイルが選ばれていません。");return}
-  var n=list.length,i=0,saved=0;QN=n;
-  function next(){
-    if(i>=n){
-      editDone=null;QN=0;msg("addMsg","","");
-      reload().then(function(){go("list");toast(saved+"枚を保存しました（選んだ"+n+"枚中）")});
+  msg("addMsg","info",'<span class="spin"></span>'+list.length+"枚を取り込んでいます…");
+  var i=0,single=list.length===1;
+  (function next(){
+    if(i>=list.length){
+      msg("addMsg",single?"info":"ok",single?'<span class="spin"></span>読み取り中です…':list.length+"枚を取り込みました。下の「確認待ち」から、確認して保存してください。");
       return;
     }
-    var f=list[i++];
-    editDone=function(sv){if(sv)saved++;next()};
-    handleImage(f,n>1?i+" / "+n+"枚目":"");
-  }
-  next();
+    loadImg(list[i++]).then(function(img){var c=enqueue(img);if(single)AUTO=c.id}).catch(function(e){msg("addMsg","err","写真を開けませんでした："+esc(e.message))}).then(next);
+  })();
 }
+
+/* ---------- 連続撮影（カメラを開いたまま） ---------- */
+var camStream=null,camN=0;
+function openCam(){
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){$("cam").click();return}
+  navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"},width:{ideal:1920},height:{ideal:1080}},audio:false}).then(function(st){
+    camStream=st;var v=$("camV");v.srcObject=st;var pl=v.play();if(pl&&pl.catch)pl.catch(function(){});
+    camN=0;$("camCnt").textContent="0枚";$("camThumbs").innerHTML="";
+    $("camBox").classList.remove("hide");document.body.style.overflow="hidden";
+  }).catch(function(e){alert("カメラを開けません："+(e&&e.message?e.message:e)+"\n「標準カメラで1枚」か、「写真・ドライブから選ぶ」を使ってください。")});
+}
+function closeCam(){
+  if(camStream){camStream.getTracks().forEach(function(t){t.stop()});camStream=null}
+  $("camV").srcObject=null;$("camBox").classList.add("hide");document.body.style.overflow="";
+  renderInbox();
+  if(camN)msg("addMsg","ok",camN+"枚を撮影しました。読み取りが終わった名刺から、確認できます。");
+}
+function shot(){
+  var v=$("camV");if(!v.videoWidth)return;
+  var r=Math.min(1,1600/Math.max(v.videoWidth,v.videoHeight)),snap=document.createElement("canvas");
+  snap.width=Math.round(v.videoWidth*r);snap.height=Math.round(v.videoHeight*r);
+  snap.getContext("2d").drawImage(v,0,0,snap.width,snap.height);
+  var f=$("camFlash");f.style.opacity=.8;setTimeout(function(){f.style.opacity=0},120);
+  camN++;$("camCnt").textContent=camN+"枚";
+  if(navigator.vibrate)try{navigator.vibrate(20)}catch(e){}
+  setTimeout(function(){
+    var c=enqueue(snap),im=document.createElement("img");im.src=c.thumb;
+    var th=$("camThumbs");th.appendChild(im);while(th.children.length>8)th.removeChild(th.firstChild);
+  },0);
+}
+$("btnBurst").onclick=openCam;$("camShot").onclick=shot;$("camClose").onclick=closeCam;
 $("cam").onchange=$("pick").onchange=function(e){var fs=Array.prototype.slice.call(e.target.files);e.target.value="";if(fs.length)importFiles(fs)};
 
 function loadImg(file){return new Promise(function(res,rej){
@@ -568,41 +710,6 @@ function ocrGas(dataUrl){
   return gasCall({action:"ocr",image:dataUrl.split(",")[1],mime:"image/jpeg",filename:"meishi_"+Date.now()+".jpg"})
     .then(function(j){return parseCard(j.text||"")});
 }
-function handleImage(file,label){
-  var lb=label?"<b>"+esc(label)+"</b>　":"";
-  var method=pickMethod();
-  function fail(err,what){
-    msg("addMsg","err",what+esc(err.message));
-    var cb=editDone;editDone=null;if(cb&&QN>1)cb(false);
-  }
-  if(method==="none"){
-    msg("addMsg","info",'<span class="spin"></span>写真を保存用に整えています…');
-    return loadImg(file).then(function(img){
-      var c=blank();c.image=scale(img,1000,0.7);c.thumb=scale(img,200,0.6);
-      msg("addMsg","","");
-      openEdit(c,true,'<div class="msg info">'+lb+'写真だけを保存します。検索や発信に使うため、会社名・氏名・電話などは下の欄に入力してください。</div>');
-    }).catch(function(err){fail(err,"写真を開けませんでした：")});
-  }
-  var wait={gas:"Googleドライブで読み取り中です。数秒かかります…",claude:"読み取り中です。数秒かかります…",local:"端末内で読み取り中です。初回は読み取り用データの取得で1分ほどかかります…"};
-  var note={
-    gas:"Googleの文字認識で読み取りました。数字や漢字の読み違いがないか、名刺と見比べて確認してください。",
-    claude:"読み取り結果です。数字や漢字の読み違いがないか、名刺と見比べて確認してください。",
-    local:"端末内で読み取りました。精度は低めなので、会社名・氏名・電話番号・メールアドレスを名刺と見比べて必ず直してください。"
-  };
-  msg("addMsg","info",'<span class="spin"></span>'+wait[method]);
-  loadImg(file).then(function(img){
-    var big=scale(img,1600,0.85),image=scale(img,1000,0.7),thumb=scale(img,200,0.6);
-    var job=method==="gas"?ocrGas(big):method==="claude"?ocr(big,lsGet("m_key","")):ocrLocal(img);
-    return job.then(function(data){
-      var c=blank();
-      FIELDS.forEach(function(f){if(data[f[0]])c[f[0]]=String(data[f[0]])});
-      c.image=image;c.thumb=thumb;
-      msg("addMsg","","");
-      openEdit(c,true,'<div class="msg info">'+lb+note[method]+'</div>');
-    });
-  }).catch(function(err){fail(err,"読み取りに失敗しました：")});
-}
-
 /* ---------- キー不要の端末内OCR（Tesseract.js） ---------- */
 var TESS_URL="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";
 function loadTess(){return new Promise(function(res,rej){
@@ -724,7 +831,7 @@ $("gasTest").onclick=function(){
 $("gasUp").onclick=function(){
   saveGas();
   if(!shared()){msg("gasMsg","err","「名刺データをスプレッドシートで共有する」をオンにして、URLと合言葉を入れてから押してください。");return}
-  var todo=cards.filter(function(c){return !c.synced});
+  var todo=cards.filter(function(c){return !c.synced&&!c.draft});
   if(!todo.length){msg("gasMsg","ok","共有に送っていない名刺はありません。");return}
   if(!confirm(todo.length+"件を共有に送ります。よろしいですか？"))return;
   var i=0,ok=0;
@@ -753,7 +860,7 @@ $("expCsv").onclick=function(){
   var cols=FIELDS.map(function(f){return f[0]}).concat(["category","registrant"]);
   var head=FIELDS.map(function(f){return f[1]}).concat(["分類","登録者"]);
   var q=function(v){return '"'+String(v==null?"":v).replace(/"/g,'""')+'"'};
-  var rows=[head.map(q).join(",")].concat(cards.map(function(c){return cols.map(function(k){return q(c[k])}).join(",")}));
+  var rows=[head.map(q).join(",")].concat(cards.filter(function(c){return !c.draft}).map(function(c){return cols.map(function(k){return q(c[k])}).join(",")}));
   download("名刺一覧"+stamp()+".csv","text/csv;charset=utf-8","﻿"+rows.join("\r\n"));
 };
 $("expJson").onclick=function(){
@@ -778,10 +885,16 @@ $("impFile").onchange=function(e){
   r.readAsText(f);
 };
 
-function reload(){return dbAll().then(function(a){cards=a;render()})}
+function reload(){return dbAll().then(function(a){
+  var keep=cards.filter(function(c){return c.draft&&!a.some(function(x){return x.id===c.id})});
+  cards=a.concat(keep);render();renderInbox();
+})}
 [$("detail"),$("pick2")].forEach(function(s){s.onclick=function(e){if(e.target===s)s.classList.remove("show")}});
 $("edit").onclick=function(e){if(e.target===$("edit"))finishEdit(false)};
-openDB().then(reload).then(syncDown).catch(function(){$("list").innerHTML='<div class="empty">この環境では保存機能が使えません（プライベートモードなど）。</div>'});
+openDB().then(reload).then(function(){
+  cards.forEach(function(c){if(c.draft&&c.status==="wait"){c.status="fail";c.err="中断しました。再読み取りを押してください";dbPut(c)}});
+  renderInbox();
+}).then(syncDown).catch(function(){$("list").innerHTML='<div class="empty">この環境では保存機能が使えません（プライベートモードなど）。</div>'});
 </script>
 </body>
 </html>
