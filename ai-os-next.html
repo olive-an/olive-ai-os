@@ -800,6 +800,7 @@
   .bizBtn.soon .bd{color:#9aa5ad}
   .bizBtn.soon .bg{color:#9aa5ad; font-size:12px}
   .stBadge{display:inline-block; margin-left:6px; padding:0 6px; border:1px solid #b8860b; border-radius:4px; font-size:11px; font-weight:700; color:#8a5a00; background:#fff7e0; vertical-align:2px; line-height:1.6}
+  .stBadge.gray{border-color:#8a96a3; color:#4a5560; background:#eef1f4}
   #bizRole{font-size:13px; color:var(--sub); margin:0 0 8px; line-height:1.7}
   #bizRole b{color:var(--ink)}
   .bizRoleBtn{margin-left:4px; padding:2px 10px; min-height:32px; border:1px solid var(--line-s); border-radius:6px; background:#fff; color:var(--navy); font-size:13px; font-weight:700; cursor:pointer}
@@ -807,6 +808,13 @@
   .manRow b{font-size:var(--fs-base); color:var(--ink)}
   .manRow p{margin:3px 0 8px; font-size:var(--fs-sub); color:var(--sub)}
   .manRow.soon{background:#f4f5f7}
+  @media (max-width:600px){
+    .bizPanel .bizTabs{flex-wrap:nowrap; overflow-x:auto; -webkit-overflow-scrolling:touch; scrollbar-width:none; scroll-snap-type:x proximity}
+    .bizPanel .bizTabs::-webkit-scrollbar{display:none}
+    .bizPanel .bizTabs button{flex:0 0 auto; white-space:nowrap; font-size:14px; padding:11px 13px; min-height:44px; scroll-snap-align:start}
+    .bizTabsWrap{position:relative}
+    .bizTabsWrap::after{content:''; position:absolute; top:0; right:0; bottom:1px; width:22px; pointer-events:none; background:linear-gradient(90deg,rgba(255,255,255,0),#fff)}
+  }
   .bizEmpty{grid-column:1/-1; font-size:12.5px; color:var(--sub); padding:6px 2px}
   @media(max-width:700px){
     .bizGrid{gap:8px; padding:10px}
@@ -1172,10 +1180,11 @@
     <div class="uWrap">
       <button id="uBtn" title="メニュー" aria-expanded="false">👤 <span class="btxt">岩久保さん</span> ▾</button>
       <div class="uDrop" id="uDrop" hidden>
-        <div class="uHead">権限：<b id="uRole">管理者</b></div>
+        <div class="uHead">権限：<b id="uRole">一般職員</b></div>
         <button id="aiosUpd" title="画面を最新のものに入れ替えます（入れた情報は消えません）">🔄 更新（最新にする）</button>
         <button id="histBtn" title="これまでの作業の履歴を月ごとに見る">📜 これまでの履歴</button>
         <button id="uRoleBtn" title="権限を切り替える">🔑 権限を切り替える</button>
+        <button id="uManBtn" title="使い方（マニュアル）を見る">📘 使い方（マニュアル）</button>
       </div>
     </div>
   </div>
@@ -1214,7 +1223,7 @@
               <!-- 業務メニュー（大きなボタンで選ぶ） -->
               <div class="bizPanel">
                 <div class="bizHead">業務メニュー</div>
-                <div class="bizTabs" id="bizTabs"></div>
+                <div class="bizTabsWrap"><div class="bizTabs" id="bizTabs" role="tablist" aria-label="業務の分類（横にスクロールできます）"></div></div>
                 <div id="bizRole" role="note"></div>
                 <div class="bizGrid" id="bizGrid"></div>
               </div>
@@ -6408,7 +6417,7 @@ function openCalPanel(){
 /* この画面の版（直したときに書きかえます）
    ★iPad・携帯のブラウザは古い画面をしまいこむことがあるので、
      「🔄 最新にする」でキャッシュを通さずに読み直せるようにしています。 */
-const AIOS_VER = '試作 2026-12-19n15';
+const AIOS_VER = '試作 2026-12-19n16';
 // ホーム画面のアイコンから開いているか（＝アプリとして使っているか）
 const aiosApp = ()=> (window.matchMedia && matchMedia('(display-mode: standalone)').matches)
                    || navigator.standalone === true;
@@ -8184,12 +8193,12 @@ const HOME_MENU = [
     {k:'会議室', n:'会議室・議事録', tn:'議事録', d:'議事録の保管・検索・要約',        fn:()=>openGijiPanel(), lv:'all'},
     {k:'写真',   n:'写真',       d:'受給者証・資格証を撮ってパソコンへ渡す', fn:()=>openPhotoPanel(), lv:'all'},
     {k:'プリンター', n:'プリンター', d:'印刷メニュー',                   fn:()=>openPrinterPanel(), lv:'all'},
-    {k:'名刺',   n:'名刺管理',    d:'名刺を撮影して読み取り・一覧にする', fn:()=>openExtApp(MEISHI_APP_URL,'olive-meishi'), lv:'honbu'},
+    {k:'名刺',   n:'名刺管理',    st:'unknown', d:'名刺を撮影して読み取り・一覧にする', fn:()=>openExtApp(MEISHI_APP_URL,'olive-meishi'), lv:'honbu'},
     {k:'文書',   n:'文書',       d:'書類の体裁を整える（準備中）', lv:'all'},
   ]},
   {g:'期限管理', items:[
     {k:'利用者', n:'利用者',      d:'受給者証の照会と期限',            fn:()=>openRiyouPanel(), lv:'all'},
-    {k:'車両',   n:'車両管理',    d:'台帳・点検・写真・期限',     fn:()=>openSharyouApp(), lv:'honbu'},
+    {k:'車両',   n:'車両管理',    st:'unknown', d:'台帳・点検・写真・期限',     fn:()=>openSharyouApp(), lv:'honbu'},
   ]},
   {g:'職員管理', items:[
     {k:'人事',   n:'人事・労務',   d:'従業員名簿アプリをひらく',         fn:()=>openRosterApp(), lv:'honbu'},
@@ -8309,6 +8318,7 @@ function bizRender(hit){
     `</button>`).join('');
   tabs.querySelectorAll('[data-biz]').forEach(b=>b.addEventListener('click', ()=>{
     bizTab=b.dataset.biz; homeRender(); }));
+  const onT=tabs.querySelector('button.on'); if(onT && tabs.scrollWidth>tabs.clientWidth){ tabs.scrollLeft=Math.max(0,onT.offsetLeft-tabs.clientWidth/2+onT.offsetWidth/2); }
   // 使える画面だけを出します（まだの画面は「ぜんぶ」のときだけ出します）
   const items = HOME_ALL.filter(i=> aiosCanSee(i) && (
       bizTab==='ぜんぶ' ? true :
@@ -8323,7 +8333,7 @@ function bizRender(hit){
     `<button class="bizBtn${i.fn?'':' soon'}${homeCur===i.k?' cur':''}" ${i.fn?`data-open="${i.k}"`:'disabled aria-disabled="true"'} title="${hkEsc(i.d)}">
       ${i.k==='車両' ? `<span class="bi fold" aria-hidden="true">${['📋','🔧','📝','🖼','📅'].map(e=>`<i>${e}</i>`).join('')}</span>`
         : `<span class="bi" style="background:${i.fn?aiTileBg(i.k):'#cfd6db'}">${aiTileHtml(i.k,'')}</span>`}
-      <span class="bn">${i.tn||i.n}${i.st==='trial'?'<span class="stBadge">試験運用</span>':''}<span class="bd">${hkEsc(i.d)}</span></span>
+      <span class="bn">${i.tn||i.n}${i.st==='trial'?'<span class="stBadge">試験運用</span>':i.st==='unknown'?'<span class="stBadge gray">運用状況未確認</span>':''}<span class="bd">${hkEsc(i.d)}</span></span>
       <span class="bg">${i.fn?'›':'準備中'}</span></button>`).join('')
     : '<div class="bizEmpty">見つかりませんでした。</div>')
     + (bizTab==='ぜんぶ'||!soonN ? ''
@@ -8664,6 +8674,8 @@ function aiosTopRender(today){
   }
   const rb=document.getElementById('uRoleBtn');
   if(rb) rb.addEventListener('click',()=>{ if(drop) drop.hidden=true; openRolePanel(); });
+  const mb=document.getElementById('uManBtn');
+  if(mb) mb.addEventListener('click',()=>{ if(drop) drop.hidden=true; openManualPanel(); });
   try{ aiosRoleBadge(); }catch(e){}
   const nb=document.getElementById('aiosNoti');
   if(nb) nb.addEventListener('click',()=>{
@@ -8674,39 +8686,75 @@ function aiosTopRender(today){
 /* ▲▲▲ 法人システム版（試作）ここまで ▲▲▲ */
 
 /* =========================================================================
-   ▼▼▼ 権限（一般職員／本部事務／管理者） ▼▼▼
-   ・合言葉はこのファイルには書きません。岩久保さんが決めたものを
-     暗号化した「鍵合わせ用の小さなデータ」として、この端末に保存します
-   ・いまの権限も、この端末のブラウザにだけ覚えます
+   ▼▼▼ 権限（一般職員／本部事務／管理者） 2026-12-19 作り直し ▼▼▼
+   ・合言葉の確認は、サーバー（GAS）だけで行います。このファイルにも端末にも、
+     合言葉は保存しません。
+   ・はじめて開いた端末・確認していない端末は、いつも「一般職員」です。
+     （以前の「最初の人が管理者になる」「最初に入れた合言葉が登録される」は廃止）
+   ・サーバーが返す「署名つきの許可証」（期限8時間）を、この端末に覚えます。
+     期限が切れたら一般職員に戻ります。
+   ・この出し分けは画面だけのものです。個人情報は、各アプリのGASが
+     それぞれの合言葉で守っています（画面の権限では守れません）。
+   ・サーバーのURLが未設定のあいだは、本部事務・管理者には切り替えられません（安全側）。
    ========================================================================= */
-function ROLE_KEY(){ return 'aiosRoleV1'; }
-function ROLE_LOCK(r){ return 'aiosRoleLockV1:' + r; }
+/* 権限確認用GAS（auth-gas/Code.gs）をウェブアプリとして公開したURL（…/exec）。
+   URLは秘密ではありませんが、合言葉やキーはここに書かないこと。 */
+var AIOS_AUTH_URL = '';  // var：ファイルの前の方から呼ばれても止まらないように
+function ROLE_KEY(){ return 'aiosRoleV1'; }            // 旧（読みません。互換のため名前だけ残す）
+function ROLE_LOCK(r){ return 'aiosRoleLockV1:' + r; } // 旧（読みません）
+var AUTH_KEY = 'aiosAuthV2';                          // サーバーの許可証 {role, exp, sig}
 function ROLE_LIST(){ return [
-  {r:'一般職員',  d:'日々の業務だけを見ます', lv:'all'},
-  {r:'本部事務',  d:'人事・行政・監査・経理も見ます', lv:'honbu'},
-  {r:'管理者',    d:'すべて見られます（控え・開発設計をふくむ）', lv:'admin'},
+  {r:'一般職員',  d:'日々の業務だけを見ます（合言葉はいりません）', lv:'all'},
+  {r:'本部事務',  d:'人事・行政・監査・経理も見ます（サーバーで合言葉を確認）', lv:'honbu'},
+  {r:'管理者',    d:'すべて見られます（控え・開発設計をふくむ。サーバーで合言葉を確認）', lv:'admin'},
 ]; }
-/* いまの権限。管理者の合言葉がまだ決まっていないうちは「管理者」で始めます */
-function aiosRole(){
+function aiosAuthRead(){
   try{
-    const v=localStorage.getItem(ROLE_KEY());
-    if(v && ROLE_LIST().some(x=>x.r===v)) return v;
+    const a=JSON.parse(localStorage.getItem(AUTH_KEY)||'null');
+    if(a && a.sig && ROLE_LIST().some(x=>x.r===a.role) && Number(a.exp)>Date.now()) return a;
   }catch(e){}
-  return secStored(ROLE_LOCK('管理者')) ? '一般職員' : '管理者';
+  return null;
 }
-function aiosRoleSet(r){ try{ localStorage.setItem(ROLE_KEY(), r); }catch(e){} }
-/* この項目を、いまの権限で見てよいか */
+/* いまの権限。確かめられた許可証が無ければ、必ず一般職員 */
+function aiosRole(){
+  if(!AIOS_AUTH_URL) return '一般職員';
+  const a=aiosAuthRead();
+  return a ? a.role : '一般職員';
+}
+function aiosRoleSet(r){
+  // 一般職員にもどすときだけ使います（本部事務・管理者はサーバー確認でしか入れません）
+  if(r==='一般職員'){ try{ localStorage.removeItem(AUTH_KEY); }catch(e){} }
+}
+/* この項目を、いまの権限で見てよいか（画面の出し分けだけ） */
 function aiosCanSee(i){
   const need=(i&&i.lv)||'all', r=aiosRole();
   if(need==='all') return true;
   if(need==='honbu') return r==='本部事務' || r==='管理者';
   return r==='管理者';
 }
-/* 合言葉を確かめる（まだ決まっていなければ、それを初回の合言葉にします） */
+function aiosDeviceId(){
+  try{
+    let d=localStorage.getItem('aiosDeviceV1');
+    if(!d){ d=Array.from(crypto.getRandomValues(new Uint8Array(12))).map(b=>b.toString(16).padStart(2,'0')).join(''); localStorage.setItem('aiosDeviceV1',d); }
+    return d;
+  }catch(e){ return 'nodevice'; }
+}
+/* 合言葉をサーバーで確かめる。'ok' | 'ng' | 'lock' | 'nourl' | 'net' */
 async function aiosRoleTry(r, pw){
-  const k=ROLE_LOCK(r);
-  if(!secStored(k)){ await secSave(k, {ok:1, r}, pw); return 'new'; }
-  try{ await secLoad(k, pw); return 'ok'; }catch(e){ return 'ng'; }
+  if(!AIOS_AUTH_URL) return 'nourl';
+  let j;
+  try{
+    const ctl=new AbortController(), t=setTimeout(()=>ctl.abort(), 20000);
+    const res=await fetch(AIOS_AUTH_URL,{method:'POST',signal:ctl.signal,
+      body:JSON.stringify({action:'login', role:r, pass:pw, device:aiosDeviceId()})});
+    clearTimeout(t);
+    j=await res.json();
+  }catch(e){ return 'net'; }
+  if(j && j.ok && j.role===r && j.sig && Number(j.exp)>Date.now()){
+    try{ localStorage.setItem(AUTH_KEY, JSON.stringify({role:j.role, exp:Number(j.exp), sig:j.sig, device:aiosDeviceId()})); }catch(e){}
+    return 'ok';
+  }
+  return (j && j.code==='LOCK') ? 'lock' : 'ng';
 }
 function aiosRoleBadge(){
   const el=document.getElementById('uRole'); if(el) el.textContent=aiosRole();
@@ -8728,17 +8776,17 @@ function openRolePanel(){
 }
 function roleRender(msg){
   const b=document.getElementById('roleBody'); if(!b) return;
-  const now=aiosRole();
-  const adminSet=!!secStored(ROLE_LOCK('管理者')), honbuSet=!!secStored(ROLE_LOCK('本部事務'));
+  const now=aiosRole(), au=aiosAuthRead();
+  const left = au ? Math.max(0, Math.round((au.exp-Date.now())/60000)) : 0;
   b.innerHTML = `
     ${msg?`<div class="wpNote" style="margin:0 0 10px">${msg}</div>`:''}
     <div class="wpNote" style="margin:0 0 12px">
-      いまの権限は <b style="color:var(--title)">${now}</b> です（${aiosThis()}）。<br>
-      <small>権限は端末ごとに覚えます。職員の方の端末は「一般職員」のままにしてください。</small>
+      いまの権限は <b style="color:var(--title)">${now}</b> です（${aiosThis()}）。
+      ${au&&now!=='一般職員'?`<br><small>サーバーで確認済み。あと約${Math.floor(left/60)}時間${left%60}分で一般職員にもどります。</small>`:''}
+      ${!AIOS_AUTH_URL?`<br><small>⚠️ 権限を確かめるサーバーがまだ設定されていません。いまは本部事務・管理者には切り替えられません（安全のため）。</small>`:''}
     </div>
-    ${ROLE_LIST().map(x=>{
-      const set = x.r==='一般職員' ? true : !!secStored(ROLE_LOCK(x.r));
-      return `<div style="border:1px solid var(--line-s); border-radius:10px; padding:11px 13px; margin-bottom:9px;
+    ${ROLE_LIST().map(x=>`
+      <div style="border:1px solid var(--line-s); border-radius:10px; padding:11px 13px; margin-bottom:9px;
                   background:${now===x.r?'var(--head-bg)':'#fff'}">
         <div style="font-weight:800; font-size:var(--fs-base); color:var(--ink)">${x.r}
           ${now===x.r?'<span style="font-size:13px; color:var(--title)">（いまこれ）</span>':''}</div>
@@ -8746,26 +8794,15 @@ function roleRender(msg){
         ${x.r==='一般職員'
           ? `<button class="wpBtn" data-role="${x.r}">これにする</button>`
           : `<div style="display:flex; gap:6px; flex-wrap:wrap">
-               <input type="password" data-rpw="${x.r}" placeholder="${set?'合言葉を入れる':'合言葉を決める（初回）'}"
+               <input type="password" data-rpw="${x.r}" placeholder="合言葉を入れる" autocomplete="current-password" ${AIOS_AUTH_URL?'':'disabled'}
                  style="flex:1 1 180px; min-width:0; padding:10px; border:1px solid var(--line-s);
                         border-radius:8px; font-size:16px; min-height:44px; box-sizing:border-box">
-               <button class="wpBtn primary" data-role="${x.r}">${set?'これにする':'合言葉を決めて、これにする'}</button>
-             </div>
-             <div style="font-size:13px; color:var(--sub); margin-top:5px">
-               ${set?'合言葉は設定済みです。':'まだ決まっていません。最初に入れたものが合言葉になります。'}</div>`}
-      </div>`;
-    }).join('')}
-    ${now==='管理者' && (adminSet||honbuSet) ? `
-      <div class="wpNote" style="margin-top:12px">
-        <b>合言葉をやり直す</b>（管理者のみ）<br>
-        <small>忘れたときはここで消して、決め直してください。中のデータは消えません。</small>
-        <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:7px">
-          ${adminSet?'<button class="wpBtn" data-rclr="管理者">管理者の合言葉を消す</button>':''}
-          ${honbuSet?'<button class="wpBtn" data-rclr="本部事務">本部事務の合言葉を消す</button>':''}
-        </div></div>` : ''}
-    <div class="wpNote" style="margin-top:12px">
-      ℹ️ この切り替えは<b>画面の出し分け</b>です。人事・利用者のデータそのものは、
-      これまでどおり別の合言葉で暗号化されていて、合言葉を知らない人には開けません。
+               <button class="wpBtn primary" data-role="${x.r}" ${AIOS_AUTH_URL?'':'disabled aria-disabled="true"'}>サーバーで確かめて、これにする</button>
+             </div>`}
+      </div>`).join('')}
+    <div class="wpNote" style="margin-top:4px">
+      ℹ️ この切り替えは<b>画面の出し分け</b>です。人事・利用者などのデータそのものは、
+      各アプリのサーバー（GAS）が、それぞれの合言葉で守っています。
     </div>`;
 
   b.querySelectorAll('[data-role]').forEach(btn=>btn.addEventListener('click', async ()=>{
@@ -8776,15 +8813,13 @@ function roleRender(msg){
     btn.disabled=true;
     const res=await aiosRoleTry(r, pw);
     btn.disabled=false;
+    if(inp) inp.value='';
+    if(res==='nourl'){ roleRender('⚠️ 権限を確かめるサーバーが未設定のため、切り替えられません。'); return; }
+    if(res==='net'){ roleRender('⚠️ サーバーにつながりませんでした。電波の良い場所でもう一度お試しください。'); return; }
+    if(res==='lock'){ roleRender('⚠️ 合言葉を何度もまちがえたため、しばらく切り替えられません。'); return; }
     if(res==='ng'){ roleRender('⚠️ 合言葉がちがいます。'); return; }
-    aiosRoleSet(r); aiosRoleBadge(); homeRender();
-    roleRender(res==='new' ? `✅ ${r}の合言葉を決めて、${r}に切り替えました。` : `✅ ${r}に切り替えました。`);
-  }));
-  b.querySelectorAll('[data-rclr]').forEach(btn=>btn.addEventListener('click', ()=>{
-    const r=btn.dataset.rclr;
-    if(!confirm(`${r}の合言葉を消します。よろしいですか。`)) return;
-    try{ localStorage.removeItem(ROLE_LOCK(r)); }catch(e){}
-    roleRender(`${r}の合言葉を消しました。次に切り替えるとき、決め直せます。`);
+    aiosRoleBadge(); homeRender();
+    roleRender(`✅ サーバーで確認できました。${r}に切り替えました。`);
   }));
 }
 /* ▲▲▲ 権限 ここまで ▲▲▲ */
@@ -8813,8 +8848,8 @@ const MANUALS = [
   {t:'シフト希望フォームの使い方', d:'スマホでシフト希望を出す手順（職員向け）', url:'https://olive-an.github.io/olive-anshift/guide.html', lv:'all'},
   {t:'食事・宿泊実績管理 取扱説明書', d:'毎晩の入力から月末の照合・確定まで。作成者のClaudeアカウントでだけ開けます', url:'https://claude.ai/artifact/MD8QJ66GjHFXdpXuSC6hWy', lv:'honbu'},
   {t:'食事・宿泊実績管理 使い方ガイド', d:'アプリを開いて、右上の「使い方」ボタンから見られます（絵つき・1工程ずつ）', lv:'honbu'},
-  {t:'打刻管理の使い方', d:'準備中', lv:'all'},
-  {t:'AI-OS（このポータル）の使い方', d:'準備中', lv:'all'},
+  {t:'AI-OS（このポータル）の使い方', d:'開き方、業務メニュー、権限、マニュアルの見方（絵つき）', url:'./manual/aios.html', lv:'all'},
+  {t:'打刻管理の使い方', d:'ログイン、出勤・退勤、打刻漏れの申請、PINの変更（試験運用中の版、絵つき）', url:'./manual/dakoku.html', lv:'all'},
 ];
 function openManualPanel(){
   let p=document.getElementById('manualPanel');

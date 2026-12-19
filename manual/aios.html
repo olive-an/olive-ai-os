@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI-OSの使い方｜おりーぶ庵</title><link rel="stylesheet" href="_style.css"></head>
+<body>
+<header><h1>AI-OS（業務ポータル）の使い方</h1><p>試作版（ai-os-next.html）用・2026年12月19日版</p></header>
+<main>
+<p>AI-OSは、おりーぶ庵の業務アプリをまとめた入口です。ここから各アプリを開きます。赤い枠と数字が、押す場所と順番です。図の名前や数字は見本です。</p>
+<nav class="toc" aria-label="もくじ">
+<a href="#s1">1. 開く・ホーム画面に入れる</a><a href="#s2">2. 画面の見方</a><a href="#s3">3. 業務を開く</a><a href="#s4">4. 札（試験運用・準備中など）の意味</a><a href="#s5">5. 権限を切り替える</a><a href="#s6">6. マニュアルを見る</a><a href="#s7">7. 困ったとき</a>
+</nav>
+
+<section class="step" id="s1"><h2><span class="no">1</span>開く・ホーム画面に入れる</h2>
+<ol class="how"><li>スマホやパソコンで、管理者から届いたAI-OSのアドレスを開きます。</li>
+<li>iPhoneはSafariの共有ボタン（四角から上向きの矢印）→「ホーム画面に追加」を押します。</li>
+<li>次からは、ホーム画面のアイコンから開けます。</li></ol>
+<div class="hint">試作版のアドレスは、本番に切り替わったときに変わることがあります。管理者の案内にしたがってください。</div>
+</section>
+
+<section class="step" id="s2"><h2><span class="no">2</span>画面の見方</h2>
+<div class="mock" aria-hidden="true">
+<div class="bar"><span>おりーぶ庵株式会社</span><span class="tap" data-n="4">👤 ▾</span></div>
+<div class="card"><b>行動指針</b>　あいまいなまま動かない…</div>
+<div class="card" style="color:#9aa5b1">さがす（例：車検、シフト）</div>
+<div class="grid"><div class="tile">0件<br><small>期限超過</small></div><div class="tile">0件<br><small>期限間近</small></div><div class="tile">1件<br><small>今日みておきたいこと</small></div></div>
+<div class="card"><b>業務メニュー</b>
+<div class="tabs tap" data-n="1"><span class="on">よく使う</span><span>勤怠</span><span>実績</span><span>シフト</span><span>書類…</span></div>
+<div style="font-size:11px;color:#5f6b78;margin-top:4px" class="tap" data-n="2">いまの権限：一般職員（使える業務 11）</div>
+<div class="grid tap" data-n="3"><div class="tile"><i></i>打刻<br><span class="badge">試験運用</span></div><div class="tile"><i></i>シフト</div><div class="tile"><i></i>使い方</div></div></div>
+</div>
+<p class="cap">赤い数字は、下の説明の番号です</p>
+<table><tr><th>番号</th><th>場所</th><th>できること</th></tr>
+<tr><td>1</td><td>分類のタブ</td><td>押すと、その分類の業務だけが出ます。スマホでは横に並び、指で左右にずらすと続きが見えます。</td></tr>
+<tr><td>2</td><td>いまの権限</td><td>いまの権限と、使える業務の数です。</td></tr>
+<tr><td>3</td><td>業務のボタン</td><td>押すと、その業務が開きます。</td></tr>
+<tr><td>4</td><td>右上の👤</td><td>更新、これまでの履歴、権限の切り替え、使い方（マニュアル）。</td></tr></table>
+<div class="hint">「さがす」に言葉を入れると、全部の業務の中から探せます。上の3つの数字は、期限が近いものの数です（読める範囲だけ）。</div>
+</section>
+
+<section class="step" id="s3"><h2><span class="no">3</span>業務を開く</h2>
+<ol class="how"><li>業務メニューで、分類のタブを押します（はじめは「よく使う」）。</li>
+<li>使いたい業務のボタンを押します。</li>
+<li>AI-OSの中で開くものと、別の画面（別アプリ）で開くものがあります。打刻・食事・宿泊実績・名刺・車両・人事・工房の工程は、別の画面で開きます。</li>
+<li>AI-OSに戻るときは、ブラウザのタブを切り替えるか、ホーム画面のAI-OSのアイコンを押します。</li></ol>
+</section>
+
+<section class="step" id="s4"><h2><span class="no">4</span>札の意味</h2>
+<table><tr><th>札</th><th>意味</th></tr>
+<tr><td><span style="border:1px solid #b8860b;color:#8a5a00;background:#fff7e0;border-radius:4px;padding:0 6px;font-size:14px">試験運用</span></td><td>使えますが、まだ試している最中です。今までのやり方も続けてください。</td></tr>
+<tr><td><span style="border:1px solid #8a96a3;color:#4a5560;background:#eef1f4;border-radius:4px;padding:0 6px;font-size:14px">運用状況未確認</span></td><td>開けますが、実際に使われているかを確認中です。</td></tr>
+<tr><td>灰色で「準備中」</td><td>まだ使えません。押しても開きません。「ぜんぶ」のタブにだけ出ます。</td></tr></table>
+</section>
+
+<section class="step" id="s5"><h2><span class="no">5</span>権限を切り替える</h2>
+<div class="mock" aria-hidden="true">
+<div class="bar"><span>おりーぶ庵株式会社</span><span>👤 ▾</span></div>
+<div class="card"><b>権限：一般職員</b><div class="btn w">🔄 更新（最新にする）</div><div class="btn w tap" data-n="1">🔑 権限を切り替える</div><div class="btn w">📘 使い方（マニュアル）</div></div>
+<div class="card"><b>本部事務</b><div class="in tap" data-n="2">合言葉を入れる</div><div class="btn tap" data-n="3">サーバーで確かめて、これにする</div></div>
+</div>
+<ol class="how"><li>右上の👤を押し、「権限を切り替える」を押します。</li>
+<li>本部事務・管理者は、合言葉を入れます。</li>
+<li>「サーバーで確かめて、これにする」を押します。合言葉はサーバーで確かめられ、8時間たつと一般職員に戻ります。</li></ol>
+<div class="hint">職員の方の端末は「一般職員」のままにしてください。はじめて開いた端末は、必ず一般職員です。権限を確かめるサーバーの設定が終わるまでは、本部事務・管理者には切り替えられません。</div>
+</section>
+
+<section class="step" id="s6"><h2><span class="no">6</span>マニュアルを見る</h2>
+<ol class="how"><li>右上の👤 →「📘 使い方（マニュアル）」を押すか、業務メニューの「使い方」を押します。</li>
+<li>見たいマニュアルの「ひらく」を押します。いまの権限で見られるものだけが出ます。</li></ol>
+</section>
+
+<section class="step" id="s7"><h2><span class="no">7</span>困ったとき</h2>
+<table><tr><th>困りごと</th><th>どうするか</th></tr>
+<tr><td>画面が古いまま</td><td>右上の👤 →「🔄 更新（最新にする）」。入れた情報は消えません。</td></tr>
+<tr><td>業務のボタンが見つからない</td><td>「ぜんぶ」のタブを押すか、「さがす」に名前を入れます。権限によっては出ません。</td></tr>
+<tr><td>「いまの権限では開けません」と出る</td><td>その業務は本部事務・管理者だけが使えます。管理者に相談してください。</td></tr>
+<tr><td>別の画面が開かない</td><td>ブラウザのポップアップを止める設定を確認してください。もう一度押すと、同じ画面で開くことがあります。</td></tr></table>
+<p>ここにないことは、総務（岩久保）に連絡してください。</p>
+</section>
+</main></body></html>
