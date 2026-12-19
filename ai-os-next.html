@@ -6417,7 +6417,7 @@ function openCalPanel(){
 /* この画面の版（直したときに書きかえます）
    ★iPad・携帯のブラウザは古い画面をしまいこむことがあるので、
      「🔄 最新にする」でキャッシュを通さずに読み直せるようにしています。 */
-const AIOS_VER = '試作 2026-12-19n16';
+const AIOS_VER = '試作 2026-12-19n17';
 // ホーム画面のアイコンから開いているか（＝アプリとして使っているか）
 const aiosApp = ()=> (window.matchMedia && matchMedia('(display-mode: standalone)').matches)
                    || navigator.standalone === true;
@@ -8588,6 +8588,7 @@ function aiosStatRender(today){
   }));
   const bd=document.getElementById('nBadge');
   if(bd){ bd.textContent=wait; bd.hidden = !wait; }
+  try{ ntBadge(); }catch(e){}
 }
 
 /* ── 右側：本日の勤怠（準備中） ── */
@@ -8679,11 +8680,170 @@ function aiosTopRender(today){
   try{ aiosRoleBadge(); }catch(e){}
   const nb=document.getElementById('aiosNoti');
   if(nb) nb.addEventListener('click',()=>{
+    try{ openNoticeCenter(); return; }catch(e){}
     const t=document.getElementById('todayList');
     if(t) t.scrollIntoView({behavior:'smooth', block:'center'});
   });
 })();
 /* ▲▲▲ 法人システム版（試作）ここまで ▲▲▲ */
+/* =========================================================================
+   ▼▼▼ 共通通知センター（試作 No.005 2026-12-19） ▼▼▼
+   ・通知は1つの形にそろえます：通知ID／種別／対象ホーム／対象者・担当者／発生日時／
+     対応期限／重要度／未読・既読／未対応・対応中・完了／関連アプリ
+   ・データにつながっていない種別は「未接続」と表示し、数字を作りません。
+   ・既読や対応状況は、いまはこの端末にだけ保存します（サーバー保存は今後）。
+   ・メール・LINEは「文を作って確認するところ」まで。送信はしません（ボタンは無効）。
+   ========================================================================= */
+var NT_KEY='aiosNoticeV1', NT_DEMO=false, NT_TAB='list', NT_SEL=null, NT_CH='mail';
+/* 毎月の定例業務（業務工程の期限）。日付は「その月の何日まで」 */
+var NT_ROUTINE=[[1,'月初の書類整理'],[10,'代理受領書などの郵送'],[16,'電気料金の確認・利用者請求書の作成'],[20,'利用者請求書の発送'],[24,'給与明細のメール送信'],[0,'月末書類の印刷準備']];
+function NT_TYPES(){ return [
+  {t:'meal_miss',       n:'食事・宿泊実績の未入力', k:'食事',  conn:false, why:'食事アプリのサーバー（GAS）が未設置です。設置後、サーバーの「通知」から受け取ります（受け口は作成ずみ）'},
+  {t:'meal_unconfirmed',n:'前月実績の未確定',       k:'食事',  conn:false, why:'同上（受け口は作成ずみ）'},
+  {t:'excel_diff',      n:'Excel照合の相違',        k:'食事',  conn:false, why:'照合の結果は、いま食事アプリの画面の中だけにあります'},
+  {t:'dakoku_miss',     n:'勤怠の打刻漏れ',         k:'勤怠',  conn:false, why:'打刻管理システムのサーバーに、通知用の受け口があるか未確認です'},
+  {t:'kintai_fix',      n:'勤怠修正申請',           k:'勤怠',  conn:false, why:'修正申請の仕組みが未確認です'},
+  {t:'yukyu',           n:'有給申請',               k:'人事',  conn:false, why:'有給申請の仕組みが未確認です'},
+  {t:'juku_limit',      n:'受給者証の有効期限',     k:'利用者',conn:!!(typeof riyouData!=='undefined'&&riyouData), why:'利用者データを合言葉で開いたときだけ確認できます（この端末の中だけ）'},
+  {t:'training',        n:'研修期限',               k:'人事',  conn:false, why:'研修の記録の置き場がありません'},
+  {t:'gyosei',          n:'行政提出期限',           k:'行政',  conn:false, why:'提出期限の一覧がありません'},
+  {t:'process',         n:'業務工程の期限',         k:'工程',  conn:true,  why:'', src:'毎月の定例業務（この画面に登録した6件）'},
+  {t:'vehicle',         n:'車両の期限（追加）',     k:'車両',  conn:true,  why:'', src:'車両管理のデータ'}
+]; }
+function ntLoad(){ try{ return JSON.parse(localStorage.getItem(NT_KEY)||'null')||{st:{},log:[]}; }catch(e){ return {st:{},log:[]}; } }
+function ntSave(s){ try{ localStorage.setItem(NT_KEY, JSON.stringify(s)); }catch(e){} }
+function ntYmd(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function ntDays(ymd){ if(!ymd) return null; const t=new Date(ntYmd(new Date())+'T00:00:00'), d=new Date(String(ymd).slice(0,10)+'T00:00:00'); return isNaN(d)?null:Math.round((d-t)/86400000); }
+function ntMk(o){ const id=[o.type,o.home||'',o.target||'',o.due||''].join('|'); return Object.assign({id, at:new Date().toLocaleString('ja-JP'), read:false, state:'未対応'}, o); }
+/* 通知を集める（つながっている所だけ本物。デモは【架空】と明記） */
+function ntCollect(){
+  const out=[], T=new Date();
+  // 業務工程：今日から3日以内の定例業務と、今日までの未完了
+  NT_ROUTINE.forEach(([d,n])=>{
+    const last=new Date(T.getFullYear(),T.getMonth()+1,0).getDate(), day=d||last;
+    const due=ntYmd(new Date(T.getFullYear(),T.getMonth(),day)), left=ntDays(due);
+    if(left!==null && left<=3 && left>=-5) out.push(ntMk({type:'process', home:'本社', target:n, due, level:left<0?'高':left<=1?'中':'低', app:'工程', sub:left<0?`${-left}日過ぎています`:left===0?'今日まで':`あと${left}日`}));
+  });
+  // 車両
+  try{ const W=shaWarn(); (shaRead()||[]).forEach(v=>shaLimitsFor(v).forEach(([key,label])=>{
+      const ymd=shaLimitDate(v,key), d=shaDays(ymd); if(d===null||d>W[key]) return;
+      out.push(ntMk({type:'vehicle', home:'本社', target:(v.name||v.no||'車両')+'の'+label, due:ymd, level:d<0?'高':d<=30?'中':'低', app:'車両', sub:d<0?`${-d}日超過`:`あと${d}日`})); })); }catch(e){}
+  // 受給者証（開いているときだけ）
+  try{ if(typeof riyouData!=='undefined' && riyouData) riyouData.forEach(u=>{ const d=shaDays(u.limTo); if(d===null||d>60) return;
+      out.push(ntMk({type:'juku_limit', home:u.home||'', target:u.name, due:u.limTo, level:d<0?'高':d<=30?'中':'低', app:'利用者', sub:d<0?`${-d}日超過`:`あと${d}日`})); }); }catch(e){}
+  if(NT_DEMO){
+    const h=['西九条','九条','酉島','新郡山','春日出','出来島'], dd=n=>ntYmd(new Date(T.getTime()+n*86400000));
+    [['meal_miss',h[0],'テスト利用者A（夕食・宿泊）',dd(0),'高','食事'],['meal_unconfirmed',h[1],'前月の実績',dd(5),'中','食事'],['excel_diff',h[4],'単価欄が空欄 2件',dd(3),'中','食事'],
+     ['dakoku_miss',h[2],'テスト職員B（退勤）',dd(1),'中','勤怠'],['kintai_fix',h[3],'テスト職員C',dd(2),'低','勤怠'],['yukyu',h[5],'テスト職員D（1日）',dd(4),'低','人事'],
+     ['training','本社','虐待防止研修 テスト職員E',dd(14),'低','人事'],['gyosei','本社','変更届（テスト）',dd(7),'中','行政']]
+      .forEach(([type,home,target,due,level,app])=>out.push(ntMk({type,home,target:'【架空】'+target,due,level,app,demo:true})));
+  }
+  const s=ntLoad(); out.forEach(n=>{ const x=s.st[n.id]; if(x){ n.read=!!x.read; n.state=x.state||'未対応'; } });
+  const lv={'高':0,'中':1,'低':2}, stv={'未対応':0,'対応中':1,'完了':2};
+  return out.sort((a,b)=>stv[a.state]-stv[b.state]||lv[a.level]-lv[b.level]||String(a.due).localeCompare(String(b.due)));
+}
+function ntSet(id, patch){ const s=ntLoad(); s.st[id]=Object.assign({read:false,state:'未対応'}, s.st[id]||{}, patch); ntSave(s); }
+function ntBadge(){ try{ const n=ntCollect().filter(x=>!x.demo&&!x.read&&x.state!=='完了').length; const bd=document.getElementById('nBadge'); if(bd){ bd.textContent=n; bd.hidden=!n; } }catch(e){} }
+function ntTypeName(t){ const x=NT_TYPES().find(y=>y.t===t); return x?x.n:t; }
+function ntLink(n){ return 'https://olive-an.github.io/olive-ai-os/ai-os.html#'+encodeURIComponent(n.app||''); }
+/* 通知文（メールは詳しく、LINEは利用者名を出さない） */
+function ntText(n, ch){
+  if(ch==='line') return `【おりーぶ庵】${ntTypeName(n.type)}\n${n.home||''}：対応期限 ${n.due||'—'}（重要度 ${n.level}）\nくわしくはAI-OSで確認してください。\n${ntLink(n)}`;
+  return { subject:`【おりーぶ庵】${ntTypeName(n.type)}：${n.home||''}（期限 ${n.due||'—'}）`,
+    body:`ご担当者さま\n\nAI-OSからのお知らせです。\n\n種別：${ntTypeName(n.type)}\n対象ホーム：${n.home||'—'}\n対象：${n.target||'—'}\n対応期限：${n.due||'—'}\n重要度：${n.level}\n状況：${n.state}\n\n確認・対応はこちら：${ntLink(n)}\n\n※このメールはAI-OSから自動で作られました。返信は届きません。` };
+}
+function ntDest(n, ch){ // 宛先は未設定。デモのときだけ架空の宛先
+  if(!n.demo) return [];
+  return ch==='line' ? [{name:'【架空】'+(n.home||'本社')+' 世話人グループ', to:'LINEグループ（未設定）'}]
+                     : [{name:'【架空】'+(n.home||'本社')+' ホーム管理者', to:'test-manager@example.invalid'}];
+}
+function ntDupKey(n, ch){ return n.id+'|'+ch; }
+function ntHtml(){
+  const L=ntCollect(), T=NT_TYPES();
+  const tabs=[['list','通知一覧'],['conn','接続状況'],['send','メール・LINE'],['log','送信履歴']].map(([k,l])=>`<button type="button" data-nt="${k}" class="${NT_TAB===k?'on':''}">${l}</button>`).join('');
+  let body='';
+  if(NT_TAB==='list'){
+    body=`<label class="ntDemo"><input type="checkbox" id="ntDemo" ${NT_DEMO?'checked':''}> 架空のサンプルも表示する（画面の確認用）</label>`
+     + (L.length? L.map(n=>`<button type="button" class="ntRow ${n.read?'':'unread'} st-${n.state}" data-ntid="${hkEsc(n.id)}">
+        <span class="ntLv lv${n.level}">${n.level}</span><span class="ntMain"><b>${hkEsc(ntTypeName(n.type))}</b>${n.read?'':'<i class="ntNew">未読</i>'}<br>
+        <small>${hkEsc(n.home||'')}　${hkEsc(n.target||'')}　期限 ${hkEsc(n.due||'—')}${n.sub?'（'+hkEsc(n.sub)+'）':''}</small></span><span class="ntSt">${n.state}</span></button>`).join('')
+       : '<div class="hempty">いま、通知はありません。</div>')
+     + `<div class="wpNote">未接続の種別（${T.filter(t=>!t.conn).length}件）は、数字を出していません。「接続状況」をご覧ください。既読・対応状況はこの端末にだけ保存しています。</div>`;
+    if(NT_SEL){ const n=L.find(x=>x.id===NT_SEL); if(n) body=`<div class="ntDet"><button type="button" class="wpBtn" data-ntback>‹ 一覧へ</button>
+      <table class="ntTbl">${[['通知ID',n.id],['通知種別',ntTypeName(n.type)],['対象ホーム',n.home||'—'],['対象者・担当者',n.target||'—'],['発生日時',n.at],['対応期限',n.due||'—'],['重要度',n.level],['未読・既読',n.read?'既読':'未読'],['対応状況',n.state],['関連アプリ',(homeItem(n.app)||{}).n||n.app]].map(([a,b])=>`<tr><th>${a}</th><td>${hkEsc(String(b))}</td></tr>`).join('')}</table>
+      <div class="ntBtns">${['未対応','対応中','完了'].map(s=>`<button type="button" class="wpBtn ${n.state===s?'primary':''}" data-ntst="${s}">${s}</button>`).join('')}
+      <button type="button" class="wpBtn" data-ntopen="${hkEsc(n.app)}">関連アプリを開く</button><button type="button" class="wpBtn" data-ntmsg>通知文を作る</button></div></div>`; }
+  }else if(NT_TAB==='conn'){
+    body=`<table class="ntTbl"><tr><th>種別</th><th>状態</th><th>理由・データ元</th></tr>${T.map(t=>`<tr><td>${t.n}</td><td>${t.conn?'<span class="stTag st-green">接続</span>':'<span class="stTag st-gray">未接続</span>'}</td><td>${hkEsc(t.conn?(t.src||'この端末のデータ'):t.why)}</td></tr>`).join('')}</table>
+      <div class="wpNote">「接続」でも、この端末で開いているデータだけを見ています。全職員で同じ通知を見るには、各アプリのサーバーから通知を集める仕組みが必要です（月曜日以降）。</div>`;
+  }else if(NT_TAB==='send'){
+    const n=L.find(x=>x.id===NT_SEL)||L[0];
+    if(!n) body='<div class="hempty">通知がありません。「通知一覧」で架空のサンプルを表示すると、プレビューを確かめられます。</div>';
+    else{
+      const dest=ntDest(n,NT_CH), s=ntLoad(), dup=s.log.find(x=>x.key===ntDupKey(n,NT_CH)&&Date.now()-x.t<86400000);
+      const tx=ntText(n,NT_CH), txt=NT_CH==='line'?tx:`件名：${tx.subject}\n\n${tx.body}`;
+      body=`<div class="ntBtns">${[['mail','メール'],['line','LINE']].map(([k,l])=>`<button type="button" class="wpBtn ${NT_CH===k?'primary':''}" data-ntch="${k}">${l}</button>`).join('')}</div>
+       <p class="ntSmall">対象の通知：<b>${hkEsc(ntTypeName(n.type))}</b>（${hkEsc(n.home||'')} ${hkEsc(n.target||'')}）　<button type="button" class="wpBtn" data-nt="list">別の通知を選ぶ</button></p>
+       <h4>① 宛先の確認</h4>${dest.length?`<ul>${dest.map(d=>`<li>${hkEsc(d.name)}　${hkEsc(d.to)}</li>`).join('')}</ul>`:'<p class="ntWarn">宛先が登録されていません（月曜日に設定します）。宛先がないので送れません。</p>'}
+       <h4>② 本文の確認</h4><pre class="ntPre">${hkEsc(txt)}</pre>
+       ${NT_CH==='line'?'<p class="ntSmall">LINEには利用者・職員の名前を書きません（誤送信のとき個人情報が出ないように）。</p>':''}
+       <h4>③ 送る前の確認</h4>
+       <label class="ntChk"><input type="checkbox" class="ntc"> 宛先が正しい（ホーム・担当者）</label>
+       <label class="ntChk"><input type="checkbox" class="ntc"> 本文の内容と期限が正しい</label>
+       <label class="ntChk"><input type="checkbox" class="ntc"> 個人情報が必要以上に入っていない</label>
+       ${dup?`<p class="ntWarn">同じ通知を24時間以内に記録ずみです（${hkEsc(dup.when)}）。二重送信を防ぐため、記録できません。</p>`:''}
+       <div class="ntBtns"><button type="button" class="wpBtn primary" id="ntRec" disabled data-dup="${dup?1:0}">プレビューとして記録</button>
+       <button type="button" class="wpBtn" disabled title="今回は送信しません">送信する（未設定・今回は送りません）</button></div>`;
+    }
+  }else{
+    const s=ntLoad();
+    body=`<table class="ntTbl"><tr><th>日時</th><th>通知</th><th>方法</th><th>宛先</th><th>状態</th></tr>${s.log.length?s.log.slice().reverse().map(x=>`<tr><td>${hkEsc(x.when)}</td><td>${hkEsc(x.type)}</td><td>${x.ch==='line'?'LINE':'メール'}</td><td>${hkEsc(x.to)}</td><td>${hkEsc(x.state)}</td></tr>`).join(''):'<tr><td colspan="5">まだありません</td></tr>'}</table>
+     <div class="wpNote">送信履歴の設計：送信ID／通知ID／種別／宛先／送信方法／本文の要約／確認した人／状態（プレビューのみ・送信待ち・送信ずみ・失敗）／日時／重複防止キー（通知ID＋送信方法）。本番ではサーバー（GASのシート「送信履歴」）に残し、同じキーは24時間送らない仕組みにします。</div>`;
+  }
+  return `<div class="ntTabs">${tabs}</div><div class="ntBody">${body}</div>`;
+}
+function openNoticeCenter(){
+  let p=document.getElementById('noticePanel');
+  if(!p){
+    p=document.createElement('div'); p.className='modal'; p.id='noticePanel';
+    p.innerHTML=`<div class="sheet" style="max-width:720px"><div class="sheetHead"><b>🔔 通知センター（試作）</b><span class="grow"></span>
+      <button type="button" data-ntclose aria-label="閉じる">✕</button></div><div class="sheetBody" id="noticeBody"></div></div>`;
+    p.addEventListener('click',ev=>{
+      const t=ev.target;
+      if(t.id==='noticePanel'||t.closest('[data-ntclose]')){ p.hidden=true; ntBadge(); return; }
+      const b=t.closest('button,input'); if(!b) return;
+      if(b.dataset.nt){ NT_TAB=b.dataset.nt; if(NT_TAB==='list') NT_SEL=null; }
+      else if(b.dataset.ntid){ NT_SEL=b.dataset.ntid; ntSet(NT_SEL,{read:true}); }
+      else if('ntback' in b.dataset){ NT_SEL=null; }
+      else if(b.dataset.ntst){ ntSet(NT_SEL,{read:true,state:b.dataset.ntst}); }
+      else if(b.dataset.ntopen){ p.hidden=true; homeOpen(b.dataset.ntopen); return; }
+      else if('ntmsg' in b.dataset){ NT_TAB='send'; }
+      else if(b.dataset.ntch){ NT_CH=b.dataset.ntch; }
+      else if(b.id==='ntDemo'){ NT_DEMO=b.checked; NT_SEL=null; }
+      else if(b.classList.contains('ntc')){ const all=[...p.querySelectorAll('.ntc')].every(x=>x.checked), r=document.getElementById('ntRec'); if(r) r.disabled=!all||r.dataset.dup==='1'; return; }
+      else if(b.id==='ntRec'){ const L=ntCollect(), n=L.find(x=>x.id===NT_SEL)||L[0]; if(!n) return; const s=ntLoad(), d=ntDest(n,NT_CH);
+        s.log.push({t:Date.now(), when:new Date().toLocaleString('ja-JP'), key:ntDupKey(n,NT_CH), type:ntTypeName(n.type), ch:NT_CH, to:d.map(x=>x.name).join('、')||'（宛先なし）', state:'プレビューのみ（未送信）'}); ntSave(s); NT_TAB='log'; }
+      else return;
+      document.getElementById('noticeBody').innerHTML=ntHtml(); ntBadge();
+    });
+    document.body.appendChild(p);
+  }
+  document.getElementById('noticeBody').innerHTML=ntHtml(); p.hidden=false;
+}
+(function(){ const css=document.createElement('style'); css.textContent=`
+ .ntTabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:12px}.ntTabs button{flex:0 0 auto;min-height:40px;padding:6px 14px;border:1px solid #cfd8e3;border-radius:999px;background:#fff;font:inherit;font-weight:700;cursor:pointer}.ntTabs button.on{background:#1f5fbf;color:#fff;border-color:#1f5fbf}
+ .ntRow{display:flex;gap:10px;align-items:center;width:100%;text-align:left;padding:10px 12px;margin-bottom:8px;border:1px solid #dfe5ee;border-radius:12px;background:#fff;font:inherit;cursor:pointer}.ntRow.unread{border-left:5px solid #1f5fbf}.ntRow.st-完了{opacity:.6}
+ .ntMain{flex:1;min-width:0}.ntMain small{color:#5a6577}.ntNew{font-style:normal;font-size:12px;color:#1f5fbf;margin-left:6px;font-weight:700}.ntSt{font-size:13px;font-weight:700;white-space:nowrap}
+ .ntLv{flex:0 0 auto;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#fff}.ntLv.lv高{background:#c62828}.ntLv.lv中{background:#ef8a00}.ntLv.lv低{background:#7b8794}
+ .ntTbl{width:100%;border-collapse:collapse;font-size:14px;margin-bottom:10px}.ntTbl th,.ntTbl td{border:1px solid #e1e6ee;padding:6px 8px;text-align:left;vertical-align:top}.ntTbl th{background:#f4f7fb;white-space:nowrap}
+ .ntBtns{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.ntPre{white-space:pre-wrap;background:#f7f9fc;border:1px solid #e1e6ee;border-radius:10px;padding:10px;font:inherit;font-size:14px}
+ .ntWarn{color:#b3261e;font-weight:700}.ntSmall{font-size:13px;color:#5a6577}.ntChk{display:flex;gap:8px;align-items:center;min-height:40px;font-size:15px}.ntChk input{width:22px;height:22px}.ntDemo{display:flex;gap:8px;align-items:center;margin-bottom:10px;font-size:14px}
+ #noticePanel h4{margin:14px 0 6px}`; document.head.appendChild(css);
+ const go=()=>{ try{ ntBadge(); }catch(e){} }; if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',()=>setTimeout(go,300)); else setTimeout(go,300);
+ setInterval(go, 60000);
+})();
+/* ▲▲▲ 共通通知センター ここまで ▲▲▲ */
+
 
 /* =========================================================================
    ▼▼▼ 権限（一般職員／本部事務／管理者） 2026-12-19 作り直し ▼▼▼
@@ -8849,6 +9009,7 @@ const MANUALS = [
   {t:'食事・宿泊実績管理 取扱説明書', d:'毎晩の入力から月末の照合・確定まで。作成者のClaudeアカウントでだけ開けます', url:'https://claude.ai/artifact/MD8QJ66GjHFXdpXuSC6hWy', lv:'honbu'},
   {t:'食事・宿泊実績管理 使い方ガイド', d:'アプリを開いて、右上の「使い方」ボタンから見られます（絵つき・1工程ずつ）', lv:'honbu'},
   {t:'AI-OS（このポータル）の使い方', d:'開き方、業務メニュー、権限、マニュアルの見方（絵つき）', url:'./manual/aios.html', lv:'all'},
+  {t:'12月21日 PCでの設定手順', d:'食事実績サーバー（職員ログイン）とAI-OS権限確認GASの設定、テスト、困ったときの戻し方', url:'./manual/monday-1221.html', lv:'admin'},
   {t:'打刻管理の使い方', d:'ログイン、出勤・退勤、打刻漏れの申請、PINの変更（試験運用中の版、絵つき）', url:'./manual/dakoku.html', lv:'all'},
 ];
 function openManualPanel(){

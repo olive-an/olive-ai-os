@@ -32,3 +32,4 @@ section.step h2{margin:0 0 8px;font-size:19px;display:flex;gap:10px;align-items:
 table{border-collapse:collapse;width:100%;font-size:15px;margin-top:8px}th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}th{background:#eef2f6}
 a{color:var(--navy)}
 @media(min-width:800px){body{font-size:18px}}
+.tbl{width:100%;border-collapse:collapse;font-size:14px;margin:8px 0 12px;display:block;overflow-x:auto}.tbl th,.tbl td{border:1px solid #dde3ea;padding:6px 8px;text-align:left;white-space:nowrap}.tbl th{background:#f3f6fa}
