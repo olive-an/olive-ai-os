@@ -799,6 +799,14 @@
   .bizBtn.soon .bi{opacity:.45}
   .bizBtn.soon .bd{color:#9aa5ad}
   .bizBtn.soon .bg{color:#9aa5ad; font-size:12px}
+  .stBadge{display:inline-block; margin-left:6px; padding:0 6px; border:1px solid #b8860b; border-radius:4px; font-size:11px; font-weight:700; color:#8a5a00; background:#fff7e0; vertical-align:2px; line-height:1.6}
+  #bizRole{font-size:13px; color:var(--sub); margin:0 0 8px; line-height:1.7}
+  #bizRole b{color:var(--ink)}
+  .bizRoleBtn{margin-left:4px; padding:2px 10px; min-height:32px; border:1px solid var(--line-s); border-radius:6px; background:#fff; color:var(--navy); font-size:13px; font-weight:700; cursor:pointer}
+  .manRow{border:1px solid var(--line-s); border-radius:10px; padding:11px 13px; margin-bottom:9px; background:#fff}
+  .manRow b{font-size:var(--fs-base); color:var(--ink)}
+  .manRow p{margin:3px 0 8px; font-size:var(--fs-sub); color:var(--sub)}
+  .manRow.soon{background:#f4f5f7}
   .bizEmpty{grid-column:1/-1; font-size:12.5px; color:var(--sub); padding:6px 2px}
   @media(max-width:700px){
     .bizGrid{gap:8px; padding:10px}
@@ -1207,6 +1215,7 @@
               <div class="bizPanel">
                 <div class="bizHead">業務メニュー</div>
                 <div class="bizTabs" id="bizTabs"></div>
+                <div id="bizRole" role="note"></div>
                 <div class="bizGrid" id="bizGrid"></div>
               </div>
 
@@ -1638,6 +1647,10 @@ const AI_ICON = (()=>{
     <circle cx="15" cy="23" r="4.4" fill="#3d5a80"/>
     <path d="M9 32c0-3.4 2.7-5.4 6-5.4s6 2 6 5.4" fill="#3d5a80"/>
     ${line(25,20,38)}${line(25,26,36)}${line(25,32,33)}`)},
+  マニュアル: { bg:'#22406b', svg:S(`
+    ${paper(9,7,30,34,3)}
+    <path d="M24 7v34" stroke="#9fb4c9" stroke-width="2.2"/>
+    ${line(13,16,21)}${line(13,22,21)}${line(13,28,21)}${line(27,16,35)}${line(27,22,35)}`)},
   工程: { bg:'#5b7f2a', svg:S(`
     ${paper(8,10,32,30,4)}
     <path d="M8 18h32" stroke="#d3e3d6" stroke-width="2.4"/>
@@ -6395,7 +6408,7 @@ function openCalPanel(){
 /* この画面の版（直したときに書きかえます）
    ★iPad・携帯のブラウザは古い画面をしまいこむことがあるので、
      「🔄 最新にする」でキャッシュを通さずに読み直せるようにしています。 */
-const AIOS_VER = '試作 2026-12-19n14';
+const AIOS_VER = '試作 2026-12-19n15';
 // ホーム画面のアイコンから開いているか（＝アプリとして使っているか）
 const aiosApp = ()=> (window.matchMedia && matchMedia('(display-mode: standalone)').matches)
                    || navigator.standalone === true;
@@ -8157,10 +8170,10 @@ async function printRinen(){
    ========================================================================= */
 const HOME_MENU = [
   {g:'勤怠管理', items:[
-    {k:'勤怠',   n:'勤怠管理',    tn:'打刻', d:'出退勤の打刻（打刻管理アプリ・試験運用中）', fn:()=>openExtApp(KINTAI_APP_URL,'olive-attendance'), lv:'all'},
+    {k:'勤怠',   n:'勤怠管理',    tn:'打刻', st:'trial', d:'出退勤の打刻（別のアプリがひらきます）。集計・有給はまだです', fn:()=>openExtApp(KINTAI_APP_URL,'olive-attendance'), lv:'all'},
   ]},
   {g:'実績管理', items:[
-    {k:'食事',   n:'食事・宿泊実績', d:'宿泊・朝食・夕食の記録とポチパス照合・Excel書き込み（試験運用中）', fn:()=>openExtApp(MEAL_APP_URL,'olive-meal'), lv:'honbu'},
+    {k:'食事',   n:'食事・宿泊実績', st:'trial', d:'宿泊・朝食・夕食の記録、ポチパス照合、Excel書き込み。作成者のClaudeアカウントでだけ開けます', fn:()=>openExtApp(MEAL_APP_URL,'olive-meal'), lv:'honbu'},
   ]},
   {g:'シフト管理', items:[
     {k:'シフト', n:'シフト',      d:'シフト希望の集計・Excel反映',     fn:()=>openShiftPanel(), lv:'all'},
@@ -8189,6 +8202,9 @@ const HOME_MENU = [
     {k:'ホーム', n:'ホーム管理',   d:'ホームごとの利用者・個別支援計画',  fn:()=>openKeikakuPanel(), lv:'all'},
     {k:'看護',   n:'看護',       d:'健康記録・受診予定（準備中）', lv:'all'},
   ]},
+  {g:'マニュアル', items:[
+    {k:'マニュアル', n:'マニュアル', tn:'使い方', d:'各アプリの使い方・取扱説明書', fn:()=>openManualPanel(), lv:'all'},
+  ]},
   {g:'法人設定', items:[
     {k:'控え',   n:'控え（バックアップ）', tn:'バックアップ', d:'ぜんぶまとめて保存・もどす',  fn:()=>openBackupPanel(), lv:'admin'},
     {k:'工房',   n:'工房',       d:'工房のアプリ・共有フォルダ',       fn:()=>openKoubouPanel(), lv:'all'},
@@ -8202,7 +8218,7 @@ const HOME_MENU = [
 ];
 
 // よく使うもの（はじめに出すタブ）
-const HOME_FAV = ['食事','勤怠','シフト','人事','利用者','ホーム','車両','工程'];
+const HOME_FAV = ['食事','勤怠','シフト','人事','利用者','ホーム','車両','工程','マニュアル'];
 const HOME_ALL = HOME_MENU.reduce((a,g)=>a.concat(g.items.map(i=>Object.assign({g:g.g}, i))), []);
 const homeItem = k => HOME_ALL.find(i=>i.k===k);
 
@@ -8285,7 +8301,7 @@ function bizRender(hit){
   if(!tabs || !grid) return;
   const names=['よく使う', ...HOME_MENU.filter(g=>g.items.some(i=>aiosCanSee(i))).map(g=>g.g), 'ぜんぶ'];
   if(!names.includes(bizTab)) bizTab='よく使う';
-  const short={'実績管理':'実績','勤怠管理':'勤怠','シフト管理':'シフト','書類管理':'書類','期限管理':'期限',
+  const short={'マニュアル':'使い方','実績管理':'実績','勤怠管理':'勤怠','シフト管理':'シフト','書類管理':'書類','期限管理':'期限',
                '職員管理':'職員','申請・届出':'申請','運営・監査管理':'監査','法人設定':'設定'};
   tabs.innerHTML = names.map(n=>
     `<button data-biz="${n}" class="${bizTab===n?'on':''}">` +
@@ -8300,11 +8316,14 @@ function bizRender(hit){
     && (bizTab==='ぜんぶ' || i.fn) && hit(i))
     .sort((a,b)=> bizTab==='よく使う' ? HOME_FAV.indexOf(a.k)-HOME_FAV.indexOf(b.k) : 0);
   const soonN = HOME_ALL.filter(i=>!i.fn && aiosCanSee(i)).length;
+  const roleNote=document.getElementById('bizRole');
+  if(roleNote){ const r=aiosRole(), canN=HOME_ALL.filter(i=>i.fn&&aiosCanSee(i)).length;
+    roleNote.innerHTML=`いまの権限：<b>${r}</b>（使える業務 ${canN}）　${({'一般職員':'日々の業務だけを表示しています','本部事務':'人事・行政・監査なども表示しています','管理者':'すべての業務を表示しています'})[r]||''}　<button type="button" class="bizRoleBtn" onclick="openRolePanel()">権限を切り替える</button>`; }
   grid.innerHTML = (items.length ? items.map(i=>
     `<button class="bizBtn${i.fn?'':' soon'}${homeCur===i.k?' cur':''}" ${i.fn?`data-open="${i.k}"`:'disabled aria-disabled="true"'} title="${hkEsc(i.d)}">
       ${i.k==='車両' ? `<span class="bi fold" aria-hidden="true">${['📋','🔧','📝','🖼','📅'].map(e=>`<i>${e}</i>`).join('')}</span>`
         : `<span class="bi" style="background:${i.fn?aiTileBg(i.k):'#cfd6db'}">${aiTileHtml(i.k,'')}</span>`}
-      <span class="bn">${i.tn||i.n}<span class="bd">${hkEsc(i.d)}</span></span>
+      <span class="bn">${i.tn||i.n}${i.st==='trial'?'<span class="stBadge">試験運用</span>':''}<span class="bd">${hkEsc(i.d)}</span></span>
       <span class="bg">${i.fn?'›':'準備中'}</span></button>`).join('')
     : '<div class="bizEmpty">見つかりませんでした。</div>')
     + (bizTab==='ぜんぶ'||!soonN ? ''
@@ -8788,6 +8807,34 @@ const KOUTEI_APP_URL = 'https://olive-an.github.io/olive-koutei/';       // 工�
 const MEISHI_APP_URL = './meishi.html';                                 // 名刺管理（このリポジトリ内）
 // 食事・宿泊実績管理はClaudeのアーティファクト（作成者のClaudeアカウントでだけ開けます。データはURLに含まれません）
 const MEAL_APP_URL   = 'https://claude.ai/artifact/D92FbgTkjVaGnScCiEsnnY';
+/* ---- マニュアル（2026-12-19 追加）----
+   確かめられたものだけを載せます。まだ無いものは「準備中」と出します。 */
+const MANUALS = [
+  {t:'シフト希望フォームの使い方', d:'スマホでシフト希望を出す手順（職員向け）', url:'https://olive-an.github.io/olive-anshift/guide.html', lv:'all'},
+  {t:'食事・宿泊実績管理 取扱説明書', d:'毎晩の入力から月末の照合・確定まで。作成者のClaudeアカウントでだけ開けます', url:'https://claude.ai/artifact/MD8QJ66GjHFXdpXuSC6hWy', lv:'honbu'},
+  {t:'食事・宿泊実績管理 使い方ガイド', d:'アプリを開いて、右上の「使い方」ボタンから見られます（絵つき・1工程ずつ）', lv:'honbu'},
+  {t:'打刻管理の使い方', d:'準備中', lv:'all'},
+  {t:'AI-OS（このポータル）の使い方', d:'準備中', lv:'all'},
+];
+function openManualPanel(){
+  let p=document.getElementById('manualPanel');
+  if(!p){
+    p=document.createElement('div'); p.className='modal'; p.id='manualPanel';
+    p.innerHTML=`<div class="sheet" style="max-width:560px">
+      <div class="sheetHead"><b>📘 マニュアル</b><span class="grow"></span>
+        <button onclick="document.getElementById('manualPanel').hidden=true" aria-label="閉じる">✕</button></div>
+      <div class="sheetBody" id="manualBody"></div></div>`;
+    p.addEventListener('click',ev=>{ if(ev.target.id==='manualPanel') p.hidden=true; });
+    document.body.appendChild(p);
+  }
+  const list=MANUALS.filter(m=>aiosCanSee(m));
+  document.getElementById('manualBody').innerHTML = list.map(m=>
+    `<div class="manRow${m.url?'':' soon'}"><b>${hkEsc(m.t)}</b><p>${hkEsc(m.d)}</p>
+      ${m.url?`<button class="wpBtn primary" type="button" data-man="${hkEsc(m.url)}">ひらく</button>`:'<span style="font-size:13px; color:var(--sub)">リンクはありません</span>'}</div>`).join('')
+    + `<div class="wpNote" style="margin-top:6px">いまの権限（${aiosRole()}）で見られるものだけを出しています。</div>`;
+  document.querySelectorAll('#manualBody [data-man]').forEach(b=>b.addEventListener('click',()=>openExtApp(b.dataset.man,'olive-manual')));
+  p.hidden=false;
+}
 function openExtApp(url, name){
   const w = window.open(url, name || '_blank');
   if(!w) location.href = url;
