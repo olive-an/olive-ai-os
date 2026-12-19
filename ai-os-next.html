@@ -6417,7 +6417,7 @@ function openCalPanel(){
 /* この画面の版（直したときに書きかえます）
    ★iPad・携帯のブラウザは古い画面をしまいこむことがあるので、
      「🔄 最新にする」でキャッシュを通さずに読み直せるようにしています。 */
-const AIOS_VER = '試作 2026-12-19n17';
+const AIOS_VER = '試作 2026-12-20n18';
 // ホーム画面のアイコンから開いているか（＝アプリとして使っているか）
 const aiosApp = ()=> (window.matchMedia && matchMedia('(display-mode: standalone)').matches)
                    || navigator.standalone === true;
@@ -8182,7 +8182,7 @@ const HOME_MENU = [
     {k:'勤怠',   n:'勤怠管理',    tn:'打刻', st:'trial', d:'出退勤の打刻（別のアプリがひらきます）。集計・有給はまだです', fn:()=>openExtApp(KINTAI_APP_URL,'olive-attendance'), lv:'all'},
   ]},
   {g:'実績管理', items:[
-    {k:'食事',   n:'食事・宿泊実績', st:'trial', d:'宿泊・朝食・夕食の記録、ポチパス照合、Excel書き込み。作成者のClaudeアカウントでだけ開けます', fn:()=>openExtApp(MEAL_APP_URL,'olive-meal'), lv:'honbu'},
+    {k:'食事',   n:'食事・宿泊実績', st:'trial', d:'宿泊・朝食・夕食の記録、ポチパス照合、Excel書き込み。'+(typeof MEAL_STAFF_URL!=='undefined'&&MEAL_STAFF_URL?'職員IDとPINで開きます':'作成者のClaudeアカウントでだけ開けます'), fn:()=>openExtApp((typeof MEAL_STAFF_URL!=='undefined'&&MEAL_STAFF_URL)||MEAL_APP_URL,'olive-meal'), get lv(){ return (typeof MEAL_STAFF_URL!=='undefined'&&MEAL_STAFF_URL)?'all':'honbu'; }},
   ]},
   {g:'シフト管理', items:[
     {k:'シフト', n:'シフト',      d:'シフト希望の集計・Excel反映',     fn:()=>openShiftPanel(), lv:'all'},
@@ -8875,8 +8875,42 @@ function aiosAuthRead(){
   }catch(e){}
   return null;
 }
+/* ===== 共通ログイン（職員ID＋PIN）No.012 =====
+ ・食事アプリなどと同じサーバー（gas/Code.gs）で本人と権限を確かめます。
+ ・同じ olive-an.github.io の下に置いたアプリとは、ログインを共有します（キー oliveAuthV1）。
+ ・許可証はサーバーの verify で毎回確かめ、画面側の書き換えでは権限が上がりません。 */
+var OLIVE_AUTH_URL = '';                 // 共通ログインのサーバー（…/exec）。未設定なら使いません
+var STAFF_KEY = 'oliveAuthV1';
+var OLIVE_STAFF = { user:null };
+function staffTok(){ try{ const a=JSON.parse(localStorage.getItem(STAFF_KEY)||'null'); return (a&&a.tok&&Number(a.exp)>Date.now())?a.tok:''; }catch(e){ return ''; } }
+async function staffCall(action, data){
+  const ctl=new AbortController(), t=setTimeout(()=>ctl.abort(),20000);
+  try{ const r=await fetch(OLIVE_AUTH_URL,{method:'POST',signal:ctl.signal,body:JSON.stringify(Object.assign({action},data||{}))}); clearTimeout(t); return await r.json(); }
+  catch(e){ clearTimeout(t); return {ok:false,code:'net'}; }
+}
+async function staffCheck(){
+  if(!OLIVE_AUTH_URL){ OLIVE_STAFF.user=null; return null; }
+  const tok=staffTok(); if(!tok){ OLIVE_STAFF.user=null; return null; }
+  const j=await staffCall('verify',{token:tok});
+  if(j.ok){ OLIVE_STAFF.user=j.user; }
+  else { OLIVE_STAFF.user=null; if(j.code==='AUTH'){ try{ localStorage.removeItem(STAFF_KEY); }catch(e){} } }
+  try{ aiosRoleBadge(); homeRender(); }catch(e){}
+  return OLIVE_STAFF.user;
+}
+async function staffLogin(id,pin){
+  const j=await staffCall('login',{id,pin});
+  if(j.ok){ try{ localStorage.setItem(STAFF_KEY, JSON.stringify({tok:j.token,exp:j.exp})); }catch(e){} OLIVE_STAFF.user=j.user; }
+  return j;
+}
+async function staffLogout(){ const tok=staffTok(); if(tok) staffCall('logout',{token:tok}); try{ localStorage.removeItem(STAFF_KEY); }catch(e){} OLIVE_STAFF.user=null; }
+/* 職員の4区分 → ポータルの画面区分（ホーム管理者は、ポータルでは一般職員の画面＋各アプリの中で管理） */
+function staffPortalRole(u){ return !u ? '' : (u.lv>=4 ? '管理者' : u.lv>=3 ? '本部事務' : '一般職員'); }
+if(typeof window!=='undefined') setTimeout(()=>{ staffCheck(); }, 400);
+
 /* いまの権限。確かめられた許可証が無ければ、必ず一般職員 */
 function aiosRole(){
+  const su=(typeof OLIVE_STAFF!=='undefined'&&OLIVE_STAFF)?OLIVE_STAFF.user:null;  // 読み込み途中でも止まらないように
+  if(su) return staffPortalRole(su);
   if(!AIOS_AUTH_URL) return '一般職員';
   const a=aiosAuthRead();
   return a ? a.role : '一般職員';
@@ -8940,6 +8974,13 @@ function roleRender(msg){
   const left = au ? Math.max(0, Math.round((au.exp-Date.now())/60000)) : 0;
   b.innerHTML = `
     ${msg?`<div class="wpNote" style="margin:0 0 10px">${msg}</div>`:''}
+    ${OLIVE_AUTH_URL?((typeof OLIVE_STAFF!=='undefined'&&OLIVE_STAFF&&OLIVE_STAFF.user)?`<div class="wpNote" style="margin:0 0 12px">職員IDでログイン中：<b>${hkEsc(OLIVE_STAFF.user.name)}</b>（${hkEsc(OLIVE_STAFF.user.role)}）<br><button class="wpBtn" id="staffOut" style="margin-top:8px">ログアウト</button></div>`
+      :`<div style="border:1px solid var(--line-s);border-radius:10px;padding:11px 13px;margin-bottom:12px">
+        <div style="font-weight:800">職員IDでログイン（おすすめ）</div>
+        <div style="font-size:var(--fs-sub);color:var(--sub);margin:3px 0 8px">食事・宿泊などのアプリと同じログインです。権限はサーバーの職員表で決まります。</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap"><input id="staffId" placeholder="職員ID" autocomplete="username" style="flex:1 1 120px;min-width:0;padding:10px;border:1px solid var(--line-s);border-radius:8px;font-size:16px;min-height:44px">
+        <input id="staffPin" type="password" inputmode="numeric" placeholder="PIN" autocomplete="current-password" style="flex:1 1 120px;min-width:0;padding:10px;border:1px solid var(--line-s);border-radius:8px;font-size:16px;min-height:44px">
+        <button class="wpBtn primary" id="staffIn">ログイン</button></div></div>`):''}
     <div class="wpNote" style="margin:0 0 12px">
       いまの権限は <b style="color:var(--title)">${now}</b> です（${aiosThis()}）。
       ${au&&now!=='一般職員'?`<br><small>サーバーで確認済み。あと約${Math.floor(left/60)}時間${left%60}分で一般職員にもどります。</small>`:''}
@@ -8965,6 +9006,14 @@ function roleRender(msg){
       各アプリのサーバー（GAS）が、それぞれの合言葉で守っています。
     </div>`;
 
+  const si=b.querySelector('#staffIn'); if(si) si.addEventListener('click', async ()=>{
+    const id=(b.querySelector('#staffId').value||'').trim(), pin=b.querySelector('#staffPin').value||'';
+    if(!id||!pin){ roleRender('職員IDとPINを入れてください。'); return; }
+    si.disabled=true; const j=await staffLogin(id,pin); si.disabled=false; b.querySelector('#staffPin').value='';
+    if(j.ok){ aiosRoleBadge(); homeRender(); roleRender(`✅ ${hkEsc(j.user.name)}さん（${hkEsc(j.user.role)}）でログインしました。`); }
+    else roleRender(j.code==='LOCK'?'⚠️ 続けて間違えたため、しばらくログインできません。':j.code==='net'?'⚠️ サーバーにつながりません。':'⚠️ 職員IDかPINがちがいます。');
+  });
+  const so=b.querySelector('#staffOut'); if(so) so.addEventListener('click', async ()=>{ await staffLogout(); aiosRoleBadge(); homeRender(); roleRender('ログアウトしました。'); });
   b.querySelectorAll('[data-role]').forEach(btn=>btn.addEventListener('click', async ()=>{
     const r=btn.dataset.role;
     if(r==='一般職員'){ aiosRoleSet(r); aiosRoleBadge(); homeRender(); roleRender('一般職員に切り替えました。'); return; }
@@ -9002,6 +9051,7 @@ const KOUTEI_APP_URL = 'https://olive-an.github.io/olive-koutei/';       // 工�
 const MEISHI_APP_URL = './meishi.html';                                 // 名刺管理（このリポジトリ内）
 // 食事・宿泊実績管理はClaudeのアーティファクト（作成者のClaudeアカウントでだけ開けます。データはURLに含まれません）
 const MEAL_APP_URL   = 'https://claude.ai/artifact/D92FbgTkjVaGnScCiEsnnY';
+var MEAL_STAFF_URL = '';   // 職員ログイン版（GAS接続）の置き場所。決まったら入れる（未設定のあいだは上のClaude版）
 /* ---- マニュアル（2026-12-19 追加）----
    確かめられたものだけを載せます。まだ無いものは「準備中」と出します。 */
 const MANUALS = [
