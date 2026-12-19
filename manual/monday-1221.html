@@ -2,12 +2,12 @@
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>12月21日 PCでの設定手順｜おりーぶ庵</title><link rel="stylesheet" href="_style.css"></head>
 <body>
-<header><h1>12月21日（月）PCでの設定手順</h1><p>食事・宿泊実績管理の職員ログイン、AI-OSの権限確認、通知の準備（2026年12月19日版）</p></header>
+<header><h1>12月21日（月）PCでの設定手順</h1><p>食事・宿泊実績管理の職員ログイン、AI-OSの権限確認、通知の準備（2026年12月19日版・No.007反映）</p></header>
 <main>
 <p>この手順では、まだ本番は変えません。新しいサーバーを作って、架空のテスト職員で確かめるところまで行います。職員への公開と今のデータの移行は、承認のあとに行います。</p>
 <div class="hint">合言葉・PIN・秘密の鍵は、GitHub・チャット・このページのどこにも書かないでください。PINは本人に口頭で伝えます。</div>
 <nav class="toc" aria-label="もくじ">
-<a href="#s0">0. はじめに用意するもの</a><a href="#s1">1. スプレッドシートを作る</a><a href="#s2">2. GASを貼り付ける</a><a href="#s3">3. セットアップを実行する</a><a href="#s4">4. 職員と権限を登録する</a><a href="#s5">5. PINを設定する</a><a href="#s6">6. ウェブアプリとして公開する（接続URL）</a><a href="#s7">7. 接続URLをClaudeに渡す</a><a href="#s8">8. テストする</a><a href="#s9">9. AI-OSの権限確認GAS</a><a href="#s10">10. アクセス権限の確認</a><a href="#s11">11. 困ったときの戻し方</a><a href="#s12">12. 承認のあとに行うこと</a>
+<a href="#s0">0. はじめに用意するもの</a><a href="#s1">1. スプレッドシートを作る</a><a href="#s2">2. GASを貼り付ける</a><a href="#s3">3. セットアップを実行する</a><a href="#s4">4. 職員と権限を登録する</a><a href="#s5">5. PINを設定する</a><a href="#s6">6. ウェブアプリとして公開する（接続URL）</a><a href="#s7">7. 接続URLをClaudeに渡す</a><a href="#s8">8. テストする</a><a href="#s9">9. AI-OSの権限確認GAS</a><a href="#s10">10. アクセス権限の確認</a><a href="#s11">11. 困ったときの戻し方</a><a href="#s8b">8b. 同時入力・バックアップのテスト</a><a href="#s13">13. 食事単価と差異の確認</a><a href="#s14">14. アプリの公開場所を決める</a><a href="#s15">15. 当日のチェック表</a><a href="#s12">12. 承認のあとに行うこと</a>
 </nav>
 
 <section class="step" id="s0"><h2><span class="no">0</span>はじめに用意するもの</h2>
@@ -87,6 +87,16 @@
 <li>終わったら、テストで作ったデータは「データ」シートの行ごと消してかまいません（このシートは試験用です）。</li></ol>
 </section>
 
+
+<section class="step" id="s8b"><h2><span class="no">8b</span>同時入力・バックアップのテスト</h2>
+<ol class="how"><li>同時入力：パソコンとスマホ（またはタブレット）の2台で、同じホームを開きます。TEST01でログインした2台で、同じ日の別の利用者を同時に押します。両方とも「保存済み」になり、少し待つと（または開き直すと）相手の入力も見えることを確かめます。</li>
+<li>同じ人・同じ欄を2台でほぼ同時に押した場合は、あとから届いた方が残ります。どちらが残ったかを「操作記録」シートで確かめ、結果を記録します（ここは、仕組み上の注意点として報告に書いてあります）。</li>
+<li>通信が切れたとき：スマホを機内モードにして1つ押すと「保存できていません」と出ること、機内モードを戻すと自動でやり直して「保存済み」になることを確かめます。</li>
+<li>バックアップ：スプレッドシートの「ファイル」→「コピーを作成」で、名前を「食事実績サーバー_控え_日付」にしてAI-OS2026/バックアップに保存します。</li>
+<li>復旧の確認：テスト入力を1つ消したあと、「ファイル」→「変更履歴」→「変更履歴を表示」で消す前の版を選び、「この版を復元」で戻ることを確かめます。</li></ol>
+<div class="hint">定期バックアップの自動化（毎日コピーを作るなど）は、承認のあとで設定します。月曜日は手動で1回だけ行います。</div>
+</section>
+
 <section class="step" id="s9"><h2><span class="no">9</span>AI-OSの権限確認GAS（本部事務・管理者の切り替え）</h2>
 <ol class="how"><li>Googleドライブ →「＋新規」→「その他」→「Google Apps Script」で新しいプロジェクトを作り、名前を「AI-OS 権限確認」にします。</li>
 <li>GitHub <b>olive-an/olive-ai-os</b>、ブランチ <b>claude/portal-connect-1219</b> の <b>auth-gas/Code.gs</b> を貼り付けて保存します。</li>
@@ -111,8 +121,41 @@
 <li>わからないとき：その画面のスクリーンショットをClaudeに送ってください（PINや合言葉が写っていないか確かめてから）。</li></ol>
 </section>
 
+
+<section class="step" id="s13"><h2><span class="no">13</span>食事単価と差異の確認（決めていただくこと）</h2>
+<ol class="how"><li>11月分の調整給Excelを開きます。</li>
+<li>西九条：照合で差が出た1名分の単価欄（L39とM39）を、原本（契約・重要事項説明書など）と見比べます。アプリの単価とどちらが正しいか決めます。</li>
+<li>春日出：照合で差が出た1名分の単価欄と食費欄（V39・W39・V40・W40）が空欄です。単価を入れるべきか決めます。</li>
+<li>決まったら、Claudeに「単価はこれ」と伝えます。アプリの単価は、それまで変えません。</li>
+<li>春日出の1名分（基本は朝食なし）の12/1〜14の朝食を直すかどうかも、あわせて決めます（対象者はチャットで確認ずみ）。</li></ol>
+</section>
+
+<section class="step" id="s14"><h2><span class="no">14</span>アプリの公開場所を決める（決めていただくこと）</h2>
+<ol class="how"><li>案A：公開の olive-ai-os の中（例：/meal/）に画面だけを置く。費用はかかりません。画面のプログラムは誰でも読めますが、データはスプレッドシートにあり、ログインしないと読めません。</li>
+<li>案B：非公開の olive-shokuji-jisseki でGitHub Pagesを使う。GitHubの有料契約が必要なはずです（月額は契約の種類しだいで、分かりません）。</li>
+<li>案C：GASのウェブアプリから画面も出す。費用はかかりませんが、画面の作り直しが少し必要です。</li>
+<li>どれにするかを決めて、Claudeに伝えます。決まるまで、職員には公開しません。</li></ol>
+</section>
+
+<section class="step" id="s15"><h2><span class="no">15</span>当日のチェック表</h2>
+<table class="tbl"><tr><th>□</th><th>作業</th><th>手順</th></tr>
+<tr><td>□</td><td>食事・宿泊用スプレッドシートの作成</td><td>1</td></tr>
+<tr><td>□</td><td>GASの設定とセットアップ</td><td>2・3</td></tr>
+<tr><td>□</td><td>架空のテスト職員4人の登録</td><td>4</td></tr>
+<tr><td>□</td><td>テスト用PINの設定</td><td>5</td></tr>
+<tr><td>□</td><td>ウェブアプリのデプロイ</td><td>6</td></tr>
+<tr><td>□</td><td>接続URLをClaudeに送る（PINは送らない）</td><td>7</td></tr>
+<tr><td>□</td><td>実際のGASとの通信確認・ホーム別権限・ログアウト</td><td>8</td></tr>
+<tr><td>□</td><td>同時入力テスト</td><td>8b</td></tr>
+<tr><td>□</td><td>バックアップと復旧の確認</td><td>8b</td></tr>
+<tr><td>□</td><td>AI-OS権限確認GASの設定とAIOS_AUTH_URL</td><td>9</td></tr>
+<tr><td>□</td><td>食事単価の確認・差異の確認</td><td>13</td></tr>
+<tr><td>□</td><td>アプリ公開場所の決定</td><td>14</td></tr></table>
+<div class="hint">PIN・合言葉・署名キー（SECRET）は、チャットに送らないでください。</div>
+</section>
+
 <section class="step" id="s12"><h2><span class="no">12</span>承認のあとに行うこと（月曜日はまだしません）</h2>
-<ol class="how"><li>アプリの置き場所を決める：非公開の olive-shokuji-jisseki でGitHub Pagesを使えるかは、GitHubの契約しだいです（無料の契約では非公開リポジトリのPagesは使えないはずです）。公開の olive-ai-os に置く場合も、置くのは画面のプログラムだけで、データは入りません。</li>
+<ol class="how"><li>14. で決めた場所にアプリを置きます。</li>
 <li>今のデータの移行：Claudeが本番のデータを書き出し、TEST04ではなく本物のシステム管理者でログインして、ダッシュボードの「データの移行」から読み込みます。既にあるデータは上書きしません。</li>
 <li>本物の職員を「職員」シートに登録し、PINを1人ずつ設定します。テスト職員は「有効」を FALSE にします。</li>
 <li>外泊・入院の食事の確認方式（候補・要確認）を本番に入れるかを決めます。</li></ol>
