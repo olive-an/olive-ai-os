@@ -1628,6 +1628,22 @@ const AI_ICON = (()=>{
     <path d="M5 36h38l-3 4H8z" fill="${W}"/>
     <circle cx="24" cy="21" r="4.4" fill="none" stroke="#9fd0ef" stroke-width="2.6"/>
     <path d="M24 13.5v2M24 26.5v2M31 21h-2M19 21h-2" stroke="#9fd0ef" stroke-width="2.4"/>`)},
+  食事: { bg:'#b5651d', svg:S(`
+    <path d="M7 24h34a17 15 0 01-34 0z" fill="${W}"/>
+    <path d="M14 40h20" stroke="${W}" stroke-width="3.2"/>
+    <path d="M17 18c0-3 2-3 2-6M24 18c0-3 2-3 2-6M31 18c0-3 2-3 2-6" stroke="${G}" stroke-width="2.6"/>
+    <path d="M15 29h18" stroke="#e7a23c" stroke-width="2.6"/>`)},
+  名刺: { bg:'#3d5a80', svg:S(`
+    <rect x="5" y="12" width="38" height="25" rx="3" fill="${W}"/>
+    <circle cx="15" cy="23" r="4.4" fill="#3d5a80"/>
+    <path d="M9 32c0-3.4 2.7-5.4 6-5.4s6 2 6 5.4" fill="#3d5a80"/>
+    ${line(25,20,38)}${line(25,26,36)}${line(25,32,33)}`)},
+  工程: { bg:'#5b7f2a', svg:S(`
+    ${paper(8,10,32,30,4)}
+    <path d="M8 18h32" stroke="#d3e3d6" stroke-width="2.4"/>
+    <path d="M16 6v8M32 6v8" stroke="${W}" stroke-width="3.4"/>
+    <path d="M15 27h8M15 33h12" stroke="#9fb4c9" stroke-width="2.6"/>
+    <path d="M33 37c-4-2-5-6-3-10 3 1 5 4 3 10z" fill="#7fc98e"/>`)},
   /* --- 施設（ゾーン） --- */
   ポチパス: { bg:'#8a6636', svg:S(`
     <path d="M13 13c-4 0-6 5-5 11 .7 4.3 2.6 7 4.5 8z" fill="#e8d4b4"/>
@@ -6379,7 +6395,7 @@ function openCalPanel(){
 /* この画面の版（直したときに書きかえます）
    ★iPad・携帯のブラウザは古い画面をしまいこむことがあるので、
      「🔄 最新にする」でキャッシュを通さずに読み直せるようにしています。 */
-const AIOS_VER = '試作 2026-12-15n13';
+const AIOS_VER = '試作 2026-12-19n14';
 // ホーム画面のアイコンから開いているか（＝アプリとして使っているか）
 const aiosApp = ()=> (window.matchMedia && matchMedia('(display-mode: standalone)').matches)
                    || navigator.standalone === true;
@@ -8141,7 +8157,10 @@ async function printRinen(){
    ========================================================================= */
 const HOME_MENU = [
   {g:'勤怠管理', items:[
-    {k:'勤怠',   n:'勤怠管理',    d:'出退勤の記録・集計（準備中）', lv:'all'},
+    {k:'勤怠',   n:'勤怠管理',    tn:'打刻', d:'出退勤の打刻（打刻管理アプリ・試験運用中）', fn:()=>openExtApp(KINTAI_APP_URL,'olive-attendance'), lv:'all'},
+  ]},
+  {g:'実績管理', items:[
+    {k:'食事',   n:'食事・宿泊実績', d:'宿泊・朝食・夕食の記録とポチパス照合・Excel書き込み（試験運用中）', fn:()=>openExtApp(MEAL_APP_URL,'olive-meal'), lv:'honbu'},
   ]},
   {g:'シフト管理', items:[
     {k:'シフト', n:'シフト',      d:'シフト希望の集計・Excel反映',     fn:()=>openShiftPanel(), lv:'all'},
@@ -8152,6 +8171,7 @@ const HOME_MENU = [
     {k:'会議室', n:'会議室・議事録', tn:'議事録', d:'議事録の保管・検索・要約',        fn:()=>openGijiPanel(), lv:'all'},
     {k:'写真',   n:'写真',       d:'受給者証・資格証を撮ってパソコンへ渡す', fn:()=>openPhotoPanel(), lv:'all'},
     {k:'プリンター', n:'プリンター', d:'印刷メニュー',                   fn:()=>openPrinterPanel(), lv:'all'},
+    {k:'名刺',   n:'名刺管理',    d:'名刺を撮影して読み取り・一覧にする', fn:()=>openExtApp(MEISHI_APP_URL,'olive-meishi'), lv:'honbu'},
     {k:'文書',   n:'文書',       d:'書類の体裁を整える（準備中）', lv:'all'},
   ]},
   {g:'期限管理', items:[
@@ -8172,6 +8192,7 @@ const HOME_MENU = [
   {g:'法人設定', items:[
     {k:'控え',   n:'控え（バックアップ）', tn:'バックアップ', d:'ぜんぶまとめて保存・もどす',  fn:()=>openBackupPanel(), lv:'admin'},
     {k:'工房',   n:'工房',       d:'工房のアプリ・共有フォルダ',       fn:()=>openKoubouPanel(), lv:'all'},
+    {k:'工程',   n:'工房 作業スケジュール', tn:'工房の工程', d:'にんにく作業の工程カレンダー', fn:()=>openExtApp(KOUTEI_APP_URL,'olive-koutei'), lv:'all'},
     {k:'ポチパス', n:'ポチパス',    d:'ポチパスを開く・連携',            fn:()=>openPochiPanel(), lv:'honbu'},
     {k:'設計',   n:'開発設計',     d:'このAI-OSの中身・決めごと・これから', fn:()=>openDesignPanel(), lv:'admin'},
     {k:'経理',   n:'経理',       d:'売上と経費の集計（準備中）', lv:'honbu'},
@@ -8181,7 +8202,7 @@ const HOME_MENU = [
 ];
 
 // よく使うもの（はじめに出すタブ）
-const HOME_FAV = ['シフト','人事','利用者','ホーム','写真','車両'];
+const HOME_FAV = ['食事','勤怠','シフト','人事','利用者','ホーム','車両','工程'];
 const HOME_ALL = HOME_MENU.reduce((a,g)=>a.concat(g.items.map(i=>Object.assign({g:g.g}, i))), []);
 const homeItem = k => HOME_ALL.find(i=>i.k===k);
 
@@ -8264,7 +8285,7 @@ function bizRender(hit){
   if(!tabs || !grid) return;
   const names=['よく使う', ...HOME_MENU.filter(g=>g.items.some(i=>aiosCanSee(i))).map(g=>g.g), 'ぜんぶ'];
   if(!names.includes(bizTab)) bizTab='よく使う';
-  const short={'勤怠管理':'勤怠','シフト管理':'シフト','書類管理':'書類','期限管理':'期限',
+  const short={'実績管理':'実績','勤怠管理':'勤怠','シフト管理':'シフト','書類管理':'書類','期限管理':'期限',
                '職員管理':'職員','申請・届出':'申請','運営・監査管理':'監査','法人設定':'設定'};
   tabs.innerHTML = names.map(n=>
     `<button data-biz="${n}" class="${bizTab===n?'on':''}">` +
@@ -8548,8 +8569,9 @@ function aiosKintaiRender(){
   el.innerHTML = `<h3>⏱ 本日の勤怠</h3>
     <div style="font-size:var(--fs-sub); color:var(--sub); margin-bottom:8px">
       ${now.getMonth()+1}月${now.getDate()}日（${w}）</div>
-    <div class="soon">出退勤の打刻・集計は<b>準備中</b>です。<br>
-      いまはシフト希望の集計をお使いください。</div>`;
+    <div class="soon">出退勤の打刻は<b>打刻管理アプリ</b>で行います（試験運用中）。<br>
+      集計・有給との連携は準備中です。</div>
+    <button type="button" class="wpBtn" style="margin-top:8px; width:100%" onclick="openExtApp(KINTAI_APP_URL,'olive-attendance')">⏱ 打刻管理アプリをひらく</button>`;
 }
 
 /* ── 右側：やることリスト ── */
@@ -8758,6 +8780,17 @@ function openSharyouApp(sub){
   const url = SHARYOU_APP_URL + (sub ? '#'+sub : '');
   const w = window.open(url, 'olive-sharyou');
   if(!w) location.href = url;                              // 新しい窓が開けないときは、この画面で開く
+}
+/* ---- 独立アプリの入口（2026-12-19 追加）----
+   AI-OSには入口だけを置き、各アプリは独立したまま動かします。 */
+const KINTAI_APP_URL = 'https://olive-an.github.io/olive-attendance/';   // 打刻管理（olive-attendance）
+const KOUTEI_APP_URL = 'https://olive-an.github.io/olive-koutei/';       // 工房 工程カレンダー（olive-koutei）
+const MEISHI_APP_URL = './meishi.html';                                 // 名刺管理（このリポジトリ内）
+// 食事・宿泊実績管理はClaudeのアーティファクト（作成者のClaudeアカウントでだけ開けます。データはURLに含まれません）
+const MEAL_APP_URL   = 'https://claude.ai/artifact/D92FbgTkjVaGnScCiEsnnY';
+function openExtApp(url, name){
+  const w = window.open(url, name || '_blank');
+  if(!w) location.href = url;
 }
 /* ---- 画面を直接ひらくURL ----
    URLの最後に「#画面の名前」を付けると、その画面が直接ひらきます。
