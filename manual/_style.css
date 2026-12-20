@@ -33,3 +33,12 @@ table{border-collapse:collapse;width:100%;font-size:15px;margin-top:8px}th,td{bo
 a{color:var(--navy)}
 @media(min-width:800px){body{font-size:18px}}
 .tbl{width:100%;border-collapse:collapse;font-size:14px;margin:8px 0 12px;display:block;overflow-x:auto}.tbl th,.tbl td{border:1px solid #dde3ea;padding:6px 8px;text-align:left;white-space:nowrap}.tbl th{background:#f3f6fa}
+.legend{font-size:15px}
+dl.kv{margin:8px 0;display:grid;grid-template-columns:7.5em 1fr;gap:4px 10px;font-size:15px}dl.kv dt{font-weight:700;color:var(--navy)}dl.kv dd{margin:0}
+@media(max-width:480px){dl.kv{grid-template-columns:1fr}dl.kv dd{margin-bottom:6px}}
+section.step h3{font-size:16px;margin:14px 0 2px;color:var(--teal)}
+.mock.pc{max-width:520px;border-radius:10px}
+.mock .row{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px}
+.mock .btn.sm{display:inline-block;padding:5px 10px;margin-top:0;font-size:12px}
+.mock .menu div{padding:6px 8px;border-bottom:1px solid #eef1f4}.mock .menu div:last-child{border:0}
+.mock .mut{color:var(--sub);margin-top:4px}

@@ -13,6 +13,7 @@
 -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
 <title>おりーぶ庵 AI-OS（試作版）</title>
 <!-- アプリアイコン（パソコンのタブ／スマホのホーム画面） -->
 <link rel="icon" href="./favicon.ico" sizes="any">
@@ -6417,7 +6418,7 @@ function openCalPanel(){
 /* この画面の版（直したときに書きかえます）
    ★iPad・携帯のブラウザは古い画面をしまいこむことがあるので、
      「🔄 最新にする」でキャッシュを通さずに読み直せるようにしています。 */
-const AIOS_VER = '試作 2026-12-20n18';
+const AIOS_VER = '試作 2026-12-20n19';
 // ホーム画面のアイコンから開いているか（＝アプリとして使っているか）
 const aiosApp = ()=> (window.matchMedia && matchMedia('(display-mode: standalone)').matches)
                    || navigator.standalone === true;
@@ -8897,8 +8898,8 @@ async function staffCheck(){
   try{ aiosRoleBadge(); homeRender(); }catch(e){}
   return OLIVE_STAFF.user;
 }
-async function staffLogin(id,pin){
-  const j=await staffCall('login',{id,pin});
+async function staffLogin(id,pin,otp){
+  const j=await staffCall('login',{id,pin,otp:otp||''});
   if(j.ok){ try{ localStorage.setItem(STAFF_KEY, JSON.stringify({tok:j.token,exp:j.exp})); }catch(e){} OLIVE_STAFF.user=j.user; }
   return j;
 }
@@ -8980,7 +8981,8 @@ function roleRender(msg){
         <div style="font-size:var(--fs-sub);color:var(--sub);margin:3px 0 8px">食事・宿泊などのアプリと同じログインです。権限はサーバーの職員表で決まります。</div>
         <div style="display:flex;gap:6px;flex-wrap:wrap"><input id="staffId" placeholder="職員ID" autocomplete="username" style="flex:1 1 120px;min-width:0;padding:10px;border:1px solid var(--line-s);border-radius:8px;font-size:16px;min-height:44px">
         <input id="staffPin" type="password" inputmode="numeric" placeholder="PIN" autocomplete="current-password" style="flex:1 1 120px;min-width:0;padding:10px;border:1px solid var(--line-s);border-radius:8px;font-size:16px;min-height:44px">
-        <button class="wpBtn primary" id="staffIn">ログイン</button></div></div>`):''}
+        <input id="staffOtp" inputmode="numeric" maxlength="6" placeholder="確認コード6けた" autocomplete="one-time-code" style="display:none;flex:1 1 120px;min-width:0;padding:10px;border:1px solid var(--line-s);border-radius:8px;font-size:16px;min-height:44px">
+        <button class="wpBtn primary" id="staffIn">ログイン</button></div><div id="staffMsg" role="alert" style="font-size:var(--fs-sub);color:var(--title);margin-top:6px"></div></div>`):''}
     <div class="wpNote" style="margin:0 0 12px">
       いまの権限は <b style="color:var(--title)">${now}</b> です（${aiosThis()}）。
       ${au&&now!=='一般職員'?`<br><small>サーバーで確認済み。あと約${Math.floor(left/60)}時間${left%60}分で一般職員にもどります。</small>`:''}
@@ -9009,9 +9011,13 @@ function roleRender(msg){
   const si=b.querySelector('#staffIn'); if(si) si.addEventListener('click', async ()=>{
     const id=(b.querySelector('#staffId').value||'').trim(), pin=b.querySelector('#staffPin').value||'';
     if(!id||!pin){ roleRender('職員IDとPINを入れてください。'); return; }
-    si.disabled=true; const j=await staffLogin(id,pin); si.disabled=false; b.querySelector('#staffPin').value='';
+    const oi=b.querySelector('#staffOtp'), sm=b.querySelector('#staffMsg'), otpOn=oi.style.display!=='none';
+    si.disabled=true; const j=await staffLogin(id,pin,otpOn?oi.value.trim():''); si.disabled=false;
+    if(j.code==='OTP'||j.code==='OTP_NG'){ oi.style.display=''; oi.value=''; oi.focus();
+      sm.textContent=j.code==='OTP'?'システム管理者は、認証アプリの6けたのコードも入れて、もう一度「ログイン」を押してください。':'⚠️ 確認コードがちがいます。最新の6けたを入れてください。'; return; }
+    b.querySelector('#staffPin').value='';
     if(j.ok){ aiosRoleBadge(); homeRender(); roleRender(`✅ ${hkEsc(j.user.name)}さん（${hkEsc(j.user.role)}）でログインしました。`); }
-    else roleRender(j.code==='LOCK'?'⚠️ 続けて間違えたため、しばらくログインできません。':j.code==='net'?'⚠️ サーバーにつながりません。':'⚠️ 職員IDかPINがちがいます。');
+    else roleRender(j.code==='LOCK'?'⚠️ 続けて間違えたため、しばらくログインできません。':j.code==='net'?'⚠️ サーバーにつながりません。':j.code==='OTP_SETUP'?'⚠️ システム管理者の二段階認証がまだ設定されていません（サーバーのメニュー⑤）。':j.code==='NOHOME'?'⚠️ 担当ホームが登録されていません。':'⚠️ 職員IDかPINがちがいます。');
   });
   const so=b.querySelector('#staffOut'); if(so) so.addEventListener('click', async ()=>{ await staffLogout(); aiosRoleBadge(); homeRender(); roleRender('ログアウトしました。'); });
   b.querySelectorAll('[data-role]').forEach(btn=>btn.addEventListener('click', async ()=>{
