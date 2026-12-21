@@ -1,0 +1,1561 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>食事・宿泊実績管理</title>
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="食事・宿泊"><meta name="theme-color" content="#2f6f4f">
+<meta name="claude:search" content="グループホーム向けの食事・宿泊実績管理アプリ。既存のExcel表と同じ形で、日付ごとの行と利用者ごとの列に宿泊と朝食・夕食をタップで入力し、下の行で○の数や食費を自動集計する。ホームごとのシートタブ、世話人向けの今日の入力画面、まとめて塗る入力、既存Excelへ貼り付ける表のコピー、保存したExcelを読み込んで全マスと集計を突き合わせる照合と月の確定、6ホーム集計がある。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3f6fa,#0f1620);--pan:light-dark(#fff,#17212d);--ink:light-dark(#1b2530,#e6edf5);--mut:light-dark(#5b6878,#9fb0c2);--line:light-dark(#d5dde8,#2a3746);--pri:light-dark(#2563a8,#7fb3ec);--onpri:light-dark(#fff,#0f1620);--pril:light-dark(#e8f1fb,#1b2d42);--ok:light-dark(#1d7f53,#5fd19a);--okl:light-dark(#e4f5ec,#16302a);--ng:light-dark(#c3372a,#ff8f80);--ngl:light-dark(#fdecea,#3a1d1b);--wa:light-dark(#9a5a00,#f2b45a);--wal:light-dark(#fff3dc,#3a2c14);--cell:light-dark(#e6f3dc,#1c2b1d);--hsta:light-dark(#fbe3f6,#3a2236);--hmea:light-dark(#dff6fb,#173039)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "BIZ UDPGothic","Hiragino Sans","Noto Sans JP",sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
+h1{font-size:clamp(22px,3.2vw,28px);line-height:1.2;margin:0}h2{font-size:19px;line-height:1.3;margin:0 0 10px}
+button,input,select{font:inherit;color:inherit}a{color:var(--pri)}:focus-visible{outline:3px solid var(--pri);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{background:var(--pri);color:var(--onpri);display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;padding:10px 16px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:19px;flex-wrap:wrap}
+.brand .ib{width:40px;height:40px;border-radius:13px;display:grid;place-items:center;background:#fff;color:#e0613f}
+.brand .ib svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;animation:bob 2.2s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:none}50%{transform:translateY(-2px) rotate(-8deg)}}
+.back{color:var(--onpri);font-size:14px;text-decoration:none;border:1px solid color-mix(in srgb,var(--onpri) 50%,transparent);border-radius:99px;padding:8px 12px;min-height:40px;display:inline-flex;align-items:center}
+.top label{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:700}
+.top select{height:44px;border-radius:10px;border:0;padding:0 8px;font-size:16px;background:#fff;color:#1b2530;max-width:13em}
+.sbtn{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 18px;border-radius:12px;border:0;background:#fff;color:#2563a8;font-weight:700;font-size:16px;cursor:pointer}.sbtn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}.sbtn:active{transform:scale(.97)}
+.demo{background:var(--wal);color:var(--wa);font-size:14px;padding:6px 16px;margin:0}
+</style>
+<div class="app"><aside class="side">
+  <div class="logo"><span class="lm">OD</span><div><b>OLIVE DX</b><small>食事・宿泊管理</small></div></div>
+  <nav class="scr" id="scr" aria-label="メニュー"></nav>
+  <div class="sfoot"><a href="https://claude.ai/artifact/Mks4GVGe2DNBVqehf1SuUa">統合ポータルへ</a><span>おりーぶ庵株式会社</span></div>
+</aside><div class="mainw">
+<header class="top">
+  <div class="crumb" id="crumb"></div>
+  <div class="tact"><a class="hbtn2" href="https://pochipass.com/" target="_blank" rel="noopener noreferrer" title="ポチパスを別の画面で開きます" aria-label="ポチパスを開く"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg><span>ポチパス</span></a><button type="button" class="hbtn2" data-act="xlsave" title="今月の6ホーム分をExcelファイルで保存します" aria-label="Excelで保存"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></svg><span>Excelで保存</span></button><button type="button" class="hbtn" data-act="guide" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5V14M12 17h.01"/></svg><span>使い方</span></button><span id="net" class="net wa" role="status">接続中…</span><button type="button" class="sbtn" data-act="savenow"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v6h8V3M8 21v-7h8v7"/></svg>保存</button>
+  <label id="byLab">入力者<select id="bySel" aria-label="入力者"></select></label></div>
+</header>
+<p class="demo"></p>
+
+<style>
+.tabs{display:flex;gap:4px;overflow-x:auto;padding:8px 12px 0;background:var(--bg);border-bottom:2px solid var(--line)}
+.tabs button{flex:none;min-height:48px;padding:0 16px;border:1px solid var(--line);border-bottom:0;border-radius:12px 12px 0 0;background:color-mix(in srgb,var(--pan) 60%,var(--bg));font-weight:700;cursor:pointer;color:var(--mut)}
+.tabs button.on{background:var(--pan);color:var(--pri);box-shadow:inset 0 3px 0 var(--pri)}
+main{max-width:1500px;margin:0 auto;padding:12px 12px 120px}
+.card{background:var(--pan);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+.mut{color:var(--mut)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.sp{justify-content:space-between}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:46px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--pan);font-weight:700;cursor:pointer;text-decoration:none;color:var(--ink)}
+.btn.pri{background:var(--pri);border-color:var(--pri);color:var(--onpri)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.pill{display:inline-block;flex:none;padding:2px 10px;border-radius:99px;font-size:14px;font-weight:700;white-space:nowrap}
+.wa{background:var(--wal);color:var(--wa)}.ok{background:var(--okl);color:var(--ok)}.mu{background:var(--bg);color:var(--mut)}
+.seg{display:flex;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--pan)}
+.seg button{min-height:46px;padding:0 12px;border:0;background:none;font-weight:700;cursor:pointer}
+.seg button.on{background:var(--ink);color:var(--pan)}
+.tip{display:flex;gap:10px;align-items:flex-start;font-size:15px;background:var(--pril);border-radius:12px;padding:8px 12px;margin-bottom:10px}
+</style>
+<style>
+.scr{display:flex;gap:8px;overflow-x:auto;padding:10px 12px 4px;background:var(--bg)}
+.scr button{flex:none;display:flex;align-items:center;gap:8px;min-height:54px;padding:0 18px;border-radius:16px;border:1px solid var(--line);background:var(--pan);font-weight:700;font-size:17px;cursor:pointer}
+.scr button.on{background:var(--pri);color:var(--onpri);border-color:var(--pri)}
+.scr svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.scr button.on svg{animation:bob 1.8s ease-in-out infinite}
+.night{display:flex;flex-wrap:wrap;align-items:center;gap:10px;font-size:clamp(19px,3vw,24px);font-weight:700;padding:14px 16px;border-radius:16px;background:linear-gradient(90deg,light-dark(#fdeee3,#3a2618),light-dark(#e3f1fb,#16293b));margin-bottom:12px}
+.night .arr{color:var(--mut)}
+.rcs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,460px),1fr));gap:12px}
+.rc{background:var(--pan);border:1px solid var(--line);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.rc.miss{border-color:var(--wa);box-shadow:0 0 0 2px var(--wal)}
+.rch{display:flex;justify-content:space-between;align-items:center;gap:8px}.rch b{font-size:21px}
+.fr{display:grid;grid-template-columns:7.2em minmax(0,1fr);gap:8px;align-items:center}
+@media(max-width:520px){.fr{grid-template-columns:minmax(0,1fr)}}
+.fl{display:flex;flex-direction:column;font-weight:700;line-height:1.3}.fl small{font-weight:400;color:var(--mut);font-size:14px}
+.opts{display:flex;flex-wrap:wrap;gap:6px}
+.o{min-height:52px;min-width:4.4em;padding:0 12px;border-radius:14px;border:2px solid var(--line);background:var(--pan);font-weight:700;font-size:17px;cursor:pointer}
+.o.on{background:var(--pri);border-color:var(--pri);color:var(--onpri)}.o.on.mu{background:var(--ng);border-color:var(--ng);color:#fff}.o.on.of{background:var(--mut);border-color:var(--mut);color:var(--pan)}
+.o.st.on{background:#178a8a;border-color:#178a8a;color:#fff}.o.open{border-color:#178a8a;color:#178a8a}
+.opts.sub{margin-top:6px;padding:6px;border-radius:12px;background:var(--bg)}
+.un{font-size:13px;color:var(--wa);font-weight:700}
+.lock{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 14px;border-radius:14px;margin-bottom:12px;font-weight:700}
+.lock.ok{background:var(--okl);color:var(--ok)}.lock.ng{background:var(--wal);color:var(--wa)}
+.drop{display:flex;flex-direction:column;align-items:center;gap:8px;padding:24px;border:3px dashed var(--line);border-radius:18px;text-align:center;cursor:pointer;background:var(--pan)}
+.drop input{position:absolute;opacity:0;width:1px;height:1px}
+.drop:focus-within{outline:3px solid var(--pri)}
+.hres{border:1px solid var(--line);border-radius:16px;padding:14px;background:var(--pan);margin-bottom:12px}
+.hres.good{border-color:var(--ok);box-shadow:0 0 0 2px var(--okl)}.hres.bad{border-color:var(--ng);box-shadow:0 0 0 2px var(--ngl)}
+.big{font-size:22px;font-weight:700;display:flex;align-items:center;gap:8px}
+.big svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.good .big{color:var(--ok)}.good .big svg{animation:pop .5s ease-out}.bad .big{color:var(--ng)}
+@keyframes pop{0%{transform:scale(.4)}70%{transform:scale(1.15)}100%{transform:none}}
+h2 svg,h1 svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-4px;margin-right:4px}
+.net{font-size:13px;font-weight:700;padding:4px 10px;border-radius:99px;background:#fff}.net.ok{color:#1d7f53}.net.wa{color:#9a5a00}.net.ng{color:#c3372a}
+.fcs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:10px;margin-bottom:12px}
+.fc{background:var(--pan);border:1px solid var(--line);border-radius:16px;padding:12px 14px}.fc span{display:block;font-size:14px;color:var(--mut)}.fc b{font-size:24px}
+.fc.ok b{color:var(--ok)}.fc.ng b{color:var(--ng)}.fc.wa b{color:var(--wa)}.fc.pr b{color:var(--pri)}
+.ff{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:10px;align-items:end}.ff label{display:flex;flex-direction:column;gap:4px;font-weight:700;font-size:15px}.fin{height:46px;border-radius:10px;border:1px solid var(--line);background:var(--pan);padding:0 10px;font-size:16px;width:100%}
+.dl{margin:8px 0 0;padding-left:1.2em;font-size:15px}.dl li{margin:3px 0}
+</style>
+<nav class="tabs" id="tabs" aria-label="ホーム"></nav>
+<main id="main"><p>読み込み中…</p></main>
+</div></div>
+
+<style>
+.pal{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.pal b{font-size:14px;color:var(--mut);margin-right:2px}
+.pal button{min-height:44px;padding:0 12px;border-radius:99px;border:2px solid var(--line);background:var(--pan);font-weight:700;cursor:pointer;font-size:15px}
+.pal button.on{border-color:var(--pri);background:var(--pri);color:var(--onpri)}
+.gw{overflow:auto;max-height:72vh;border:1px solid var(--line);border-radius:12px;background:var(--pan);-webkit-overflow-scrolling:touch}
+table.g{border-collapse:separate;border-spacing:0;font-size:14px;width:max-content;min-width:100%}
+.g th,.g td{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:0;text-align:center;white-space:nowrap}
+.g thead th{position:sticky;top:0;z-index:3;background:var(--pan);padding:4px 2px;font-size:13px}
+.g thead tr:nth-child(2) th{top:31px}
+.g th.bs{background:var(--hsta)}.g th.bm{background:var(--hmea)}
+.g .dc{position:sticky;left:0;z-index:2;background:var(--pan);min-width:64px;text-align:left}
+.g thead .dc{z-index:4}
+.g .dc button{width:100%;min-height:40px;border:0;background:none;text-align:left;padding:0 6px;font-weight:700;cursor:pointer}
+.g .sun{color:var(--ng)}.g .sat{color:#1f78b4}
+.g tr.today td,.g tr.today .dc{background:var(--pril)}
+.g tr.today .dc button::after{content:"今日";font-size:11px;background:var(--pri);color:var(--onpri);border-radius:6px;padding:0 4px;margin-left:4px}
+.g .gap{min-width:8px;background:var(--bg);border-right:1px solid var(--line)}
+.cl{display:block;width:100%;min-width:46px;height:40px;border:0;background:var(--cell);font-weight:700;cursor:pointer;font-size:14px;padding:0 3px;color:var(--ink)}
+.cl.st{min-width:60px}
+.cl:disabled{cursor:default}
+.cl.no{background:repeating-linear-gradient(45deg,var(--pan) 0 5px,var(--line) 5px 6px)}
+.cl.fu{background:var(--pan);opacity:.6}
+.cl.em{color:var(--wa)}
+.miss .cl.em.pa{outline:2px solid var(--wa);outline-offset:-2px;background:var(--wal)}
+.cl.v-gai{background:light-dark(#fff1c7,#3b3216)}.cl.v-nyu{background:light-dark(#fbdbe9,#3b1f2c)}.cl.v-tai{background:light-dark(#dbe9fb,#1b2a3d)}.cl.v-off{background:light-dark(#eceff3,#232c37);color:var(--mut)}.cl.v-mu{background:light-dark(#ffe1dc,#3b201c);color:var(--ng)}
+.g tfoot td,.g tfoot th{background:var(--pril);font-weight:700;padding:6px 4px;font-size:14px;font-variant-numeric:tabular-nums}
+.g tfoot .dc{background:var(--pril);font-size:13px;padding:6px}
+.g tfoot tr.fee td{background:light-dark(#dfeedd,#1d2d20)}
+.lg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;color:var(--mut);margin:8px 2px}
+.lg i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:3px;vertical-align:-1px;border:1px solid var(--line)}
+</style>
+
+<style>
+.cps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:10px}
+.cp{border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:4px;align-items:flex-start}
+.cp p{margin:2px 0}
+details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:6px;font-weight:700}
+.xin{height:44px;border-radius:10px;border:1px solid var(--line);background:var(--pan);padding:0 8px;font-size:16px;max-width:12em}
+table.t{border-collapse:collapse;width:100%;font-size:15px}
+.t th,.t td{padding:8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+.t .n{text-align:right;font-variant-numeric:tabular-nums}
+.t tfoot td{font-weight:700;background:var(--pril)}
+.tw{overflow-x:auto}
+</style>
+
+<style>
+#modal{position:fixed;inset:0;background:#0008;display:none;align-items:flex-end;justify-content:center;z-index:50}
+#modal.on{display:flex}
+#mbox{background:var(--pan);border-radius:22px 22px 0 0;max-width:640px;width:100%;max-height:90vh;overflow:auto;padding:18px 18px calc(18px + env(safe-area-inset-bottom));animation:up .18s ease-out}
+@media(min-width:700px){#modal{align-items:center}#mbox{border-radius:22px}}
+@keyframes up{from{transform:translateY(30px);opacity:0}to{transform:none;opacity:1}}
+.ph{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.ph .d{font-size:22px;font-weight:700}
+.tag{padding:4px 12px;border-radius:99px;font-weight:700}
+.tag.st{background:var(--hsta)}.tag.b,.tag.dd{background:var(--hmea)}
+.ops{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.ops button{min-height:58px;border-radius:14px;border:2px solid var(--line);background:var(--pan);font-weight:700;font-size:18px;cursor:pointer}
+.ops button.on{border-color:var(--pri);background:var(--pri);color:var(--onpri)}
+.ops button.clr{font-size:15px;color:var(--mut)}
+.rs{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.rs button{min-height:40px;padding:0 12px;border-radius:99px;border:1px solid var(--line);background:var(--bg);font-size:15px;cursor:pointer}
+.rs button.on{background:var(--ngl);border-color:var(--ng);color:var(--ng);font-weight:700}
+.nav3{display:flex;justify-content:space-between;gap:8px;margin-top:14px;flex-wrap:wrap}
+.chk{display:flex;align-items:center;gap:8px;font-size:15px;min-height:44px}
+.chk input{width:24px;height:24px}
+.hist{font-size:13px;color:var(--mut);margin-top:10px}
+#toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--pan);padding:12px 18px;border-radius:12px;opacity:0;pointer-events:none;transition:.25s;z-index:60;max-width:90vw}
+#toast.on{opacity:1;transform:translateX(-50%)}
+</style>
+<style>
+:root{--bg:light-dark(#f4f5f7,#0f141b);--pan:light-dark(#fff,#161d27);--ink:light-dark(#1f2933,#e5e9ef);--mut:light-dark(#6b7785,#9aa6b3);--line:light-dark(#e2e6eb,#2a3441);--pri:light-dark(#2457c5,#7aa5f0);--onpri:#fff;--pril:light-dark(#eef3fc,#1a2640);--ok:light-dark(#1b7f4e,#5fc996);--okl:light-dark(#e8f5ee,#15291f);--ng:light-dark(#c8372d,#ff8d80);--ngl:light-dark(#fdeceb,#33191a);--wa:light-dark(#a35b00,#f0b45c);--wal:light-dark(#fff5e5,#33270f);--cell:light-dark(#f1f7ec,#1a2519);--hsta:light-dark(#f4f0fb,#241e33);--hmea:light-dark(#eef6fb,#152733);--side:#14243a}
+*{animation:none!important}
+body{font:15px/1.6 "Noto Sans JP","Hiragino Sans",sans-serif;background:var(--bg)}
+h1{font-size:22px;font-weight:700;letter-spacing:.01em}h2{font-size:16px;font-weight:700;margin:0}
+.app{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100vh}
+.side{background:var(--side);color:#c9d3df;display:flex;flex-direction:column;position:sticky;top:0;height:100vh}
+.logo{display:flex;gap:10px;align-items:center;padding:18px 18px 14px;border-bottom:1px solid #243650}
+.logo .lm{width:34px;height:34px;border-radius:8px;background:#2457c5;color:#fff;display:grid;place-items:center;font-weight:700;font-size:14px}
+.logo b{display:block;color:#fff;font-size:15px;letter-spacing:.04em}.logo small{display:block;font-size:12px;color:#8fa0b5}
+.scr{display:flex;flex-direction:column;gap:2px;padding:12px 10px;background:none;overflow:visible}
+.scr button{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 12px;border-radius:6px;border:0;background:none;color:#c9d3df;font-weight:500;font-size:14px;cursor:pointer;text-align:left}
+.scr button:hover{background:#1c3150;color:#fff}
+.scr button.on{background:#2457c5;color:#fff}
+.scr svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.sfoot{margin-top:auto;padding:14px 18px;border-top:1px solid #243650;font-size:12px;display:flex;flex-direction:column;gap:6px;color:#8fa0b5}.sfoot a{color:#c9d3df}
+.mainw{min-width:0;display:flex;flex-direction:column}
+.top{position:sticky;top:0;z-index:20;background:var(--pan);color:var(--ink);border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 20px;min-height:56px;flex-wrap:wrap}
+.crumb{font-size:14px;color:var(--mut)}.crumb b{color:var(--ink);font-weight:700}
+.tact{display:flex;gap:10px;align-items:center}
+.top label{color:var(--ink);font-weight:500}
+.top select{border:1px solid var(--line);height:36px;font-size:14px}
+.sbtn{min-height:36px;padding:0 14px;border-radius:6px;background:var(--pri);color:#fff;font-size:14px;font-weight:600}
+.net{font-size:12px;font-weight:500;padding:3px 10px;border-radius:4px;background:var(--bg)}
+.demo{background:var(--pan);color:var(--mut);font-size:12px;padding:6px 20px;border-bottom:1px solid var(--line)}
+main{width:100%;max-width:1440px;margin:0;padding:20px 20px 100px}
+.tabs{background:var(--pan);border-bottom:1px solid var(--line);padding:0 20px;gap:0;position:sticky;top:var(--hh,56px);z-index:19;scrollbar-width:none;box-shadow:0 2px 4px rgba(16,24,40,.05)}.tabs::-webkit-scrollbar{display:none}
+.tabs button{scroll-margin:0 40px}
+.tabs button{min-height:44px;padding:0 14px;border:0;border-bottom:2px solid transparent;border-radius:0;background:none;font-weight:500;font-size:14px;color:var(--mut)}
+.tabs button.on{color:var(--pri);border-bottom-color:var(--pri);box-shadow:none;background:none;font-weight:700}
+.card{border-radius:8px;padding:16px;margin-bottom:16px;border:1px solid var(--line);box-shadow:0 1px 2px rgba(16,24,40,.04)}
+.btn{min-height:38px;padding:0 14px;border-radius:6px;font-weight:600;font-size:14px}
+.btn.sm{min-height:32px;padding:0 10px;font-size:13px}
+.btn svg{width:18px;height:18px}
+.pill{border-radius:4px;font-size:12px;font-weight:600;padding:2px 8px}
+.seg{border-radius:6px}.seg button{min-height:36px;font-weight:500;font-size:14px}.seg button.on{background:var(--pri);color:#fff}
+.tip{border-radius:6px;font-size:14px;background:var(--pril);color:var(--ink)}
+.night{background:var(--pan);border:1px solid var(--line);border-radius:8px;font-size:18px;padding:12px 16px}
+.night svg,.fl svg,.tag svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;vertical-align:-3px;margin-right:4px}
+.rc{border-radius:8px;padding:14px 16px}.rc.miss{box-shadow:none;border-color:var(--wa);border-left:4px solid var(--wa)}
+.rch b{font-size:17px}
+.o{min-height:46px;border-radius:6px;border:1px solid var(--line);font-size:15px;font-weight:600}
+.o.st.on{background:#0f766e;border-color:#0f766e}.o.open{border-color:#0f766e;color:#0f766e}
+.opts.sub{border-radius:6px}
+.lock{border-radius:6px;font-weight:600;font-size:14px}
+.hres{border-radius:8px}.hres.good,.hres.bad{box-shadow:none}.big{font-size:17px}.big svg{width:22px;height:22px}
+.drop{border:2px dashed var(--line);border-radius:8px}
+.fc,.kpi{border-radius:8px}
+.cl{font-size:13px;height:36px;font-weight:600}.g thead th{font-size:12px;font-weight:600;background:light-dark(#f7f8fa,#1b2330)}
+.g th.bs,.g th.bm{background:light-dark(#f7f8fa,#1b2330)}
+.t th{font-size:12px;font-weight:600;color:var(--mut);background:light-dark(#f7f8fa,#1b2330)}.t td{font-size:14px}
+.ph1{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:16px}.ph1 p{margin:2px 0 0;font-size:13px}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.kpi{background:var(--pan);border:1px solid var(--line);padding:14px 16px;display:flex;flex-direction:column;gap:2px}
+.kpi span{font-size:13px;color:var(--mut)}.kpi b{font-size:26px;font-weight:700;line-height:1.2}.kpi small{font-size:12px;color:var(--mut)}
+.kpi.ok b{color:var(--ok)}.kpi.wa b{color:var(--wa)}
+.grid2{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:16px;align-items:start}
+.chd{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.meter{display:inline-block;width:90px;height:6px;border-radius:3px;background:var(--line);vertical-align:middle;overflow:hidden}.meter i{display:block;height:100%;background:var(--pri)}
+.mtx{font-size:12px;color:var(--mut);margin-left:6px}
+.todo{list-style:none;margin:0;padding:0}.todo li{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}.todo li:last-child{border:0}
+#mbox{border-radius:10px 10px 0 0}@media(min-width:700px){#mbox{border-radius:10px}}
+.ops button{border-radius:6px;font-size:16px;min-height:52px;border:1px solid var(--line)}
+@media(max-width:1100px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.grid2{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:900px){.app{grid-template-columns:minmax(0,1fr)}
+ .side{position:fixed;bottom:0;left:0;right:0;top:auto;height:auto;z-index:40;flex-direction:row;padding-bottom:env(safe-area-inset-bottom)}
+ .logo,.sfoot{display:none}
+ .scr{flex-direction:row;width:100%;padding:4px;gap:0}
+ .scr button{flex:1;flex-direction:column;gap:2px;min-height:56px;padding:4px 2px;font-size:11px;justify-content:center;text-align:center}
+ main{padding:14px 12px 96px}.top{padding:0 12px}.crumb{font-size:13px}}
+.fl{display:block;font-weight:700;line-height:1.35}.fl small{display:block;font-weight:400;color:var(--mut);font-size:12px}
+.rc .un:not(.cfw){display:none}.rc .un.cfw{display:block;font-size:12px;margin-top:4px}
+.pal{gap:6px}.pal b{font-size:13px;font-weight:600}.pal button{min-height:34px;padding:0 12px;border-radius:6px;border:1px solid var(--line);font-size:13px;font-weight:500}.pal button.on{background:var(--pri);border-color:var(--pri);color:#fff}
+.hs button,.rs.hs button{min-height:34px;padding:0 12px;border-radius:6px;border:1px solid var(--line);background:var(--pan);font-size:13px;font-weight:500;color:var(--ink)}.hs button.on,.rs.hs button.on{background:var(--pri);border-color:var(--pri);color:#fff;font-weight:600}
+.card>h2{margin-bottom:12px}
+.cal{background:var(--pan);border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-bottom:16px}
+.cw,.cg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.cw span{padding:8px 0;text-align:center;font-size:12px;font-weight:600;color:var(--mut);background:light-dark(#f7f8fa,#1b2330);border-bottom:1px solid var(--line)}
+.cw .sun,.cd.sun .cn{color:var(--ng)}.cw .sat,.cd.sat .cn{color:#2563eb}
+.cd{min-height:96px;border:0;border-right:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--pan);color:var(--ink);padding:6px;text-align:left;display:flex;flex-direction:column;gap:3px;cursor:pointer;font:inherit}
+.cd:nth-child(7n){border-right:0}.cd.em{background:light-dark(#fafbfc,#131a23);cursor:default}.cd:hover:not(.em){background:var(--pril)}
+.cd.fu{background:light-dark(#fcfcfd,#141b24)}.cd.td{box-shadow:inset 0 0 0 2px var(--pri)}
+.cn{font-weight:700;font-size:14px}
+.cs{display:inline-block;font-size:11px;font-weight:700;padding:0 6px;border-radius:4px;width:max-content}.cs.ok{background:var(--okl);color:var(--ok)}.cs.wa{background:var(--wal);color:var(--wa)}.cs.ng{background:var(--ngl);color:var(--ng)}
+.cps2{display:flex;flex-direction:column;gap:2px;min-width:0}
+.cp2{display:inline-block;font-size:11px;font-weight:600;padding:1px 6px;border-radius:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;background:var(--bg);color:var(--ink);vertical-align:middle}
+.cp2.gaihaku{background:light-dark(#eef2ff,#1e2440);color:light-dark(#3730a3,#a5b4fc)}.cp2.nyuin{background:var(--ngl);color:var(--ng)}.cp2.taiken{background:var(--okl);color:var(--ok)}.cp2.event{background:var(--wal);color:var(--wa)}.cp2.more{color:var(--mut)}
+@media(max-width:600px){.cd{min-height:64px;padding:3px}.cp2{font-size:10px;padding:0 3px}.cps2 .cp2:nth-child(n+2){display:none}}
+.hbtn{min-height:36px;padding:0 12px;border-radius:18px;border:2px solid var(--pri);background:var(--pril);color:var(--pri);font-weight:700;font-size:14px;display:inline-flex;align-items:center;gap:4px;cursor:pointer}.hbtn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+@media(max-width:480px){.crumb{font-size:12px;max-width:34vw;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.tact{gap:6px}.net{padding:3px 6px}}
+.hbtn2{min-height:36px;padding:0 12px;border-radius:6px;border:1px solid var(--line);background:var(--pan);color:var(--ink);font-weight:600;font-size:14px;display:inline-flex;align-items:center;gap:4px;cursor:pointer;text-decoration:none}.hbtn2:hover{border-color:var(--pri);color:var(--pri)}.hbtn2 svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:700px){.hbtn2 span,.hbtn span{display:none}.hbtn2,.hbtn{padding:0 9px;min-width:40px;justify-content:center}}
+.scr button{position:relative}.nbadge{margin-left:auto;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:#e5484d;color:#fff;font-size:12px;font-weight:700;display:inline-grid;place-items:center;line-height:1}
+@media(max-width:900px){.nbadge{position:absolute;top:4px;right:calc(50% - 26px);margin:0;min-width:18px;height:18px;font-size:11px;padding:0 4px}}
+.tbl{border-collapse:collapse;width:100%;font-size:14px}.tbl th,.tbl td{border:1px solid #dfe5ee;padding:6px 8px;text-align:left}.tbl th{background:#f3f6fa}
+.hint{margin-top:6px;padding:6px 10px;border-radius:8px;background:#eef4ff;color:#1d3f7a;font-size:14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}.hint.ask{background:#fff4e0;color:#7a4a00}.btn.sm{min-height:36px;padding:4px 12px;font-size:14px}
+.cl.plv{outline:2px dashed #3b6fd8;outline-offset:-4px}.cl.hn{color:#7a8aa8}
+body[data-lv="1"] [data-act="scr"][data-v="check"],body[data-lv="2"] [data-act="scr"][data-v="check"]{display:none!important}
+#gasMe{display:flex;gap:8px;align-items:center;font-size:13px;flex-wrap:wrap}#gasMe button{min-height:34px;padding:2px 10px;border:1px solid #c9d3e3;border-radius:8px;background:#fff;font:inherit;cursor:pointer}
+@media(max-width:600px){#gasMe{gap:4px;font-size:12px}#gasMe span{max-width:7.5em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#gasMe button{min-height:30px;padding:0 6px;font-size:12px}}
+#gasLogin{position:fixed;inset:0;background:#f3f6fb;z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px}#gasLogin[hidden]{display:none}
+.glbox{background:#fff;border-radius:16px;box-shadow:0 8px 30px rgba(20,40,80,.12);padding:28px 24px;width:min(380px,100%);display:flex;flex-direction:column;gap:14px}
+.glbox h2{margin:0;font-size:22px}.glsub{margin:0;color:#556}.glbox label{display:flex;flex-direction:column;gap:6px;font-weight:700;font-size:15px}.glbox label[hidden]{display:none}
+.glbox input{font-size:20px;padding:10px 12px;border:1px solid #c9d3e3;border-radius:10px}.glbox .btn{min-height:52px;font-size:18px}.glmsg{color:#b3261e;min-height:1.2em;margin:0}.glnote{font-size:13px;color:#667;margin:0}
+.rlink{border:0;background:none;padding:2px 4px;font:inherit;font-weight:700;color:var(--pri);text-decoration:underline;cursor:pointer;min-height:32px}
+tr.sun td:first-child{color:var(--ng)}tr.sat td:first-child{color:#2563eb}
+.todo li .btn{flex:none;white-space:nowrap}
+.scr .sl{display:none}
+@media(max-width:900px){.scr .ll{display:none}.scr .sl{display:inline}.demo{font-size:11px;padding:4px 12px}}
+@media(max-width:600px){.demo{display:none}.tabs{padding:0 4px}.tabs{overflow-x:auto}.tabs button{flex:1 0 auto;min-width:0;padding:0 5px;font-size:13px;letter-spacing:-.02em;white-space:nowrap}}
+</style>
+<div id="modal" role="dialog" aria-modal="true"><div id="mbox" tabindex="-1"></div></div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const TODAY=ymd(new Date());
+const addD=(s,n)=>{const[y,m,d]=s.split('-').map(Number);return ymd(new Date(y,m-1,d+n))};
+const TOMORROW=addD(TODAY,1);
+const ymOf=s=>s.slice(0,7);
+const ymAdd=(v,n)=>{const[y,m]=v.split('-').map(Number);const d=new Date(y,m-1+n,1);return `${d.getFullYear()}-${pad(d.getMonth()+1)}`};
+const dim=v=>{const[y,m]=v.split('-').map(Number);return new Date(y,m,0).getDate()};
+const wd=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d).getDay()};
+const WD='日月火水木金土';
+const md=s=>`${+s.slice(5,7)}/${+s.slice(8,10)}（${WD[wd(s)]}）`;
+const ymJ=v=>`${v.slice(0,4)}年${+v.slice(5,7)}月`;
+const yen=n=>'¥'+n.toLocaleString('ja-JP');
+const stamp=()=>{const d=new Date();return `${ymd(d)} ${pad(d.getHours())}:${pad(d.getMinutes())}`};
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const svg=p=>`<svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
+const I={dl:'<path d="M12 3v12M7 10l5 5 5-5M4 21h16"/>',ext:'<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',moon:'<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',bed:'<path d="M3 18V7M3 13h18v5M21 13a3 3 0 0 0-3-3h-7v3"/>',dash:'<rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/>',cart:'<path d="M3 4h2l2.5 11h10L20 8H7"/><circle cx="9" cy="19" r="1.5"/><circle cx="17" cy="19" r="1.5"/>',today:'<circle cx="9" cy="10" r="3.5"/><path d="M9 3v2M3 10h2M4.8 5.8l1.4 1.4M20 15.5A6 6 0 1 1 13 8.6a4.6 4.6 0 0 0 7 6.9z"/>',sheet:'<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18M3 15h18M9 3v18"/>',check:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21M7.5 10.5l2 2 4-4"/>',ok:'<circle cx="12" cy="12" r="9"/><path d="M7.5 12.5l3 3 6-7"/>',ng:'<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/>',lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',copy:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',brush:'<path d="M14 4l6 6-8 8H6v-6z"/><path d="M3 21h6"/>'};
+
+/* ===== 既存Excel（調整給項目追加支援実績）に合わせたホーム設定 ===== */
+const STAY=['○','外泊初日','外泊中','外泊最終日','入院初日','入院中','入院最終日','利用なし','体験初日','体験中','体験最終日'];
+const XL={
+ nishikujo:{cap:5,name:'西九条ホーム',tab:'①西九条',stay:'C',meal:'L',n:6,meal_v:['○','無','利用なし'],off:'利用なし',r38:['○','入院最終日'],r38l:'○＋入院最終日',pr:{5:[350,650]}},
+ kujo:{cap:6,name:'九条ホーム',tab:'②九条',stay:'C',meal:'L',n:6,meal_v:['○','無','利用無し'],off:'利用無し',r38:['○'],r38l:'〇の数',pr:{}},
+ torishima:{cap:5,name:'酉島ホーム',tab:'③酉島',stay:'L',meal:'U',n:5,meal_v:['○','無','利用無し'],off:'利用無し',r38:['○'],r38l:'〇の数',pr:{}},
+ shinkoriyama:{cap:4,name:'新郡山ホーム',tab:'④新郡山',stay:'C',meal:'K',n:5,meal_v:['○','無','利用なし','入院中'],off:'利用なし',r38:['○'],r38l:'〇の数',pr:{}},
+ kasugade:{cap:5,name:'春日出ホーム',tab:'⑤春日出',stay:'C',meal:'L',n:6,meal_v:['○','無'],off:'無',r38:['○'],r38l:'〇の数',pr:{1:[350,650]}},
+ dekijima:{cap:6,name:'出来島ホーム',tab:'⑥出来島',stay:'C',meal:'L',n:6,meal_v:['○','無','利用なし'],off:'利用なし',r38:['○'],r38l:'〇の数',pr:{}},
+};
+let HIDS=Object.keys(XL);
+/* ===== 開発版 No.005 の設定 =====
+ MEAL_V2：外泊・入院の初日／最終日は食事を職員が確認、中日は「利用なし」を候補表示（自動では入れない）。
+          カレンダーの予定から入った宿泊は「予定」として区別し、確認ボタンで確定にする。
+ MEAL_GAS_URL：職員ごとのログインで使うサーバー（gas/Code.gs を公開したURL …/exec）。
+          URLは秘密ではありません。合言葉・PIN・鍵はここに書かないこと。 */
+const MEAL_V2=true;
+/* AI-OSに置いた岩久保専用版（No.020）。このURLは秘密ではありません。
+   データは、サーバー側で職員ID＋PIN（管理者は二段階認証も）を確かめてからしか返しません */
+const MEAL_GAS_URL=(window.__MEAL_GAS_URL_TEST||'https://script.google.com/macros/s/AKfycbyJpfggraPHClj6ICxE1iHbr79PJHnhHL1zcF2KZLtn2n0ezmameRHidjO8Ez_QOld_Xg/exec');
+const ROW0=6;
+const short=v=>({'外泊初日':'外初','外泊中':'外中','外泊最終日':'外最','入院初日':'入初','入院中':'入中','入院最終日':'入最','体験初日':'体初','体験中':'体中','体験最終日':'体最','利用なし':'利なし','利用無し':'利無し'}[v]||v);
+const vcls=v=>!v?'':v.startsWith('外泊')?'v-gai':v.startsWith('入院')?'v-nyu':v.startsWith('体験')?'v-tai':v==='無'?'v-mu':v.startsWith('利用')?'v-off':'';
+const REASON=['外食','通院・外出','体調不良','本人の希望','家族の希望','その他'];
+const FN={st:'宿泊',b:'朝食',d:'夕食'};
+
+/* ===== 架空データ ===== */
+function homeOnR(r,d){const s=r.stays.find(x=>x.from<=d&&(!x.to||d<=x.to));return s?s.home:null}
+function sample(){
+ let sd=1213;const R=()=>{sd=sd+0x6D2B79F5|0;let t=Math.imul(sd^sd>>>15,1|sd);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+ const SUR=['青山','石田','上野','岡本','川口','木村','小池','佐野','島田','杉本','田辺','千葉','土屋','中野','西村','野口','長谷','平田','藤井','星野','松尾','水野','村上','森下','山根','吉岡','和田','若林'];
+ const STF={nishikujo:['春川','夏目'],kujo:['秋本','冬木'],torishima:['朝倉','夕田'],shinkoriyama:['星川','月岡'],kasugade:['花村','森川'],dekijima:['空野','海野']};
+ const M=ymOf(TODAY),PM=ymAdd(M,-1);
+ const cnt={nishikujo:4,kujo:5,torishima:5,shinkoriyama:4,kasugade:5,dekijima:4};
+ const res=[];let n=0;
+ HIDS.forEach(h=>{for(let i=0;i<cnt[h];i++){res.push({id:'r'+(n+1),name:SUR[n]+'さん',stays:[{home:h,from:'2020-01-01',to:''}]});n++}});
+ res[3].stays=[{home:'nishikujo',from:'2020-01-01',to:M+'-04'},{home:'kujo',from:M+'-05',to:''}];
+ res.push({id:'r'+(n+1),name:SUR[n]+'さん',stays:[{home:'dekijima',from:M+'-10',to:''}]});
+ const rec={};
+ res.forEach((r,ri)=>{
+  const away=ri%6===2?[8,9,10]:[],hosp=ri===7?[3,4,5]:[];
+  for(let d=PM+'-01';d<TODAY;d=addD(d,1)){
+   const h=homeOnR(r,d);if(!h)continue;const off=XL[h].off,dn=+d.slice(8);
+   const by=STF[h][dn%2]+'（世話人）',at=d+' 21:'+pad(Math.floor(R()*50));
+   if(R()<0.01)continue;
+   let o={st:'○',b:'○',d:'○'};
+   if(ymOf(d)===M&&away.includes(dn)){const i=away.indexOf(dn);o=i===0?{st:'外泊初日',b:'○',d:off}:i===away.length-1?{st:'外泊最終日',b:off,d:'○'}:{st:'外泊中',b:off,d:off}}
+   else if(ymOf(d)===M&&hosp.includes(dn)){const i=hosp.indexOf(dn);const ho=h==='shinkoriyama'?'入院中':off;o=i===0?{st:'入院初日',b:'○',d:ho}:i===hosp.length-1?{st:'入院最終日',b:ho,d:'○'}:{st:'入院中',b:ho,d:ho}}
+   else{if(R()<0.04)o.d='無';if(R()<0.03)o.b='無'}
+   rec[r.id+'|'+d]=Object.assign({rb:o.d==='無'?'外食':'',rd:'',note:'',by,at,h:[]},o);
+  }});
+ return {v:3,by:'',home:'nishikujo',month:M,view:'',paint:null,adv:true,miss:false,res,staff:STF,rec,xcfg:{}};
+}
+
+/* 祝日（2024・2025年はExcelの「祝日」シート、2026・2027年は内閣府の公表どおり。2028年以降は公表後に追加） */
+const HOL=new Set('2024-01-01 2024-01-08 2024-02-11 2024-02-12 2024-02-23 2024-03-20 2024-04-29 2024-05-03 2024-05-04 2024-05-05 2024-05-06 2024-07-15 2024-08-11 2024-08-12 2024-09-16 2024-09-22 2024-09-23 2024-10-14 2024-11-03 2024-11-04 2024-11-23 2025-01-01 2025-01-13 2025-02-11 2025-02-23 2025-02-24 2025-03-20 2025-04-29 2025-05-03 2025-05-04 2025-05-05 2025-05-06 2025-07-21 2025-08-11 2025-09-15 2025-09-23 2025-10-13 2025-11-03 2025-11-23 2025-11-24 2026-01-01 2026-01-12 2026-02-11 2026-02-23 2026-03-20 2026-04-29 2026-05-03 2026-05-04 2026-05-05 2026-05-06 2026-07-20 2026-08-11 2026-09-21 2026-09-22 2026-09-23 2026-10-12 2026-11-03 2026-11-23 2027-01-01 2027-01-11 2027-02-11 2027-02-23 2027-03-21 2027-03-22 2027-04-29 2027-05-03 2027-05-04 2027-05-05 2027-07-19 2027-08-11 2027-09-20 2027-09-23 2027-10-11 2027-11-03 2027-11-23'.split(' '));
+const isOff=d=>wd(d)===0||wd(d)===6||HOL.has(d);
+/* 利用者ごとの「基本」（まとめて入力するときの内容）。名前で初期設定 */
+const RULE_INIT={}; // 個別の「基本」は共有保存の設定（xcfg.rule）に保存する
+const R0={b:'○',d:'○',hol:'same'};
+function applyRuleInit(xcfg,res){Object.entries(RULE_INIT).forEach(([h,m])=>{const u=xcfg[h];if(!u||!u.slots)return;u.rule=u.rule||u.slots.map(()=>({...R0}));u.slots.forEach((id,i)=>{const r=res.find(x=>x.id===id);if(r&&m[r.name])u.rule[i]={...m[r.name]}})})}
+const STAFF={nishikujo:['春川','夏目'],kujo:['秋本','冬木'],torishima:['朝倉','夕田'],shinkoriyama:['星川','月岡'],kasugade:['花村','森川'],dekijima:['空野','海野']};
+/* ===== 状態：画面の設定はこの端末、業務データはClaudeの共有保存（db） ===== */
+const UIK='oliveDX.meal.ui',OLDK='oliveDX.meal.v1';
+const UIF=['scr','home','month','view','adv','miss','sum','openCopy','openSet','by','fhome'];
+let S={v:4,res:[],xcfg:{},rec:{},lock:{},fsum:{},buys:{},foodStart:'',staff:STAFF,rev:0,scr:'today',home:'nishikujo',month:ymOf(TODAY),view:'',adv:true,miss:false,sum:false,by:'',fhome:'nishikujo',paint:null,tbase:null,plan:{},cmonth:''};
+try{const u=JSON.parse(localStorage.getItem(UIK)||'null');if(u)UIF.forEach(k=>{if(u[k]!==undefined)S[k]=u[k]})}catch(e){}
+if(!HIDS.includes(S.home))S.home='nishikujo';if(S.month>ymOf(TODAY))S.month=ymOf(TODAY);
+const SESS={};
+const OFFS=['外泊中','入院中','利用なし'];
+function bump(){S.rev=(S.rev||0)+1}
+function ensureEdit(h,d){const k=h+'|'+ymOf(d);if(!S.lock[k]||SESS[k])return true;
+ modal(`<h2>${svg(I.lock)} 確定済みの月です</h2><p>${ymJ(ymOf(d))}の${esc(XL[h].tab)}は確定しています（${esc(S.lock[k].by)} ${esc(S.lock[k].at)}）。訂正すると訂正履歴が残り、「もう一度照合が必要」になります。</p><div class="nav3"><button class="btn" type="button" data-act="close">やめる</button><button class="btn pri" type="button" data-act="unlk" data-k="${k}">訂正する</button></div>`);return false}
+const save=()=>{try{const u={};UIF.forEach(k=>u[k]=S[k]);localStorage.setItem(UIK,JSON.stringify(u))}catch(e){}};
+
+/* ---- 共有保存への接続 ---- */
+let DB=null,DBST='wait',CFG_EMPTY=false,CFG_OK=false;
+const NET={err:''},PATCH={},BUSY={},EXISTS={},SUBS={},RECKEYS={},LOADED={},HOLDER='h'+Math.random().toString(36).slice(2);
+const recPath=(h,ym)=>`rec/${h}_${ym}`;
+function setLock(h,ym,obj){const k=h+'|'+ym;if(obj)S.lock[k]=obj;else delete S.lock[k];(PATCH[recPath(h,ym)]=PATCH[recPath(h,ym)]||{recs:{}}).lock=obj||null;flushSoon()}
+function invalidate(h){Object.keys(S.lock||{}).forEach(k=>{if(k.startsWith(h+'|')&&!S.lock[k].dirty){const[hh,ym]=k.split('|');setLock(hh,ym,{...S.lock[k],dirty:true})}});bump()}
+let FT=null,CQ=Promise.resolve(),CQN=0;
+function pendN(){return Object.keys(PATCH).length+Object.values(BUSY).filter(Boolean).length+CQN}
+function flushSoon(){clearTimeout(FT);FT=setTimeout(flush,250);status()}
+async function flush(){
+ if(!DB)return;
+ for(const path of Object.keys(PATCH)){if(BUSY[path])continue;const p=PATCH[path];delete PATCH[path];BUSY[path]=true;status();
+  try{await writeRec(path,p);NET.err=''}
+  catch(e){if(permErr(e,path))continue;if(GASMODE&&e&&e.code==='CONFLICT'){conflictAsk(path,p,(e.data&&e.data.conflicts)||[]);continue}const q=PATCH[path]||{recs:{}};const m={recs:GASMODE?mergeParts(p.recs,q.recs):{...p.recs,...q.recs}};if('lock' in q)m.lock=q.lock;else if('lock' in p)m.lock=p.lock;PATCH[path]=m;NET.err=(e&&e.code)||'error';
+   if(!flush.t||Date.now()-flush.t>20000){flush.t=Date.now();toast('保存できていない入力があります。通信を確かめてください（自動でやり直します）')}}
+  finally{BUSY[path]=false}}
+ status();if(Object.keys(PATCH).length)setTimeout(flush,NET.err?6000:250);
+}
+async function writeRec(path,p){const ref=DB.doc(path);
+ if(!EXISTS[path]){const g=await ref.get();if(!g.exists){const l=await ref.acquire({holder:HOLDER,ttlMs:8000});if(!l.acquired)throw {code:'unavailable'};const g2=await ref.get();if(!g2.exists)await ref.set({recs:{},lock:null})}EXISTS[path]=true}
+ const body={recs:p.recs};if('lock' in p)body.lock=p.lock;await ref.update(body);
+}
+function cfgWrite(body){CQN++;status();CQ=CQ.then(async()=>{try{const ref=DB.doc('cfg/main');const g=await ref.get();if(g.exists)await ref.update(body);else await ref.set(body);NET.err=''}catch(e){NET.err=(e&&e.code)||'error';toast('設定を保存できませんでした。もう一度操作してください')}finally{CQN--;status()}});return CQ}
+const saveCfgHome=h=>cfgWrite({xcfg:{[h]:{slots:S.xcfg[h].slots,pr:S.xcfg[h].pr,rule:S.xcfg[h].rule||[],off:S.xcfg[h].off||[]}}});
+const saveRes=list=>cfgWrite({res:Object.fromEntries(list.map(r=>[r.id,{name:r.name,stays:r.stays}]))});
+function status(){const e=document.getElementById('net');if(!e)return;const n=pendN();
+ e.className='net '+(DBST!=='ok'?'ng':NET.err?'ng':n?'wa':'ok');
+ e.textContent=DBST==='wait'?'接続中…':DBST!=='ok'?'未接続':NET.err?`保存できていません（${n}）`:n?'保存中…':'保存済み'}
+window.addEventListener('beforeunload',e=>{if(pendN()){e.preventDefault();e.returnValue=''}});
+let RT=null;
+function renderSoon(){clearTimeout(RT);RT=setTimeout(()=>{const a=document.activeElement;if(a&&a.closest&&a.closest('#main')&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)){renderSoon.wait=true;return}render()},60)}
+document.addEventListener('focusout',()=>{if(renderSoon.wait){renderSoon.wait=false;setTimeout(renderSoon,400)}});
+function applyCfg(d){
+ S.res=Object.entries(d.res||{}).map(([id,v])=>({id,name:v.name,stays:v.stays||[]})).sort((a,b)=>a.id<b.id?-1:1);
+ S.xcfg=JSON.parse(JSON.stringify(d.xcfg||{}));S.foodStart=d.foodStart||'';S.real=d.real||null;
+}
+function subRec(h,ym){const path=recPath(h,ym);if(SUBS[path])return;
+ SUBS[path]=DB.doc(path).onSnapshot(snap=>{const d=snap.exists?snap.data():null;if(snap.exists)EXISTS[path]=true;
+  (RECKEYS[path]||[]).forEach(k=>{delete S.rec[k]});
+  const recs=(d&&d.recs)||{};const pp=PATCH[path]||{recs:{}};
+  RECKEYS[path]=Object.keys(recs);Object.entries(recs).forEach(([k,v])=>{S.rec[k]=JSON.parse(JSON.stringify(v))});
+  Object.entries(pp.recs).forEach(([k,v])=>{S.rec[k]=GASMODE?recOverlay(S.rec[k],v):v});
+  const lk=h+'|'+ym;if(!('lock' in pp)){if(d&&d.lock)S.lock[lk]={...d.lock};else delete S.lock[lk]}
+  if(!snap.metadata.fromCache)LOADED[path]=true;renderSoon()},e=>{NET.err=e.code;status()});}
+function subBuys(h,ym){const path=`buy/${h}_${ym}/items`;if(SUBS[path])return;
+ SUBS[path]=DB.collection(path).onSnapshot(q=>{S.buys[h+'|'+ym]=q.docs.map(x=>({id:x.id,...x.data()}));if(!q.metadata.fromCache)LOADED[path]=true;renderSoon()},e=>{NET.err=e.code;status()});}
+function ensureSubs(){if(!DB||!CFG_OK)return;
+ const ms=new Set([S.month,ymOf(TODAY),ymAdd(ymOf(TODAY),-1),ymOf(baseDate()),ymOf(addD(baseDate(),1))]);if(S.scr==='cal'&&S.cmonth&&S.cmonth<=ymOf(TODAY))ms.add(S.cmonth);
+ const want=new Set();HIDS.forEach(h=>ms.forEach(m=>{want.add(recPath(h,m));subRec(h,m)}));HIDS.forEach(h=>{want.add(`plan/${h}`);subPlan(h)});
+ const bm=new Set([S.month,ymOf(TODAY)]);HIDS.forEach(h=>bm.forEach(m=>{want.add(`buy/${h}_${m}/items`);subBuys(h,m)}));
+ Object.keys(SUBS).forEach(p=>{if(!want.has(p)&&p!=='cfg/main'&&p!=='fsum'){SUBS[p]();delete SUBS[p];delete LOADED[p];if(p.startsWith('rec/')){(RECKEYS[p]||[]).forEach(k=>delete S.rec[k]);delete RECKEYS[p]}}});
+}
+const monthLoaded=M=>HIDS.every(h=>LOADED[recPath(h,M)]);
+/* ===== 職員ごとのログイン（GASサーバー接続）開発版 No.005 =====
+ ・Claudeの外（GitHub Pages など）で開いたときだけ使います。Claudeの中では今までどおり。
+ ・ログインは職員ID＋PIN。サーバーが返す許可証（8時間）だけをこの端末に保存します（PINは保存しません）。
+ ・担当ホーム・権限はサーバーが決めます。画面で書き換えても、サーバーが拒否します。 */
+const GASMODE=typeof claude==='undefined'&&!!MEAL_GAS_URL;
+const GAS={tok:'',exp:0,user:null,subs:{},ver:{},data:{},lsig:{},busy:false,again:false,pt:0,seq:0};
+const GKEY='oliveAuthV1',PERM_ERR=['FORBIDDEN','LOCKED','BAD'];
+const gclone=x=>x==null?x:JSON.parse(JSON.stringify(x));
+async function gcall(action,data){let j;
+ try{const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),25000);const r=await fetch(MEAL_GAS_URL,{method:'POST',signal:ctl.signal,body:JSON.stringify({action,token:GAS.tok,...(data||{})})});clearTimeout(t);j=await r.json()}catch(e){j={ok:false,code:'unavailable'}}
+ if(!j.ok){if(j.code==='AUTH')gasLogout(j.msg||'もう一度ログインしてください');const e=new Error(j.msg||j.code);e.code=j.code||'error';e.msg=j.msg||'';e.data=j;throw e}return j}
+function gasSub(type,path,cb,err){const key=type+':'+path,id=++GAS.seq;const s=GAS.subs[key]||(GAS.subs[key]={type,path,cbs:{}});s.cbs[id]={cb,err};
+ if(type==='doc'&&GAS.data[path])setTimeout(()=>{const c=s.cbs[id];if(c)c.cb(gsnap(path,GAS.data[path]))},0);
+ if(type==='col'&&GAS.data['col:'+path])setTimeout(()=>{const c=s.cbs[id];if(c)c.cb(GAS.data['col:'+path])},0);
+ gasPollSoon(50);return ()=>{delete s.cbs[id];if(!Object.keys(s.cbs).length)delete GAS.subs[key]}}
+const gsnap=(path,e)=>({id:path.split('/').pop(),exists:!!(e&&e.exists),data:()=>gclone(e.data),metadata:{fromCache:false}});
+function gasPollSoon(ms){if(GAS.busy){GAS.again=true;return}clearTimeout(GAS.pt);GAS.pt=setTimeout(gasPoll,ms==null?300:ms)}
+async function gasPoll(){if(!GAS.tok)return;if(GAS.busy){GAS.again=true;return}GAS.busy=true;
+ try{const subs=Object.values(GAS.subs),paths=[...new Set(subs.filter(s=>s.type==='doc').map(s=>s.path))],prefixes=[...new Set(subs.filter(s=>s.type==='col').map(s=>s.path+'/'))];
+  const known={};paths.forEach(p=>{if(GAS.ver[p])known[p]=GAS.ver[p]});
+  const j=await gcall('sync',{paths,prefixes,known});if(j.user)gasUser(j.user);
+  Object.entries(j.docs||{}).forEach(([p,e])=>{const s=GAS.subs['doc:'+p];if(e.denied){if(s)Object.values(s.cbs).forEach(c=>c.err&&c.err({code:'permission-denied'}));return}
+   GAS.ver[p]=e.v;GAS.data[p]=e;if(s)Object.values(s.cbs).forEach(c=>c.cb(gsnap(p,e)))});
+  Object.entries(j.lists||{}).forEach(([pre,arr])=>{const path=pre.slice(0,-1),sig=arr.map(x=>x.id+':'+x.v).join(',');if(GAS.lsig[pre]===sig)return;GAS.lsig[pre]=sig;
+   const q={docs:arr.map(x=>({id:x.id,data:()=>gclone(x.data)})),metadata:{fromCache:false}};GAS.data['col:'+path]=q;const s=GAS.subs['col:'+path];if(s)Object.values(s.cbs).forEach(c=>c.cb(q))});
+  if(!pendN())NET.err='';status()}
+ catch(e){if(e.code!=='AUTH'){NET.err=e.code||'error';status()}}
+ finally{GAS.busy=false;if(GAS.again){GAS.again=false;gasPollSoon(50)}else if(GAS.tok){clearTimeout(GAS.pt);GAS.pt=setTimeout(gasPoll,document.hidden?60000:20000)}}}
+document.addEventListener('visibilitychange',()=>{if(GASMODE&&!document.hidden)gasPollSoon(50)});
+async function gasWrite(path,mode,body){const j=await gcall('write',{path,mode,body});delete GAS.ver[path];GAS.lsig={};gasPollSoon(300);return j}
+const GasDB={
+ doc:path=>({get:async()=>{const j=await gcall('get',{paths:[path]});const e=j.docs[path];if(!e||e.denied){const x=new Error('denied');x.code='FORBIDDEN';x.msg='担当外のデータです';throw x}return gsnap(path,e)},
+  set:b=>gasWrite(path,'set',b),update:b=>gasWrite(path,'update',b),delete:()=>gasWrite(path,'delete',null),acquire:async()=>({acquired:true}),
+  onSnapshot:(cb,err)=>gasSub('doc',path,cb,err)}),
+ collection:path=>({onSnapshot:(cb,err)=>gasSub('col',path,cb,err)})};
+
+/* ===== 同時入力の競合を見つける（GASのときだけ） =====
+ ・送るのは「変えた項目だけ」と「変える前の値（_base）」と「足した修正履歴（_h）」。
+ ・サーバーは、いまの値が「変える前の値」とちがうとき（ほかの端末が先に変えたとき）、保存せずに知らせる。
+ ・画面で「ほかの端末の入力を残す」か「自分の入力で上書き」を選んでもらう。黙って上書きしない。 */
+const REC_KEYS=['st','b','d','rb','rd','note'];
+function recPart(cur,prev,o,he){const p=cur?{...cur,_base:{...(cur._base||{})},_h:[...(cur._h||[])]}:{_base:{},_h:[]};
+ REC_KEYS.forEach(f=>{if((prev[f]||'')!==(o[f]||'')){if(!(f in p._base))p._base[f]=prev[f]||'';p[f]=o[f]||''}});
+ if(JSON.stringify(prev.ps||null)!==JSON.stringify(o.ps||null))p.ps=o.ps;p.by=o.by;p.at=o.at;if(he)p._h.push(he);return p}
+function recOverlay(base,v){const b=base||{st:'',b:'',d:'',rb:'',rd:'',note:'',by:'',at:'',h:[]};const o={...b,...v,h:[...(b.h||[]),...(v._h||[])]};delete o._base;delete o._h;return o}
+function mergeParts(a,b){const m={...a};Object.entries(b).forEach(([k,v])=>{const x=m[k];m[k]=x?{...x,...v,_base:{...(v._base||{}),...(x._base||{})},_h:[...(x._h||[]),...(v._h||[])]}:v});return m}
+let CF=null;
+function conflictAsk(path,p,list){CF={path,p,list};const fn={st:'宿泊',b:'朝食',d:'夕食',rb:'朝食の理由',rd:'夕食の理由',note:'メモ'};
+ const rows=list.map(c=>{const [rid,d]=c.key.split('|');return `<tr><td>${md(d)}</td><td>${esc(rName(rid)||rid)}</td><td>${fn[c.f]||c.f}</td><td><b>${esc(c.theirs||'（空欄）')}</b>${c.by?`<br><small>${esc(c.by)}</small>`:''}</td><td><b>${esc(c.mine||'（空欄）')}</b></td></tr>`}).join('');
+ modal(`<h2>ほかの端末で先に入力されています</h2><p>同じ人の同じ欄が、ほかの端末で先に変わっていました。どちらを残すか選んでください。選ぶまで、この欄は保存していません。</p>
+ <div style="overflow-x:auto"><table class="tbl"><tr><th>日付</th><th>利用者</th><th>項目</th><th>ほかの端末</th><th>この端末</th></tr>${rows}</table></div>
+ <div class="row" style="margin-top:14px;gap:8px;flex-wrap:wrap"><button class="btn" type="button" data-act="cfkeep">ほかの端末の入力を残す</button><button class="btn pri" type="button" data-act="cfmine">この端末の入力で上書きする</button></div>`)}
+function conflictResolve(mine){if(!CF)return;const {path,p,list}=CF;CF=null;const q=JSON.parse(JSON.stringify(p));
+ list.forEach(c=>{const r=q.recs[c.key];if(!r)return;if(mine){r._base=r._base||{};r._base[c.f]=c.theirs}else{delete r[c.f];if(r._base)delete r._base[c.f];r._h=(r._h||[]).filter(h=>h.f!==c.f)}});
+ Object.keys(q.recs).forEach(k=>{const r=q.recs[k];if(!REC_KEYS.some(f=>f in r)&&!('ps' in r))delete q.recs[k]});
+ if(!mine){list.forEach(c=>{const o=S.rec[c.key];if(o)S.rec[c.key]={...o,[c.f]:c.theirs}})}
+ const cur=PATCH[path];if(Object.keys(q.recs).length||('lock' in q))PATCH[path]=cur?{...cur,recs:mergeParts(q.recs,cur.recs)}:q;
+ delete GAS.ver[path];closeM();toast(mine?'この端末の入力で上書きします':'ほかの端末の入力を残しました');flushSoon();gasPollSoon(400);render()}
+/* 権限で保存できなかったときは、やり直さずに元に戻す */
+function permErr(e,path){if(!GASMODE||!e||!PERM_ERR.includes(e.code))return false;toast(e.msg||'この操作の権限がありません');delete GAS.ver[path];gasPollSoon(100);return true}
+const LVNAME={1:'一般職員',2:'ホーム管理者',3:'本部事務',4:'システム管理者'};
+function gasUser(u){const ch=!GAS.user||JSON.stringify(GAS.user)!==JSON.stringify(u);GAS.user=u;if(!ch)return;
+ S.by=u.name;HIDS=Object.keys(XL).filter(h=>u.homes.includes(h));if(!HIDS.includes(S.home))S.home=HIDS[0]||S.home;
+ document.body.dataset.lv=u.lv;if(u.lv<3&&S.scr==='check')S.scr='dash';
+ let el=document.getElementById('gasMe');if(!el){el=document.createElement('div');el.id='gasMe';const n=document.getElementById('net');(n&&n.parentNode?n.parentNode:document.body).insertBefore(el,n||null)}
+ el.innerHTML=`<span>${esc(u.name)}（${esc(u.role)}・${u.all?'全ホーム':esc(HIDS.map(h=>XL[h].tab).join('、'))}）</span><button type="button" id="gasOut">ログアウト</button>`;
+ document.getElementById('gasOut').onclick=()=>{if(pendN()&&!confirm('保存中の入力があります。ログアウトしますか？'))return;gcall('logout').catch(()=>{});gasLogout('ログアウトしました')};
+ renderSoon()}
+document.addEventListener('change',async e=>{if(e.target.id!=='gasImp')return;const f=e.target.files[0];if(!f)return;let docs;try{docs=JSON.parse(await f.text());if(docs.docs)docs=docs.docs}catch(x){toast('ファイルを読めませんでした');return}
+ if(!confirm(Object.keys(docs).length+'件のデータを読み込みます。よろしいですか？（既にあるデータは上書きしません）'))return;
+ try{const j=await gcall('import',{docs});toast(`読み込み ${j.done.length}件、とばした ${j.skip.length}件`);GAS.ver={};gasPollSoon(100)}catch(x){toast(x.msg||'読み込めませんでした')}e.target.value=''});
+/* ファイル保存：Claudeの中ではClaudeの保存機能、GitHub Pages（職員版）ではブラウザのダウンロード */
+async function getDL(){if(typeof claude!=='undefined'){try{return await claude.use('downloads')}catch(e){return null}}
+ return{save:async({filename,data})=>{const b=data instanceof Blob?data:new Blob([data],{type:/\.csv$/.test(filename)?'text/csv':'application/octet-stream'});
+  const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}}}
+function gasSave(){try{localStorage.setItem(GKEY,JSON.stringify({tok:GAS.tok,exp:GAS.exp}))}catch(e){}}
+function gasLogout(msg){GAS.tok='';GAS.exp=0;GAS.user=null;try{localStorage.removeItem(GKEY)}catch(e){}
+ if(DB===GasDB){try{sessionStorage.setItem('oliveMealGasMsg',msg||'')}catch(e){}location.reload();return}  /* 前の人の画面・データを残さない */
+ Object.keys(GAS.subs).forEach(k=>delete GAS.subs[k]);GAS.data={};GAS.ver={};GAS.lsig={};S.rec={};
+ const el=document.getElementById('gasMe');if(el)el.remove();gasLoginShow(msg)}
+function gasLoginShow(msg){let w=document.getElementById('gasLogin');
+ if(!w){w=document.createElement('div');w.id='gasLogin';w.innerHTML=`<form class="glbox" autocomplete="on"><h2>食事・宿泊実績管理</h2><p class="glsub">職員IDとPINでログインしてください</p>
+  <label>職員ID<input name="id" autocomplete="username" autocapitalize="off" maxlength="32" required></label>
+  <label>PIN（数字）<input name="pin" type="password" inputmode="numeric" autocomplete="current-password" maxlength="8" required></label>
+  <label class="glotp" hidden>確認コード（認証アプリの6けた）<input name="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}"></label>
+  <button class="btn pri" type="submit">ログイン</button><p class="glmsg" role="alert"></p>
+  <p class="glnote">共用の端末では、使い終わったら右上の「ログアウト」を押してください。PINは他の人に教えないでください。</p></form>`;document.body.appendChild(w);
+  w.querySelector('form').addEventListener('submit',async e=>{e.preventDefault();const f=e.target,m=w.querySelector('.glmsg'),b=f.querySelector('button');b.disabled=true;m.textContent='確認しています…';
+   const ol=w.querySelector('.glotp');
+   let j;try{j=await (await fetch(MEAL_GAS_URL,{method:'POST',body:JSON.stringify({action:'login',id:f.id.value.trim(),pin:f.pin.value,otp:ol.hidden?'':f.otp.value})})).json()}catch(x){j={ok:false,code:'net'}}
+   b.disabled=false;
+   if(j.code==='OTP'||j.code==='OTP_NG'){ol.hidden=false;f.otp.value='';f.otp.required=true;m.textContent=j.code==='OTP'?'システム管理者は、認証アプリに出ている6けたのコードも入力してください':'確認コードがちがいます。最新の6けたを入力してください';f.otp.focus();return}
+   f.pin.value='';ol.hidden=true;f.otp.required=false;f.otp.value='';
+   if(j.ok){GAS.tok=j.token;GAS.exp=j.exp;gasSave();w.hidden=true;m.textContent='';gasUser(j.user);gasStart()}
+   else m.textContent=j.code==='LOCK'?'続けて間違えたため、しばらくログインできません（15分）':j.code==='net'?'サーバーにつながりません。通信を確かめてください':j.code==='OTP_SETUP'?'システム管理者の二段階認証がまだ設定されていません。スプレッドシートのメニュー⑤で設定してください':j.code==='NOHOME'?'担当ホームが登録されていません。本部に「職員」シートの担当ホームを設定してもらってください':'職員IDかPINがちがいます'})}
+ w.hidden=false;const m=w.querySelector('.glmsg');try{msg=msg||sessionStorage.getItem('oliveMealGasMsg')||'';sessionStorage.removeItem('oliveMealGasMsg')}catch(e){}m.textContent=msg||'';setTimeout(()=>{const i=w.querySelector('input[name=id]');if(i)i.focus()},50)}
+/* 一定時間さわらなければ自動でログアウト（共用端末の対策）。入力の途中は、先に保存を試みます */
+const IDLE_MIN=(window.__MEAL_IDLE_MIN_TEST||30);let IDLE_AT=Date.now();
+['pointerdown','keydown','touchstart'].forEach(ev=>document.addEventListener(ev,()=>{IDLE_AT=Date.now()},{passive:true}));
+setInterval(()=>{if(!GASMODE||!GAS.tok)return;if(Date.now()-IDLE_AT<IDLE_MIN*60000)return;
+ if(pendN()){flushSoon();if(Date.now()-IDLE_AT<(IDLE_MIN+2)*60000)return}
+ gcall('logout').catch(()=>{});gasLogout(IDLE_MIN+'分間操作がなかったため、自動でログアウトしました')},window.__MEAL_IDLE_MIN_TEST?2000:30000);
+let gasStarted=null;
+function gasStart(){if(gasStarted){gasStarted();gasStarted=null}else{ensureSubs();gasPollSoon(50)}}
+async function gasConnect(){
+ try{const a=JSON.parse(localStorage.getItem(GKEY)||'null');if(a&&a.tok&&a.exp>Date.now()){GAS.tok=a.tok;GAS.exp=a.exp}}catch(e){}
+ if(GAS.tok){try{const j=await gcall('me');gasUser(j.user);return GasDB}catch(e){if(e.code!=='AUTH'){DBST='none';return null}}}
+ gasLoginShow('');await new Promise(r=>{gasStarted=r});return GasDB}
+
+async function connect(){
+ const to=setTimeout(()=>{if(DBST==='wait'){DBST='slow';render()}},10000);
+ if(GASMODE){clearTimeout(to);DBST='wait';DB=await gasConnect()}else{try{DB=await claude.use('db')}catch(e){DB=null}}
+ clearTimeout(to);
+ if(!DB){DBST='none';render();return}
+ DBST='ok';
+ SUBS['cfg/main']=DB.doc('cfg/main').onSnapshot(snap=>{if(snap.exists){CFG_EMPTY=false;CFG_OK=true;applyCfg(snap.data());ensureSubs()}else if(!snap.metadata.fromCache){CFG_EMPTY=true;CFG_OK=false}renderSoon()},e=>{NET.err=e.code;status()});
+ SUBS['fsum']=DB.collection('fsum').onSnapshot(q=>{S.fsum={};q.docs.forEach(x=>{const i=x.id.indexOf('_');S.fsum[x.id.slice(0,i)+'|'+x.id.slice(i+1)]={...x.data()}});renderSoon()},e=>{NET.err=e.code;status()});
+ render();
+}
+
+/* ===== データ操作 ===== */
+const homeOn=homeOnR;
+const get=(rid,d)=>S.rec[rid+'|'+d]||{st:'',b:'',d:'',rb:'',rd:'',note:'',by:'',at:'',h:[]};
+function setF(rid,d,f,v,src){
+ {const r0=S.res.find(x=>x.id===rid),h0=r0&&homeOn(r0,d);if(!h0||!LOADED[recPath(h0,ymOf(d))]){toast('データを読み込み中です。少し待ってからもう一度押してください');return false}}
+ const k=rid+'|'+d,o=S.rec[k]?JSON.parse(JSON.stringify(S.rec[k])):{st:'',b:'',d:'',rb:'',rd:'',note:'',by:'',at:'',h:[]};
+ if(o[f]===v&&!(MEAL_V2&&src!=='plan'&&o.ps&&o.ps[f]===1))return false;
+ const prev0=JSON.parse(JSON.stringify(o));let he0=null;
+ if(o.by){he0={at:stamp(),by:S.by,f,from:o[f],to:v};o.h.push(he0)}
+ {const r=S.res.find(x=>x.id===rid),h=r&&homeOn(r,d),L=h&&S.lock[h+'|'+ymOf(d)];if(L&&!L.dirty)setLock(h,ymOf(d),{...L,dirty:true})}
+ bump();
+ o[f]=v;o.by=S.by;o.at=stamp();
+ if(MEAL_V2&&(src==='plan'||(o.ps&&o.ps[f]))){o.ps={...(o.ps||{}),[f]:src==='plan'&&v?1:0}}
+ if(f==='b'&&v!=='無')o.rb='';if(f==='d'&&v!=='無')o.rd='';
+ S.rec[k]=o;
+ {const r=S.res.find(x=>x.id===rid),h=r&&homeOn(r,d);if(h){const path=recPath(h,ymOf(d));{const P=(PATCH[path]=PATCH[path]||{recs:{}});P.recs[k]=GASMODE?recPart(P.recs[k],prev0,o,he0):JSON.parse(JSON.stringify(o))}flushSoon()}}
+ return true;
+}
+const inMonth=(r,h,M)=>{for(let i=1;i<=dim(M);i++){if(homeOn(r,`${M}-${pad(i)}`)===h)return true}return false};
+function cfg(h){
+ const b=XL[h],u=S.xcfg[h]||(S.xcfg[h]={});
+ if(!u.slots){const rs=S.res.filter(r=>inMonth(r,h,S.month)).map(r=>r.id);u.slots=[...Array(b.n)].map((_,i)=>rs[i]||'')}
+ if(!u.pr)u.pr=[...Array(b.n)].map((_,i)=>(b.pr[i]||[400,750]).slice());
+ if(!u.rule)u.rule=u.slots.map(()=>({...R0}));
+ if(!u.off)u.off=u.slots.map((id,i)=>!id&&i>=b.cap);
+ u.off=u.slots.map((id,i)=>!!u.off[i]&&!id);
+ const vis=u.slots.map((_,i)=>i).filter(i=>!u.off[i]);
+ return {...b,slots:u.slots,pr:u.pr,rule:u.rule,hide:u.off,vis};
+}
+function baseVal(h,rid,d,f){{const pv=planVal(h,rid,d,f);if(pv)return pv}if(f==='st')return '○';const c=cfg(h),i=c.slots.indexOf(rid),r=(i>=0&&c.rule[i])||R0;let v=r[f]||'○';if(isOff(d)&&(r.hol==='bd'||r.hol===f))v='無';return v}
+function ruleText(r){if(!r)return '';const t=[];if(r.b==='無')t.push('朝食なし');if(r.d==='無')t.push('夕食なし');if(r.hol==='bd')t.push('土日祝は朝夕なし');else if(r.hol==='b'&&r.b!=='無')t.push('土日祝は朝食なし');else if(r.hol==='d'&&r.d!=='無')t.push('土日祝は夕食なし');return t.join('・')}
+const cI=l=>[...l].reduce((a,ch)=>a*26+ch.charCodeAt(0)-64,0);
+const cL=n=>{let t='';while(n>0){const m=(n-1)%26;t=String.fromCharCode(65+m)+t;n=Math.floor((n-1)/26)}return t};
+const rName=id=>{const r=S.res.find(x=>x.id===id);return r?r.name:''};
+const editable=(r,h,d)=>r&&homeOn(r,d)===h&&d<=TOMORROW;
+function colStats(h,M,c,i){
+ const rid=c.slots[i],r=rid&&S.res.find(x=>x.id===rid),n=dim(M);
+ const z={st:[],b:[],d:[],blank:0};
+ for(let k=1;k<=n;k++){const d=`${M}-${pad(k)}`;const ok=r&&homeOn(r,d)===h;const o=ok?get(rid,d):{};
+  z.st.push(ok?o.st:'');z.b.push(ok?o.b:'');z.d.push(ok?o.d:'');
+  if(ok&&d<=TODAY){if(!o.st)z.blank++;if(!o.b)z.blank++;if(!o.d)z.blank++}}
+ const cnt=(a,v)=>a.filter(x=>x===v).length;
+ z.r38=c.r38.reduce((a,v)=>a+cnt(z.st,v),0);z.r39=cnt(z.st,'外泊最終日');z.r40=z.r38+z.r39;
+ z.bo=cnt(z.b,'○');z.doo=cnt(z.d,'○');z.bm=cnt(z.b,'無');z.dm=cnt(z.d,'無');
+ z.cf=0;for(let k=0;k<n;k++){if(OFFS.includes(z.st[k])){if(z.b[k]==='○')z.cf++;if(z.d[k]==='○')z.cf++}}
+ z.fb=z.bo*c.pr[i][0];z.fd=z.doo*c.pr[i][1];z.fee=z.fb+z.fd;
+ return z;
+}
+
+/* ===== 描画 ===== */
+function rHead(){
+ const st=(S.staff[S.home]||S.staff.nishikujo).map(n=>n+'（世話人）').concat(['総務（サンプル）']);
+ if(!ASK_BY){$('#byLab').style.display='none';if(!S.by)S.by=TRIAL_BY}
+ else if(S.by&&!st.includes(S.by)&&!S.by.startsWith('総務'))S.by='';
+ $('#bySel').innerHTML=`<option value="">選んでください</option>`+st.map(n=>`<option ${n===S.by?'selected':''}>${esc(n)}</option>`).join('');
+ $('.demo').textContent='試験運用中｜データはクラウドに自動保存され、どの端末からも同じ内容を表示します。利用者の氏名を含むため、社外に共有しないでください。';
+ const NAV=[['dash','ダッシュボード',I.dash,'概要'],['today','日々の入力',I.today,'入力'],['cal','カレンダー',I.cal,'予定'],['sheet','月次実績表',I.sheet,'月次表'],['check','照合・確定',I.check,'照合']];
+ const cur=NAV.find(x=>x[0]===S.scr)||NAV[0];$('#crumb').innerHTML=`${esc(cur[1])}${['today','sheet','cal'].includes(S.scr)&&!(S.scr==='sheet'&&S.sum)?` <span>／</span> <b>${esc(XL[S.home].name)}</b>`:''}`;
+ const NM=nightMiss();
+ $('#scr').innerHTML=NAV.map(([k,t,i,sh])=>`<button type="button" class="${S.scr===k?'on':''}" data-act="scr" data-v="${k}" ${S.scr===k?'aria-current="page"':''}>${svg(i)}<span class="ll">${t}</span><span class="sl">${sh}</span>${k==='today'&&NM>0?`<span class="nbadge" aria-label="昨夜の未入力 ${NM}マス">${NM>99?'99+':NM}</span>`:''}</button>`).join('');
+ $('#tabs').style.display=S.scr==='check'||S.scr==='food'||S.scr==='dash'||!CFG_OK?'none':'';
+ requestAnimationFrame(()=>{const on=$('#tabs button.on');if(on&&on.scrollIntoView)on.scrollIntoView({block:'nearest',inline:'nearest'});const t=$('.top');if(t)document.documentElement.style.setProperty('--hh',t.offsetHeight+'px')});
+ $('#tabs').innerHTML=HIDS.map(h=>`<button type="button" class="${S.home===h&&!S.sum?'on':''}" data-act="sheet" data-v="${h}">${XL[h].tab}</button>`).join('')+(S.scr==='sheet'?`<button type="button" class="${S.sum?'on':''}" data-act="sheet" data-v="sum">6ホーム集計</button>`:'');
+}
+function render(){
+ const gw=$('.gw'),sl=gw?gw.scrollLeft:0,stp=gw?gw.scrollTop:0;
+ rHead();
+ ensureSubs();
+ let html;try{html=DBST!=='ok'?vConn():!CFG_OK&&S.scr!=='check'?vSetup():(S.scr==='today'||S.scr==='sheet'?oldCard():'')+(S.scr==='food'&&(S.scr='dash'),S.scr==='dash'?vDash():S.scr==='cal'?vCal():S.scr==='today'?vToday():S.scr==='check'?vCheck():S.scr==='food'?vFood():S.sum?vSum():vSheet()+vHist())}catch(e){html=`<div class="card"><b>表示エラー</b><p>${esc(e.message)}</p></div>`;console.error(e)}
+ const keep={};document.querySelectorAll('#main form[data-form] [name]').forEach(el=>{keep[el.form.dataset.form+'.'+el.name]=el.type==='checkbox'?el.checked:el.value});
+ $('#main').innerHTML=html;
+ document.querySelectorAll('#main form[data-form] [name]').forEach(el=>{const k=el.form.dataset.form+'.'+el.name;if(k in keep){if(el.type==='checkbox')el.checked=keep[k];else el.value=keep[k]}});
+ const g2=$('.gw');if(g2){g2.scrollLeft=sl;g2.scrollTop=stp}
+ save();status();
+}
+const view=()=>S.view||(window.innerWidth>=900?'both':'meal');
+
+function vSheet(){
+ const h=S.home,M=S.month,c=cfg(h),n=dim(M),v=view();
+ const days=[...Array(n)].map((_,i)=>`${M}-${pad(i+1)}`);
+ const showS=v!=='meal',showM=v!=='stay';
+ const stats=c.slots.map((_,i)=>colStats(h,M,c,i));
+ const blank=stats.reduce((a,z)=>a+z.blank,0),conf=stats.reduce((a,z)=>a+z.cf,0);
+ const unslot=S.res.filter(r=>inMonth(r,h,M)&&!c.slots.includes(r.id));
+ const sc=cI(c.stay),mc=cI(c.meal);
+ const p=S.paint;
+ const pal=`<div class="pal"><b>${svg(I.brush).replace('<svg','<svg style="width:18px;height:18px;vertical-align:-3px;fill:none;stroke:currentColor;stroke-width:2"')} 入力のしかた</b><button type="button" class="${!p?'on':''}" data-act="paint" data-v="">1マスずつ選ぶ</button>
+  ${showS?STAY.slice(0,4).concat(['利用なし']).map(x=>`<button type="button" class="${p&&p.f==='st'&&p.v===x?'on':''}" data-act="paint" data-f="st" data-v="${x}">宿泊を${x}で塗る</button>`).join(''):''}
+  ${showM?c.meal_v.map(x=>`<button type="button" class="${p&&p.f==='m'&&p.v===x?'on':''}" data-act="paint" data-f="m" data-v="${x}">食事を${x}で塗る</button>`).join(''):''}
+  <button type="button" data-act="paint" data-f="any" data-v="__clr" class="${p&&p.v==='__clr'?'on':''}">空欄に戻す（塗る）</button></div>`;
+ const head1=`<tr><th class="dc" rowspan="2">日付</th>${showS?`<th class="bs" colspan="${c.vis.length}">宿泊</th>`:''}${showS&&showM?'<th class="gap" rowspan="2"></th>':''}${showM?`<th class="bm" colspan="${c.vis.length*2}">食事</th>`:''}</tr>`;
+ const head2=`<tr>${showS?c.vis.map(i=>[c.slots[i],i]).map(([rid,i])=>`<th class="bs" title="${cL(sc+i)}列">${rid?`<button type="button" class="rlink" data-act="resm" data-i="${i}" title="この人の月次実績を見る">${esc(rName(rid))}</button>`:'（空き）'}</th>`).join(''):''}${showM?c.vis.map(i=>[c.slots[i],i]).map(([rid,i])=>`<th class="bm" colspan="2">${rid?`<button type="button" class="rlink" data-act="resm" data-i="${i}" title="この人の月次実績を見る">${esc(rName(rid))}</button>`:'（空き）'}${rid&&ruleText(c.rule[i])?`<br><span class="pill wa" style="font-size:11px;padding:0 6px">${esc(ruleText(c.rule[i]))}</span>`:''}<br><span style="font-weight:400">朝 ｜ 夕</span></th>`).join(''):''}</tr>`;
+ const cell=(rid,d,f)=>{const r=rid&&S.res.find(x=>x.id===rid);
+  if(!r||homeOn(r,d)!==h)return `<td><button class="cl no ${f==='st'?'st':''}" disabled aria-label="在籍なし"></button></td>`;
+  const o=get(rid,d),val=o[f];const fut=d>TOMORROW;
+  if(fut)return `<td><button class="cl fu ${f==='st'?'st':''}" disabled></button></td>`;
+  const cf=f!=='st'&&val==='○'&&OFFS.includes(o.st);
+  return `<td><button type="button" style="${cf?'outline:3px solid var(--ng);outline-offset:-3px':''}" class="cl ${f==='st'?'st':''} ${vcls(val)} ${val?'':'em'} ${d<=TODAY?'pa':''} ${isPlanVal(rid,d,f)?'plv':''} ${!val&&mealHint(h,rid,d,f)?'hn':''}" data-act="cell" data-r="${rid}" data-d="${d}" data-f="${f}" aria-label="${md(d)} ${esc(r.name)} ${FN[f]} ${val||'空欄'}">${val?esc(short(val)):(mealHint(h,rid,d,f)?(mealHint(h,rid,d,f).k==='cand'?'候':'？'):'·')}</button></td>`};
+ const body=days.map(d=>`<tr class="${d===TODAY?'today':''}"><th class="dc"><button type="button" data-act="rowm" data-d="${d}" class="${wd(d)===0||HOL.has(d)?'sun':wd(d)===6?'sat':''}">${+d.slice(8)} ${WD[wd(d)]}${HOL.has(d)?'祝':''}</button></th>${showS?c.vis.map(i=>cell(c.slots[i],d,'st')).join(''):''}${showS&&showM?'<td class="gap"></td>':''}${showM?c.vis.map(i=>cell(c.slots[i],d,'b')+cell(c.slots[i],d,'d')).join(''):''}</tr>`).join('');
+ const fr=(lab,sv,mv,cls='')=>`<tr class="${cls}"><th class="dc">${lab}</th>${showS?stats.map((z,i)=>`<td>${sv?sv(z,i):''}</td>`).join(''):''}${showS&&showM?'<td class="gap"></td>':''}${showM?stats.map((z,i)=>mv?mv(z,i):'<td></td><td></td>').join(''):''}</tr>`;
+ const foot=[
+  fr(c.r38l,z=>z.r38,(z)=>`<td>${z.bo}</td><td>${z.doo}</td>`),
+  fr('外泊最終日数',z=>z.r39,(z)=>`<td>${z.bm}</td><td>${z.dm}</td>`),
+  fr('合計',z=>`<span style="font-size:16px">${z.r40}</span>`,(z,i)=>`<td>${c.pr[i][0]}</td><td>${c.pr[i][1]}</td>`),
+  fr('食費',null,(z)=>`<td>${z.fb.toLocaleString()}</td><td>${z.fd.toLocaleString()}</td>`,'fee'),
+  fr('計',null,(z)=>`<td colspan="2" style="font-size:16px">${z.fee.toLocaleString()}</td>`,'fee'),
+ ].join('');
+ const footNote=showM?`<span>食事の下の行：1段目＝○の数、2段目＝無の数、3段目＝単価</span>`:'';
+ const total=stats.reduce((a,z)=>a+z.fee,0);
+ const nightTip=M===ymOf(TODAY)?`<div class="tip"><span>夜勤のときは、<b>今夜の夕食</b>は<b>${md(TODAY)}</b>の行、<b>明日の朝食</b>は<b>${md(TOMORROW)}</b>の行に入れます。夕食の欄は各利用者の右側の列です。</span></div>`:'';
+ return `<div class="card"><div class="row sp">
+  <div class="row"><button class="btn" type="button" data-act="mon" data-v="-1">‹ 前月</button><h1>${esc(XL[h].tab)}${M.replace('-','')}</h1><button class="btn" type="button" data-act="mon" data-v="1" ${M>=ymOf(TODAY)?'disabled':''}>翌月 ›</button></div>
+  <div class="row"><div class="seg" role="group" aria-label="表示">${[['both','宿泊と食事'],['stay','宿泊だけ'],['meal','食事だけ']].map(([k,t])=>`<button type="button" class="${v===k?'on':''}" data-act="view" data-v="${k}">${t}</button>`).join('')}</div>
+  <button class="btn" type="button" data-act="miss" aria-pressed="${S.miss}">${blank?`<span class="pill wa">空欄 ${blank}</span>`:'<span class="pill ok">空欄なし</span>'}${S.miss?'目立たせる：ON':'空欄を目立たせる'}</button></div></div>
+  ${pal}
+  <p class="mut" style="font-size:14px;margin:8px 0 0">${p?`<b style="color:var(--pri)">塗るモード：</b>マスをタップすると「${p.v==='__clr'?'空欄':esc(p.v)}」になります。終わったら「1マスずつ選ぶ」に戻してください。`:'マスをタップして選びます。日付をタップすると、その日の空欄をまとめて○にできます。'}</p></div>
+ ${lockBanner(h,M)}
+ ${conf?`<div class="card" style="border-color:var(--ng)"><span class="pill" style="background:var(--ngl);color:var(--ng)">矛盾 ${conf}件</span> 外泊中・入院中・利用なしの日に食事が「○」になっています（赤い枠のマス）。入力は消していません。正しい内容に直してください。</div>`:''}
+ ${unslot.length?`<div class="card" style="border-color:var(--wa)"><span class="pill wa">列がない利用者</span> ${unslot.map(r=>esc(r.name)).join('、')}：下の「このシートの設定」で列を割り当ててください。</div>`:''}
+ ${nightTip}
+ <div class="gw ${S.miss?'miss':''}"><table class="g"><thead>${head1}${head2}</thead><tbody>${body}</tbody><tfoot>${foot}</tfoot></table></div>
+ <div class="lg"><span>外初＝外泊初日・外中＝外泊中・外最＝外泊最終日／入初・入中・入最＝入院／体初・体中・体最＝体験／利なし＝利用なし</span><span><i style="background:var(--cell)"></i>入力欄</span><span><i style="background:repeating-linear-gradient(45deg,var(--pan) 0 3px,var(--line) 3px 4px)"></i>在籍していない日</span>${footNote}</div>
+ <p style="font-size:17px;margin:6px 2px 14px">このシートの食費合計（Excelと同じ計算）：<b style="font-size:22px">${yen(total)}</b></p>
+ ${vCopy(h,M,c,stats)}
+ ${vSettings(h,M,c)}`;
+}
+
+function oldData(){try{if(localStorage.getItem('oliveDX.meal.migrated'))return null;const O=JSON.parse(localStorage.getItem(OLDK)||'null');if(!O||!O.rec)return null;const n=Object.values(O.rec).filter(o=>o&&(o.st||o.b||o.d)).length;return n?{rec:O.rec,n}:null}catch(e){return null}}
+function oldCard(){const O=oldData();return O?`<div class="card" style="border-color:var(--pri)"><b>この端末に、前の版で入力した記録が ${O.n} 件残っています。</b><p class="mut" style="font-size:14px;margin:4px 0 8px">共有保存へ移すと、空欄のマスにだけ入ります（入力済みのマスは変えません）。</p><div class="row"><button class="btn pri" type="button" data-act="oldmig">共有保存へ移す</button><button class="btn" type="button" data-act="oldskip">移さない</button></div></div>`:''}
+function vConn(){return `<div class="card" style="text-align:center;padding:30px"><h2>${DBST==='wait'?'共有保存に接続しています…':DBST==='slow'?'共有保存につながるまで時間がかかっています':'共有保存につながっていません'}</h2><p class="mut">${DBST==='none'?'Claudeにサインインした状態で開いてください。サインインしていないと入力も表示もできません（データ保護のため）。':'通信の状態を確かめて、しばらくお待ちください。'}</p></div>`}
+function vSetup(){return `<div class="card" style="text-align:center;padding:30px"><h2>${CFG_EMPTY?'まだ利用者が登録されていません':'読み込み中です…'}</h2>${CFG_EMPTY?'<p>「照合・確定」で調整給項目追加支援実績のExcelを開き、「このExcelの氏名で更新する」を押すと、氏名と列の並びが登録されます。</p><button class="btn pri" type="button" data-act="scr" data-v="check">照合・確定へ</button>':''}</div>`}
+/* ===== Excelへの貼り付け ===== */
+const XT={};
+function vCopy(h,M,c,stats){
+ const n=dim(M),sc=cI(c.stay),mc=cI(c.meal),last=ROW0+n-1,sheet=XL[h].tab+M.replace('-','');
+ const stay=[...Array(n)].map((_,k)=>stats.map(z=>z.st[k]||''));
+ const meal=[...Array(n)].map((_,k)=>stats.flatMap(z=>[z.b[k]||'',z.d[k]||'']));
+ XT.stay=stay.map(r=>r.join('\t')).join('\n');XT.meal=meal.map(r=>r.join('\t')).join('\n');
+ stats.forEach((z,i)=>{XT['s'+i]=z.st.map(x=>x||'').join('\n');XT['m'+i]=z.b.map((x,k)=>(x||'')+'\t'+(z.d[k]||'')).join('\n')});
+ return `<details class="card" ${S.openCopy?'open':''} data-k="openCopy"><summary>既存Excelへ貼り付ける（「${esc(sheet)}」シート）</summary>
+  <div class="cps" style="margin-top:8px">
+   <div class="cp"><span class="tag st">宿泊</span><p><b style="font-size:22px">${c.stay}${ROW0}</b> を選んで貼り付け</p><p class="mut" style="font-size:14px">範囲 ${c.stay}${ROW0}:${cL(sc+c.n-1)}${last}</p><button class="btn pri" type="button" data-act="xcopy" data-k="stay" data-l="宿泊の表">${svg(I.copy)}宿泊をコピー</button></div>
+   <div class="cp"><span class="tag b">食事</span><p><b style="font-size:22px">${c.meal}${ROW0}</b> を選んで貼り付け</p><p class="mut" style="font-size:14px">範囲 ${c.meal}${ROW0}:${cL(mc+c.n*2-1)}${last}</p><button class="btn pri" type="button" data-act="xcopy" data-k="meal" data-l="食事の表">${svg(I.copy)}食事をコピー</button></div>
+  </div>
+  <p class="mut" style="font-size:14px">入力欄だけに貼ります。計算式・勤務の欄・本社シートには触りません。空欄・空き列・在籍していない日は空欄で貼られ、今の値を上書きします。1人分だけ貼るときは下のボタンを使ってください。</p>
+  <div class="row">${c.slots.map((rid,i)=>rid?`<span class="pill mu">${esc(rName(rid))}</span><button class="btn" type="button" data-act="xcopy" data-k="s${i}" data-l="${esc(rName(rid))}の宿泊（${cL(sc+i)}${ROW0}に貼る）">宿泊 ${cL(sc+i)}${ROW0}</button><button class="btn" type="button" data-act="xcopy" data-k="m${i}" data-l="${esc(rName(rid))}の食事（${cL(mc+i*2)}${ROW0}に貼る）">食事 ${cL(mc+i*2)}${ROW0}</button>`:'').join('')}</div>
+ </details>`;
+}
+function vSettings(h,M,c){
+ const sc=cI(c.stay),mc=cI(c.meal);
+ return `<details class="card" ${S.openSet?'open':''} data-k="openSet"><summary>このシートの設定（利用者の列・単価）</summary>
+  <p class="mut" style="font-size:14px">Excelの4行目と同じ順に利用者を選んでください。単価は食費の計算に使います。「基本」は、まとめて入力するときに入る内容です（空欄を埋めるときだけ使い、入力済みのマスは変えません）。</p>
+  <div class="tw"><table class="t"><thead><tr><th>宿泊の列</th><th>食事の列</th><th>利用者</th><th>朝の単価</th><th>夕の単価</th><th>朝の基本</th><th>夕の基本</th><th>土日祝</th><th></th></tr></thead><tbody>
+  ${c.vis.map(i=>[c.slots[i],i]).map(([rid,i])=>`<tr><td>${cL(sc+i)}</td><td>${cL(mc+i*2)}・${cL(mc+i*2+1)}</td><td><div class="row" style="flex-wrap:nowrap;gap:6px"><select class="xin" data-xs="${i}">${['',...S.res.filter(r=>inMonth(r,h,M)||r.id===rid).map(r=>r.id)].map(id=>`<option value="${id}" ${id===rid?'selected':''}>${id?esc(rName(id)):'（空き）'}</option>`).join('')}<option value="__new">＋ 新しい利用者を登録…</option></select>${rid?`<button class="btn sm" type="button" data-act="resed" data-i="${i}">氏名・入退居</button>`:''}</div></td><td><input class="xin" type="number" min="0" max="5000" step="10" value="${c.pr[i][0]}" data-xp="${i}|0" aria-label="朝の単価"></td><td><input class="xin" type="number" min="0" max="5000" step="10" value="${c.pr[i][1]}" data-xp="${i}|1" aria-label="夕の単価"></td><td><select class="xin" data-xr="${i}|b">${['○','無'].map(v=>`<option ${c.rule[i].b===v?'selected':''}>${v}</option>`).join('')}</select></td><td><select class="xin" data-xr="${i}|d">${['○','無'].map(v=>`<option ${c.rule[i].d===v?'selected':''}>${v}</option>`).join('')}</select></td><td><select class="xin" data-xr="${i}|hol">${[['same','平日と同じ'],['b','朝食なし'],['d','夕食なし'],['bd','朝夕なし']].map(([v,t])=>`<option value="${v}" ${c.rule[i].hol===v?'selected':''}>${t}</option>`).join('')}</select></td><td><button class="btn sm" type="button" data-act="coldel" data-i="${i}" aria-label="${cL(sc+i)}列を削除">削除</button></td></tr>`).join('')}
+  </tbody></table></div>
+  <div class="row" style="margin:8px 0"><button class="btn" type="button" data-act="coladd" ${c.vis.length>=c.n?'disabled':''}>＋ 列を追加</button><span class="mut" style="font-size:13px">表示 ${c.vis.length}列／Excelの表は${c.n}列まで（定員 ${c.cap}名）${c.vis.length>=c.n?'。これ以上はExcelの列が足りないため追加できません':''}</span></div>
+  <p class="mut" style="font-size:14px">食事で選べる言葉：${c.meal_v.map(esc).join('・')}（このシートのプルダウンと同じ）。宿泊日数＝「${c.r38.join('」「')}」と「外泊最終日」の数。</p>
+  <button class="btn" type="button" data-act="imp0">Excelの氏名を読み込む</button>
+ </details>`;
+}
+
+function vSum(){
+ const M=S.month;let T={n:0,b:0,d:0,fee:0,blank:0,stay:0};
+ const rows=HIDS.map(h=>{const c=cfg(h);const st=c.slots.map((_,i)=>colStats(h,M,c,i));
+  const z={n:c.slots.filter(Boolean).length,b:0,d:0,fee:0,blank:0,stay:0};st.forEach(s=>{z.b+=s.bo;z.d+=s.doo;z.fee+=s.fee;z.blank+=s.blank;z.stay+=s.r40});Object.keys(T).forEach(k=>T[k]+=z[k]);
+  return `<tr><td><button class="btn" type="button" data-act="sheet" data-v="${h}">${XL[h].tab}</button></td><td class="n">${z.n}名</td><td class="n">${z.stay}</td><td class="n">${z.b}</td><td class="n">${z.d}</td><td class="n"><b>${yen(z.fee)}</b></td><td class="n">${z.blank?`<span class="pill wa">${z.blank}</span>`:'<span class="pill ok">0</span>'}</td></tr>`}).join('');
+ return `<div class="card"><div class="row"><button class="btn" type="button" data-act="mon" data-v="-1">‹ 前月</button><h1>${ymJ(M)}　6ホーム集計</h1><button class="btn" type="button" data-act="mon" data-v="1" ${M>=ymOf(TODAY)?'disabled':''}>翌月 ›</button></div></div>
+ <div class="card"><div class="tw"><table class="t"><thead><tr><th>シート</th><th class="n">利用者</th><th class="n">宿泊日数</th><th class="n">朝○</th><th class="n">夕○</th><th class="n">食費</th><th class="n">空欄（今日まで）</th></tr></thead><tbody>${rows}</tbody><tfoot><tr><td>合計</td><td class="n">${T.n}名</td><td class="n">${T.stay}</td><td class="n">${T.b}</td><td class="n">${T.d}</td><td class="n">${yen(T.fee)}</td><td class="n">${T.blank}</td></tr></tfoot></table></div>
+ <p class="mut" style="font-size:14px">各シートの決まり（宿泊日数の数え方・列ごとの単価）で計算しています。食費は提供実績にもとづく暫定額です。</p></div>`;
+}
+
+
+/* ===== 確定表示 ===== */
+function lockBanner(h,M){const L=S.lock[h+'|'+M];if(!L)return '';
+ return L.dirty?`<div class="lock ng">${svg(I.ng).replace('<svg','<svg style="width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2"')} 確定後に訂正があります。Excelへ貼り直して、もう一度照合してください。<button class="btn" type="button" data-act="scr" data-v="check">照合へ</button></div>`
+ :`<div class="lock ok">${svg(I.lock).replace('<svg','<svg style="width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2"')} ${ymJ(M)}は確定済み（Excelと一致を確認：${esc(L.by)} ${esc(L.at)}）</div>`}
+
+/* ===== 今日の入力（世話人用・スマホ／タブレット） ===== */
+const SG=[['○',['○']],['外泊',['外泊初日','外泊中','外泊最終日']],['入院',['入院初日','入院中','入院最終日']],['体験',['体験初日','体験中','体験最終日']],['利用なし',['利用なし']]];
+const EXP={};
+/* 昨夜（夜勤の入力日）の未入力マスの数。今夜の夕食・宿泊と翌朝の朝食 */
+function nightMiss(){const b=new Date().getHours()<12?addD(TODAY,-1):TODAY,nx=addD(b,1);if(!monthLoaded(ymOf(b))||!monthLoaded(ymOf(nx)))return 0;let n=0;
+ HIDS.forEach(h=>cfg(h).slots.filter(Boolean).forEach(id=>{const r=S.res.find(x=>x.id===id);if(!r)return;
+  if(homeOn(r,b)===h){const o=get(id,b);if(!o.st)n++;if(!o.d)n++}if(homeOn(r,nx)===h&&!get(id,nx).b)n++}));return n}
+const baseDate=()=>S.tbase||(new Date().getHours()<12?addD(TODAY,-1):TODAY);
+function vToday(){
+ const h=S.home,c=cfg(h),b=baseDate(),nx=addD(b,1);
+ const order=[...c.slots.filter(Boolean),...S.res.filter(r=>!c.slots.includes(r.id)).map(r=>r.id)];
+ const rs=order.map(id=>S.res.find(r=>r.id===id)).filter(r=>r&&(homeOn(r,b)===h||homeOn(r,nx)===h));
+ const F=[['d',b,svg(I.moon)+'夕食','今夜'],['st',b,svg(I.bed)+'宿泊','今夜'],['b',nx,svg(I.sun)+'朝食','明日の朝']];
+ let done=0;rs.forEach(r=>{if(F.every(([f,d])=>homeOn(r,d)!==h||get(r.id,d)[f]))done++});
+ const blanks=rs.reduce((a,r)=>a+F.filter(([f,d])=>homeOn(r,d)===h&&!get(r.id,d)[f]).length,0);
+ const card=r=>{const miss=F.some(([f,d])=>homeOn(r,d)===h&&!get(r.id,d)[f]);
+  return `<div class="rc ${miss?'miss':''}"><div class="rch"><b>${esc(r.name)}${(()=>{const i=c.slots.indexOf(r.id);const t=i>=0?ruleText(c.rule[i]):'';return t?` <span class="pill mu" style="font-size:13px">基本：${t}</span>`:''})()}${(()=>{const a=planStay(h,r.id,b),z=planStay(h,r.id,nx);const q=a||z;return q?` <span class="cp2 ${q.p.t}">予定：${esc(ptName(q.p.t))}${q.p.memo?' '+esc(q.p.memo):''}</span>`:''})()}</b>${miss?'<span class="pill wa">まだ</span>':'<span class="pill ok">入力済み</span>'}</div>
+  ${F.map(([f,d,lab,tag])=>{if(homeOn(r,d)!==h)return `<div class="fr"><div class="fl">${lab}<small>${md(d)}</small></div><span class="pill mu">この日は在籍していません</span></div>`;
+   const v=get(r.id,d)[f];const cfw=f!=='st'&&v==='○'&&OFFS.includes(get(r.id,d).st)?`<div class="un cfw" style="color:var(--ng)">注意：この日は「${esc(get(r.id,d).st)}」です</div>`:'';
+   const body=f==='st'?todayStay(r.id,d,v):`<div class="opts">${c.meal_v.map(x=>`<button type="button" class="o ${v===x?'on '+(x==='無'?'mu':x==='○'?'':'of'):''}" data-act="tset" data-r="${r.id}" data-d="${d}" data-f="${f}" data-v="${esc(x)}" aria-pressed="${v===x}">${esc(x)}</button>`).join('')}</div>${v?'':(hintHtml(h,r.id,d,f)||'<span class="un">まだ入力していません</span>')}`;
+   const pc=f==='st'&&isPlanVal(r.id,d,'st')?`<div class="hint">カレンダーの予定から入りました（まだ確認していません） <button type="button" class="btn sm" data-act="pconf" data-r="${r.id}" data-d="${d}" data-f="st">確認した</button></div>`:'';
+   return `<div class="fr"><div class="fl">${lab}<small>${md(d)} ${tag}</small></div><div>${body}${pc}${cfw}</div></div>`}).join('')}</div>`};
+ return `${lockBanner(h,ymOf(b))}<div class="night"><span>${svg(I.moon)}${md(b)} の夜</span><span class="arr">→</span><span>${svg(I.sun)}${md(nx)} の朝</span>${isOff(nx)?'<span class="pill wa" style="font-size:14px">明日は土日祝</span>':''}</div>${(()=>{const ev=[...planHits(h,b).filter(p=>p.t==='event').map(p=>[b,p]),...planHits(h,nx).filter(p=>p.t==='event').map(p=>[nx,p])];return ev.length?`<div class="tip" style="margin-bottom:12px">${svg(I.cal)} 予定：${ev.map(([d,p])=>`${md(d)} ${esc(rName(p.rid)?rName(p.rid)+' ':'')}${esc(p.memo)}`).join('　')}</div>`:''})()}
+ <div class="card row sp"><div class="row"><button class="btn" type="button" data-act="tb" data-v="-1">‹ 1日前</button><button class="btn" type="button" data-act="tb" data-v="0">いつもの日に戻す</button><button class="btn" type="button" data-act="tb" data-v="1" ${b>=TODAY?'disabled':''}>1日後 ›</button><label class="btn" style="position:relative">${svg(I.cal)}日付を選ぶ<input type="date" id="tPick" max="${TODAY}" value="${b}" style="position:absolute;inset:0;opacity:0;width:100%;cursor:pointer" aria-label="入力する日付"></label></div>
+ <div class="row"><span class="pill ${done===rs.length?'ok':'wa'}" style="font-size:16px">入力済み ${done}/${rs.length}人</span>${blanks?`<button class="btn pri" type="button" data-act="tall">まだの所を「基本」で入れる</button>`:''}</div></div>
+ <p class="mut" style="margin:-4px 2px 12px;font-size:15px">夜勤の入力用です。昼12時までに開くと「前の夜」の分が出ます。選ぶとすぐ保存されます。</p>
+ <div class="rcs">${rs.map(card).join('')||'<p class="card">この日に在籍している利用者はいません。</p>'}</div>`;
+}
+function todayStay(rid,d,v){
+ const g=SG.find(([,a])=>a.includes(v)),ex=EXP[rid+'|'+d]||(g&&g[1].length>1?g[0]:'');
+ const main=SG.map(([n,a])=>{const on=a.includes(v);return a.length===1?`<button type="button" class="o st ${on?'on':''}" data-act="tset" data-r="${rid}" data-d="${d}" data-f="st" data-v="${n}" aria-pressed="${on}">${n}</button>`:`<button type="button" class="o st ${on?'on':ex===n?'open':''}" data-act="grp" data-r="${rid}" data-d="${d}" data-v="${n}" aria-expanded="${ex===n}">${on?v:n} ▾</button>`}).join('');
+ const sub=ex?SG.find(x=>x[0]===ex)[1]:null;
+ return `<div class="opts">${main}</div>${sub?`<div class="opts sub">${sub.map(x=>`<button type="button" class="o st ${v===x?'on':''}" data-act="tset" data-r="${rid}" data-d="${d}" data-f="st" data-v="${x}">${x}</button>`).join('')}</div>`:''}${v?'':'<span class="un">まだ入力していません</span>'}`;
+}
+
+/* ===== ポチパスと突き合わせ（ポチパスの「利用者まとめてエクセル出力」を読むだけ。ポチパスにもファイルにも書き込まない） ===== */
+let PCH=null;
+const nrm=s=>String(s||'').replace(/[\s\u3000]/g,'').replace(/様$/,'');
+/* ポチパスで「サービス有」になるはずの宿泊（外泊・入院は初日と最終日だけ） */
+const STAY_BILL=v=>!!v&&!/中$/.test(v)&&v!=='利用なし'&&v!=='利用無し';
+const MEAL_ATE=v=>v==='○';
+function parsePochi(wb){const out=[];
+ wb.SheetNames.forEach(sn=>{const sh=wb.Sheets[sn],g=a=>{const x=sh[a];return x&&x.v!=null?String(x.v):''};
+  const name=nrm(g('AA4')),office=g('BA5'),ym=(g('D3').match(/(\d{4})年(\d{1,2})月/)||[]);
+  if(!name||!ym[1])return;const M=`${ym[1]}-${pad(+ym[2])}`;
+  const h=HIDS.filter(k=>office.includes(XL[k].name.replace(/ホーム$/,''))).sort((a,b)=>XL[b].name.length-XL[a].name.length)[0];
+  const days={};for(let r=12;r<=42;r++){const dn=parseInt(g('B'+r),10);if(!dn)continue;const bh=g('BH'+r);
+   const mb=bh.match(/朝食[:：]\s*(\d+)/),md2=bh.match(/夕食[:：]\s*(\d+)/);
+   days[dn]={svc:g('H'+r),nyuin:g('Y'+r),kitaku:g('AD'+r),b:mb?+mb[1]:null,d:md2?+md2[1]:null,raw:bh}}
+  out.push({sheet:sn,name,office:office.replace(/\s+/g,' ').trim(),h,M,days})});
+ return out}
+function pochiMatch(p){if(!p.h)return {err:'どのホームか分かりません（事業所名：'+p.office+'）'};const c=cfg(p.h);
+ const cand=c.slots.map((id,i)=>[id,i]).filter(([id])=>id).map(([id,i])=>({id,i,r:S.res.find(x=>x.id===id)})).filter(x=>x.r&&nrm(x.r.name)&&(p.name.startsWith(nrm(x.r.name))||nrm(x.r.name).startsWith(p.name)));
+ if(cand.length===1)return cand[0];return {err:cand.length?'アプリに同じ苗字の人が複数います':'アプリの利用者に見つかりません'}}
+function pochiDiff(){if(!PCH)return null;const M=PCH.M,last=Math.min(dim(M),M<ymOf(TODAY)?dim(M):+TODAY.slice(8)-1);const res=[];
+ PCH.list.forEach(p=>{const m=pochiMatch(p);if(m.err){res.push({p,err:m.err});return}
+  const h=p.h,c=cfg(h),pr=c.pr[m.i]||[0,0],items=[];
+  for(let dn=1;dn<=last;dn++){const d=`${M}-${pad(dn)}`;if(homeOn(m.r,d)!==h)continue;const o=get(m.id,d),q=p.days[dn]||{};
+   const val=f=>o[f]||'',bv=f=>baseVal(h,m.id,d,f),cur=f=>val(f)||bv(f),blank=f=>!val(f);
+   const aS=STAY_BILL(cur('st')),pS=q.svc==='サービス有';
+   if(aS!==pS)items.push({d,f:'st',app:cur('st')+(blank('st')?'（未入力・基本）':''),po:q.svc||'（空欄）',fix:pS?'○':null});
+   [['b','朝食',0],['d','夕食',1]].forEach(([f,lb,k])=>{const aM=MEAL_ATE(cur(f)),pM=q[f]!=null;
+    if(aM!==pM)items.push({d,f,lb,app:cur(f)+(blank(f)?'（未入力・基本）':''),po:pM?`${lb}：${q[f]}円`:'（記録なし）',fix:pM?'○':(c.meal_v.includes('無')?'無':c.off)});
+    else if(aM&&pM&&pr[k]!==q[f])items.push({d,f,lb,app:`単価 ${pr[k]}円`,po:`${lb}：${q[f]}円`,fix:null,price:true})});
+   ['st','b','d'].forEach(f=>{if(blank(f)&&!items.some(x=>x.d===d&&x.f===f))items.push({d,f,lb:f==='st'?'宿泊':f==='b'?'朝食':'夕食',app:'（未入力）',po:f==='st'?(q.svc||'（空欄）'):(q[f]!=null?`${q[f]}円`:'（記録なし）'),fix:f==='st'?(pS?'○':null):(q[f]!=null?'○':null),soft:true})})}
+  res.push({p,m,h,items})});
+ const used=new Set(res.filter(x=>x.m).map(x=>x.m.id));
+ const miss=HIDS.filter(h=>PCH.homes.has(h)).flatMap(h=>cfg(h).slots.filter(Boolean).filter(id=>!used.has(id)).map(id=>({h,name:rName(id)})));
+ return {M,last,res,miss}}
+async function readPochi(file){const m=$('#pmsg');if(m)m.textContent='読み込み中…';
+ try{await loadX()}catch(e){if(m)m.textContent='読み込み用の部品を取得できませんでした。通信できる場所でもう一度お試しください。';return}
+ try{const wb=XLSX.read(await file.arrayBuffer(),{type:'array'});const list=parsePochi(wb);
+  if(!list.length){if(m)m.textContent='ポチパスの実績記録票が見つかりませんでした。「利用者まとめてエクセル出力」のファイルを選んでください。';return}
+  const Ms=[...new Set(list.map(x=>x.M))];if(Ms.length>1){if(m)m.textContent='違う月のシートがまざっています。1か月分ずつ出力してください。';return}
+  if(Ms[0]>ymOf(TODAY)){if(m)m.textContent='先の月のファイルです。';return}
+  PCH={M:Ms[0],file:file.name,at:stamp(),list,homes:new Set(list.map(x=>x.h).filter(Boolean))};S.month=PCH.M;ensureSubs();render();
+  toast(`${list.length}名分を読み込みました`)}catch(e){console.error(e);if(m)m.textContent='このファイルは読めませんでした。ポチパスから出力した .xlsx を選んでください。'}}
+function vPochi(){const M=S.month;const D=PCH&&PCH.M===M?pochiDiff():null;
+ let body='';
+ if(D){if(!monthLoaded(M))body='<p class="mut">アプリのデータを読み込み中です…</p>';else{
+  const tot=D.res.reduce((a,r)=>a+(r.items?r.items.filter(x=>!x.soft).length:0),0),soft=D.res.reduce((a,r)=>a+(r.items?r.items.filter(x=>x.soft).length:0),0);
+  body=`<p class="mut" style="font-size:14px">読み込んだファイル：${esc(PCH.file)}（${esc(PCH.at)}）　${ymJ(M)}の1日〜${D.last}日を比べました（今日の分は、ポチパスの入力がまだのことが多いので比べません）。</p>
+  <div class="kpis" style="grid-template-columns:repeat(3,minmax(0,1fr))"><div class="kpi ${tot?'wa':'ok'}"><span>食い違い</span><b>${tot}件</b><small>どちらかが間違っています</small></div><div class="kpi ${soft?'wa':'ok'}"><span>アプリの未入力</span><b>${soft}件</b><small>ポチパスの値で埋められます</small></div><div class="kpi"><span>読み込んだ人数</span><b>${PCH.list.length}名</b><small>${[...PCH.homes].map(h=>esc(XL[h].tab)).join('・')||'ホーム不明'}</small></div></div>
+  ${soft?`<div class="row" style="margin:0 0 12px"><button class="btn" type="button" data-act="pfillall">アプリの未入力 ${soft}件を、ポチパスの値で埋める</button><span class="mut" style="font-size:13px">宿泊がポチパスで空欄の日は、外泊か入院か分からないので埋めません</span></div>`:''}
+  ${D.miss.length?`<div class="lock ng" style="margin-bottom:12px">ポチパスのファイルに入っていない利用者がいます：${D.miss.map(x=>esc(XL[x.h].tab+' '+x.name)).join('、')}。「利用者まとめてエクセル出力」で全員を選んだか確かめてください。</div>`:''}
+  ${D.res.map(r=>{if(r.err)return `<div class="hres bad"><div class="big">${svg(I.ng)}${esc(r.p.sheet)}　${esc(r.err)}</div></div>`;
+   const hard=r.items.filter(x=>!x.soft);
+   return `<div class="hres ${hard.length?'bad':'good'}"><div class="big">${svg(hard.length?I.ng:I.ok)}${esc(XL[r.h].tab)}　${esc(r.m.r.name)}さん　${hard.length?`食い違い ${hard.length}件`:'食い違いなし'}${r.items.length-hard.length?`<span class="pill wa" style="margin-left:8px">未入力 ${r.items.length-hard.length}</span>`:''}</div>
+    ${hard.length?`<div class="tw" style="margin-top:8px"><table class="t"><thead><tr><th>日付</th><th>項目</th><th>アプリ</th><th>ポチパス</th><th></th></tr></thead><tbody>${hard.map(x=>`<tr><td>${md(x.d)}</td><td>${x.f==='st'?'宿泊':esc(x.lb)}</td><td>${esc(x.app)}</td><td>${esc(x.po)}</td><td class="n" style="white-space:nowrap">${x.fix?`<button class="btn sm" type="button" data-act="pfix" data-r="${r.m.id}" data-h="${r.h}" data-d="${x.d}" data-f="${x.f}" data-v="${esc(x.fix)}">アプリを「${esc(x.fix)}」に直す</button>`:x.price?'<span class="mut" style="font-size:12px">単価の設定を確認</span>':'<span class="mut" style="font-size:12px">外泊か入院かを確認</span>'}</td></tr>`).join('')}</tbody></table></div>`:''}</div>`}).join('')}`}}
+ return `<div class="card"><h2>${svg(I.check)} ポチパスと突き合わせ（入力漏れ探し）</h2>
+  <p style="margin:6px 0 10px">ポチパスの「利用者まとめてエクセル出力」のファイルを開くと、アプリとポチパスで違う日だけを出します。どちらが正しいかを確かめて、間違っている方を直してください。</p>
+  <label class="drop"><span class="big" style="color:var(--pri)">${svg(I.sheet)}ポチパスのファイルを開く</span><span class="mut" style="font-size:14px">.xlsx　読むだけで、ポチパスにもファイルにも書き込みません</span><input type="file" id="pfile" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"></label>
+  <p id="pmsg" class="mut" style="font-size:15px;margin:8px 0 0" role="status"></p>
+  ${body}</div>`}
+
+
+/* ===== Excelで保存（見る・渡す用。いつもの調整給Excelとは別のファイル） ===== */
+async function xlSave(){const M=S.month&&S.month<=ymOf(TODAY)?S.month:ymOf(TODAY);
+ if(!monthLoaded(M)){toast('データを読み込み中です。少し待ってからもう一度押してください');return}
+ let dl=await getDL();
+ if(!dl){toast('この画面ではファイルを保存できません');return}
+ try{await loadX()}catch(e){toast('部品を取得できませんでした。通信できる場所でもう一度お試しください');return}
+ const wb=XLSX.utils.book_new(),n=dim(M);
+ HIDS.forEach(h=>{const c=cfg(h),vis=c.vis.filter(i=>c.slots[i]);const zs=vis.map(i=>colStats(h,M,c,i));
+  const aoa=[[`${XL[h].name}　${ymJ(M)}　食事・宿泊実績`],[`出力：${stamp()}`],[],['日付','曜日',...vis.flatMap(i=>[rName(c.slots[i])+' 宿泊','朝食','夕食'])]];
+  for(let k=0;k<n;k++){const d=`${M}-${pad(k+1)}`;aoa.push([`${+M.slice(5)}/${k+1}`,WD[wd(d)]+(HOL.has(d)?'(祝)':''),...zs.flatMap(z=>[z.st[k]||'',z.b[k]||'',z.d[k]||''])])}
+  aoa.push([]);
+  aoa.push(['宿泊日数','',...zs.flatMap(z=>[z.r40,'',''])]);
+  aoa.push(['○の数','',...zs.flatMap(z=>['',z.bo,z.doo])]);
+  aoa.push(['単価','',...vis.flatMap(i=>['',c.pr[i][0],c.pr[i][1]])]);
+  aoa.push(['食費','',...zs.flatMap(z=>[z.fee,z.fb,z.fd])]);
+  aoa.push(['未入力（今日まで）','',...zs.flatMap(z=>[z.blank,'',''])]);
+  const ws=XLSX.utils.aoa_to_sheet(aoa);ws['!cols']=[{wch:8},{wch:6},...vis.flatMap(()=>[{wch:12},{wch:6},{wch:6}])];ws['!freeze']={xSplit:2,ySplit:4};
+  XLSX.utils.book_append_sheet(wb,ws,XL[h].tab+M.replace('-',''))});
+ const out=XLSX.write(wb,{bookType:'xlsx',type:'array'});
+ try{await dl.save({filename:`食事宿泊実績_${M.replace('-','')}.xlsx`,data:new Blob([out])});toast('Excelファイルを保存しました')}
+ catch(e){if(e&&e.code==='declined')return;toast('保存できませんでした')}}
+/* ===== いつものExcelに書き込む（宿泊・食事のマスだけ。計算式・マクロ・他のシートには触らない） ===== */
+const XF={
+ colN:s=>{let n=0;for(const ch of s)n=n*26+ch.charCodeAt(0)-64;return n},
+ esc:s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'),
+ /* 1つのシートXMLに、{"C6":"○",...} を書く。空文字はマスを空にする。無いマスは作る */
+ patchSheet(xml,cells){const byRow={};let changed=0;
+  for(const ref in cells){const m=ref.match(/^([A-Z]+)(\d+)$/);(byRow[m[2]]=byRow[m[2]]||{})[m[1]]=cells[ref]}
+  for(const r in byRow){const re=new RegExp('<row r="'+r+'"[^>]*?(?:/>|>[\\s\\S]*?</row>)');const mm=xml.match(re);
+   if(!mm)throw new Error('行'+r+'が見つかりません');let row=mm[0];
+   if(row.endsWith('/>'))row=row.slice(0,-2)+'></row>';
+   for(const col in byRow[r]){const ref=col+r,v=byRow[r][col];
+    const cre=new RegExp('<c r="'+ref+'"((?:\\s[^>]*?)?)(?:/>|>([\\s\\S]*?)</c>)');const cm=row.match(cre);
+    let attrs=cm?cm[1]:'';if(cm&&/<f[\s>]/.test(cm[2]||''))throw new Error(ref+'は計算式のマスなので書き込みません');
+    const s=(attrs.match(/\ss="\d+"/)||[''])[0];
+    const nc=v===''||v==null?`<c r="${ref}"${s}/>`:`<c r="${ref}"${s} t="inlineStr"><is><t>${XF.esc(v)}</t></is></c>`;
+    if(cm){row=row.replace(cm[0],nc)}else{/* 列の順に差し込む */
+     const all=[...row.matchAll(/<c r="([A-Z]+)\d+"/g)];const after=all.find(x=>XF.colN(x[1])>XF.colN(col));
+     row=after?row.slice(0,after.index)+nc+row.slice(after.index):row.replace('</row>',nc+'</row>')}
+    changed++}
+   xml=xml.replace(mm[0],row)}
+  return {xml,changed}},
+ async fill(JSZip,buf,M,plan){/* plan: [{sheet, cells:{ref:value}}] */
+  const zip=await JSZip.loadAsync(buf);
+  const wb=await zip.file('xl/workbook.xml').async('string');const rels=await zip.file('xl/_rels/workbook.xml.rels').async('string');
+  const target=name=>{const m=wb.match(new RegExp('<sheet\\b[^>]*?\\sname="'+name.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'"[^>]*?\\sr:id="(rId\\d+)"'));if(!m)return null;
+   const t=rels.match(new RegExp('Id="'+m[1]+'"[^>]*Target="([^"]+)"'))||rels.match(new RegExp('Target="([^"]+)"[^>]*Id="'+m[1]+'"'));return t?'xl/'+t[1].replace(/^\/?xl\//,''):null};
+  const rep=[];
+  for(const p of plan){const path=target(p.sheet);if(!path){rep.push({sheet:p.sheet,err:'シートが見つかりません'});continue}
+   const xml=await zip.file(path).async('string');const r=XF.patchSheet(xml,p.cells);zip.file(path,r.xml,{createFolders:false});rep.push({sheet:p.sheet,n:r.changed})}
+  /* 開いたときにExcelが計算し直すようにする */
+  zip.file('xl/workbook.xml',wb.replace(/<calcPr([^>]*?)\s*\/>/,(a,b)=>'<calcPr'+b.replace(/\sfullCalcOnLoad="[^"]*"/,'')+' fullCalcOnLoad="1"/>'),{createFolders:false});
+  const out=await zip.generateAsync({type:'uint8array',compression:'DEFLATE',mimeType:'application/vnd.ms-excel.sheet.macroEnabled.12'});
+  return {out,rep}}
+};
+let JSZP=null,WX=null;
+function loadZ(){if(window.JSZip)return Promise.resolve();if(JSZP)return JSZP;
+ JSZP=new Promise((ok,ng)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';sc.onload=ok;sc.onerror=()=>{JSZP=null;ng(new Error('load'))};document.head.appendChild(sc)});return JSZP}
+/* 書き込む中身を作る。氏名が合わないホームは書かない */
+function wxPlan(wb,M){const n=dim(M),out=[];
+ HIDS.forEach(h=>{const c=cfg(h),sheet=XL[h].tab+M.replace('-',''),sh=wb.Sheets[sheet];
+  if(!sh){out.push({h,sheet,err:'シートが見つかりません'});return}
+  const str=ref=>{const x=sh[ref];return x&&x.v!=null?String(x.v).trim():''};
+  const sc=cI(c.stay),mc=cI(c.meal),cells={},bad=[];let chg=0,erase=0,blank=0;
+  c.slots.forEach((rid,i)=>{let ex=str(cL(sc+i)+4);if(ex==='0')ex='';const ap=rName(rid)||'';
+   if(!(ap===ex||(!ex&&(!rid||ap.startsWith('（氏名なし')))))bad.push(`${cL(sc+i)}4：Excel「${ex||'空欄'}」／アプリ「${ap||'空き'}」`);
+   const z=colStats(h,M,c,i);
+   for(let row=6;row<=36;row++){const k=row-6,inM=k<n;
+    [[sc+i,'st'],[mc+i*2,'b'],[mc+i*2+1,'d']].forEach(([col,f])=>{const ref=cL(col)+row,v=inM?(z[f][k]||''):'';cells[ref]=v;const e=str(ref);
+     if(e!==v){chg++;if(e)erase++}
+     if(inM&&rid&&!v&&`${M}-${pad(k+1)}`<=TODAY){const r=S.res.find(x=>x.id===rid);if(r&&homeOn(r,`${M}-${pad(k+1)}`)===h)blank++}})}});
+  out.push({h,sheet,cells,chg,erase,blank,bad,err:bad.length?'氏名か列の並びがExcelと違います':''})});
+ return out}
+async function readW(file){const m=$('#wmsg');if(m)m.textContent='読み込み中…';
+ try{await loadX()}catch(e){if(m)m.textContent='読み込み用の部品を取得できませんでした。通信できる場所でもう一度お試しください。';return}
+ try{const buf=await file.arrayBuffer();const wb=XLSX.read(buf.slice(0),{type:'array'});
+  if(!monthLoaded(S.month)){if(m)m.textContent='アプリのデータを読み込み中です。少し待ってから、もう一度ファイルを開いてください。';return}
+  WX={M:S.month,file:file.name,buf,wb,at:stamp(),rev:S.rev};render()}
+ catch(e){console.error(e);if(m)m.textContent='このファイルは読めませんでした。いつもの .xlsm を選んでください。'}}
+function vWrite(){const M=S.month;let body='';
+ if(WX&&WX.M===M){const P=wxPlan(WX.wb,M),ok=P.filter(p=>!p.err),tb=ok.reduce((a,p)=>a+p.blank,0);
+  body=`<p class="mut" style="font-size:14px">開いたファイル：${esc(WX.file)}</p>
+  <div class="tw"><table class="t"><thead><tr><th>シート</th><th>結果</th><th class="n">書き換わるマス</th><th class="n">うちExcelの値が変わる</th><th class="n">アプリの未入力</th></tr></thead><tbody>
+  ${P.map(p=>`<tr><td>${esc(p.sheet)}</td><td>${p.err?`<span class="pill wa">書かない</span> ${esc(p.err)}${p.bad&&p.bad.length?`<br><span class="mut" style="font-size:12px">${p.bad.map(esc).join('<br>')}</span>`:''}`:'<span class="pill ok">書き込む</span>'}</td><td class="n">${p.err?'':p.chg}</td><td class="n">${p.err?'':p.erase}</td><td class="n">${p.err?'':p.blank}</td></tr>`).join('')}</tbody></table></div>
+  ${tb?`<div class="lock ng" style="margin-top:10px">今日までの分で、アプリに未入力のマスが ${tb}個あります。そのままだとExcelでも空欄になります。先に「ポチパスと突き合わせ」か月次実績表で埋めることをおすすめします。</div>`:''}
+  <div class="row" style="margin-top:12px"><button class="btn pri" type="button" data-act="wgo" ${ok.length?'':'disabled'}>${svg(I.sheet)}${ok.length}ホーム分を書き込んだファイルを作る</button></div>
+  <p class="mut" style="font-size:13px;margin:8px 0 0">宿泊と食事のマス（6〜36行目）だけを書きます。氏名・単価・計算式・マクロ・本社シート・勤務時間には触りません。元のファイルは変わりません。</p>`}
+ return `<div class="card"><h2>${svg(I.sheet)} いつものExcelに自動で書き込む</h2>
+  <p style="margin:6px 0 10px">${ymJ(M)}のシートが入ったExcelを開くと、アプリの宿泊・食事を書き込んだファイルを作ります。貼り付けの作業はいりません。</p>
+  <label class="drop"><span class="big" style="color:var(--pri)">${svg(I.sheet)}書き込むExcelを開く</span><span class="mut" style="font-size:14px">.xlsm　${ymJ(M)}のシート（例：${esc(XL.nishikujo.tab+M.replace('-',''))}）が必要です</span><input type="file" id="wfile" accept=".xlsm,.xlsx,application/vnd.ms-excel.sheet.macroEnabled.12"></label>
+  <p id="wmsg" class="mut" style="font-size:15px;margin:8px 0 0" role="status"></p>${body}</div>`}
+async function wxGo(){const M=S.month;if(!WX||WX.M!==M)return;const P=wxPlan(WX.wb,M).filter(p=>!p.err);
+ let dl=await getDL();
+ if(!dl){toast('この画面ではファイルを保存できません');return}
+ try{await loadZ()}catch(e){toast('部品を取得できませんでした。通信できる場所でもう一度お試しください');return}
+ try{const r=await XF.fill(JSZip,WX.buf.slice(0),M,P.map(p=>({sheet:p.sheet,cells:p.cells})));
+  const bad=r.rep.filter(x=>x.err);if(bad.length){toast(bad[0].sheet+'：'+bad[0].err);return}
+  const base=WX.file.replace(/\.(xlsm|xlsx)$/i,''),ext=(WX.file.match(/\.(xlsm|xlsx)$/i)||['.xlsm'])[0];const name=`${base}_アプリ記入${ext}`;
+  const z=new JSZip();z.file(name,r.out);const zb=await z.generateAsync({type:'blob',compression:'DEFLATE'});
+  await dl.save({filename:`${base}_アプリ記入.zip`,data:zb});
+  modal(`<h2>${svg(I.ok)} ファイルを作りました</h2><ol class="dl" style="font-size:16px"><li>保存したzipを開いて、中のExcelファイルを取り出す</li><li>Excelで開き、そのまま<b>保存</b>する（合計などを計算し直すため。保存しないと合計が古いままです）</li><li>保存したファイルを「いつものExcelと照合・確定」で開いて、一致を確かめる</li></ol><div class="nav3"><button class="btn pri" type="button" data-act="close">分かりました</button></div>`)}
+ catch(e){if(e&&e.code==='declined')return;console.error(e);toast('ファイルを作れませんでした'+(e&&e.message?'（'+e.message+'）':''))}}
+
+/* ===== 照合・確定（Excelファイルを読んで突き合わせる。ファイルは書き換えない） ===== */
+let XLSXP=null,CHK=null,WB=null;
+function loadX(){if(window.XLSX)return Promise.resolve();if(XLSXP)return XLSXP;
+ XLSXP=new Promise((ok,ng)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';sc.onload=ok;sc.onerror=()=>{XLSXP=null;ng(new Error('load'))};document.head.appendChild(sc)});return XLSXP}
+function compareHome(wb,h,M){
+ const c=cfg(h),name=XL[h].tab+M.replace('-',''),sh=wb.Sheets[name];
+ if(!sh)return {h,name,err:`「${name}」シートが見つかりません`};
+ const n=dim(M),sc=cI(c.stay),mc=cI(c.meal);
+ const raw=(col,row)=>{const x=sh[cL(col)+row];return x?x.v:undefined};
+ const str=(col,row)=>{const v=raw(col,row);return v==null?'':String(v).trim()};
+ const num=(col,row)=>{const v=raw(col,row);return typeof v==='number'?v:(v==null||v===''?0:Number(v))};
+ const stats=c.slots.map((_,i)=>colStats(h,M,c,i));
+ const cells=[],tot=[],names=[];let ncell=0;
+ c.slots.forEach((rid,i)=>{const who=rName(rid)||`${i+1}列目（空き）`;names.push({app:rName(rid)||'（空き）',ex:str(sc+i,4),col:cL(sc+i)});
+  {let ex=str(sc+i,4);if(ex==='0')ex='';const ap=rName(rid)||'';const eq=ap===ex||(!ex&&(!rid||ap.startsWith('（氏名なし')));if(!eq)tot.push(`${cL(sc+i)}4 の氏名：Excelは「${ex||'空欄'}」、アプリは「${ap||'空き'}」（氏名か列の並びが違います）`)}
+  for(let k=0;k<n;k++){const d=`${M}-${pad(k+1)}`,row=ROW0+k;
+   [['宿泊',sc+i,stats[i].st[k]],['朝食',mc+i*2,stats[i].b[k]],['夕食',mc+i*2+1,stats[i].d[k]]].forEach(([f,col,app])=>{ncell++;const ex=str(col,row);if((app||'')!==ex)cells.push(`${md(d)} ${who} ${f}（${cL(col)}${row}）：Excelは「${ex||'空欄'}」、アプリは「${app||'空欄'}」`)})}
+  for(let row=ROW0+n;row<=36;row++)[sc+i,mc+i*2,mc+i*2+1].forEach(col=>{const ex=str(col,row);if(ex)cells.push(`${cL(col)}${row}（月の日数より後の行）に「${ex}」が入っています。Excelの数に入ります`)});
+  const z=stats[i];
+  const chk=(lab,col,row,app)=>{const ex=num(col,row);if(Math.abs(ex-app)>0.0001)tot.push(`${who} ${lab}（${cL(col)}${row}）：Excelは${ex}、アプリは${app}`)};
+  chk('宿泊の合計',sc+i,40,z.r40);chk('朝食の○の数',mc+i*2,37,z.bo);chk('夕食の○の数',mc+i*2+1,37,z.doo);
+  if(rid)[[mc+i*2,0,'朝食',z.fb],[mc+i*2+1,1,'夕食',z.fd]].forEach(([col,k,lab,fee])=>{
+   const pv=raw(col,39);
+   if(pv==null||pv===''){tot.push(`${who} ${lab}：Excelの単価欄（${cL(col)}39）と食費欄（${cL(col)}40）が空欄です。Excelではこの人の${lab}代が計算されていません（アプリの計算では${yen(fee)}）`);return}
+   chk(lab+'の単価',col,39,c.pr[i][k]);chk(lab+'の食費',col,40,fee)});
+ });
+ const fee=stats.reduce((a,z)=>a+z.fee,0);
+ return {h,name,cells,tot,names,ncell,fee,ok:!cells.length&&!tot.length};
+}
+function vCheck(){
+ const M=S.month;
+ const hs=HIDS.map(h=>{const L=S.lock[h+'|'+M];return `<span class="pill ${L?(L.dirty?'wa':'ok'):'mu'}">${XL[h].tab}：${L?(L.dirty?'確定後に訂正あり':'確定済み'):'未確定'}</span>`}).join(' ');
+ let res='';
+ const stale=CHK&&CHK.rev!==S.rev;
+ if(CHK&&CHK.M===M){res=chkSummary(CHK.res,M)+`<p class="mut" style="font-size:14px">読み込んだファイル：${esc(CHK.file)}（${esc(CHK.at)}）</p>`+(stale?`<div class="lock ng">${svg(I.ng).replace('<svg','<svg style="width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2"')} 照合のあとに実績・単価・列の設定が変わりました。この結果は使えません。Excelに貼り直して保存し、もう一度ファイルを開いてください。</div>`:'')+CHK.res.map(r=>{
+  if(r.err)return `<div class="hres bad"><div class="big">${svg(I.ng)}${esc(XL[r.h].tab)}　${esc(r.err)}</div></div>`;
+  const L=S.lock[r.h+'|'+M];
+  return `<div class="hres ${r.ok?'good':'bad'}"><div class="row sp"><div class="big">${svg(r.ok?I.ok:I.ng)}${esc(r.name)}　${r.ok?'一致しました':`違いが ${r.cells.length+r.tot.length} 件あります`}</div>
+   ${r.ok&&!stale?(L&&!L.dirty?'<span class="pill ok">確定済み</span>':`<button class="btn pri" type="button" data-act="lockm" data-h="${r.h}">${svg(I.lock)}この月を確定する</button>`):''}</div>
+   <p class="mut" style="margin:6px 0 0;font-size:15px">マス ${r.ncell}個と、Excelが計算した宿泊合計・○の数・単価・食費を比べました。食費合計 ${yen(r.fee)}</p>
+   ${r.cells.length?`<b style="display:block;margin-top:8px">マスの違い</b><ul class="dl">${r.cells.slice(0,40).map(x=>`<li>${esc(x)}</li>`).join('')}${r.cells.length>40?`<li>ほか ${r.cells.length-40}件</li>`:''}</ul>`:''}
+   ${r.tot.length?`<b style="display:block;margin-top:8px">集計の違い</b><ul class="dl">${r.tot.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}
+   <details style="margin-top:6px"><summary>列の並びを確認（Excelの4行目とアプリ）</summary><div class="tw"><table class="t"><thead><tr><th>列</th><th>Excelの4行目</th><th>アプリの利用者</th></tr></thead><tbody>${r.names.map(x=>`<tr><td>${x.col}</td><td>${esc(x.ex)||'（空欄）'}</td><td>${esc(x.app)}</td></tr>`).join('')}</tbody></table></div><p class="mut" style="font-size:13px">${S.real?'Excelから読み込んだ氏名です。並びが変わっていないか確認してください。':'アプリの氏名とExcelの4行目が同じ並びか確認してください。'}</p></details>
+  </div>`}).join('')}
+ return `<div class="card"><div class="row"><button class="btn" type="button" data-act="mon" data-v="-1">‹ 前月</button><h1>${ymJ(M)}　Excelとの照合</h1><button class="btn" type="button" data-act="mon" data-v="1" ${M>=ymOf(TODAY)?'disabled':''}>翌月 ›</button></div>
+  <div class="row" style="margin-top:10px">${hs}</div></div>
+ ${vPochi()}
+ ${vWrite()}
+ <div class="card"><h2>${svg(I.sheet)} いつものExcelと照合・確定</h2><ol class="dl" style="font-size:16px"><li>上の「自動で書き込む」で作ったファイルを使う（手で貼り付けたファイルでも可）</li><li>Excelで<b>保存</b>する（計算結果を保存するため）</li><li>保存したファイルを下で開く → 6ホーム分を自動で突き合わせ</li><li>「一致しました」のホームを確定する</li></ol>
+  <label class="drop" style="margin-top:12px"><span class="big" style="color:var(--pri)">${svg(I.sheet)}Excelファイルを開く</span><span class="mut" style="font-size:14px">.xlsm / .xlsx　ファイルは読むだけで、書き換えたり送ったりしません</span><input type="file" id="xfile" accept=".xlsm,.xlsx,application/vnd.ms-excel.sheet.macroEnabled.12,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"></label>
+  <p id="xmsg" class="mut" style="font-size:15px;margin:8px 0 0" role="status"></p></div>
+ ${CHK&&CHK.M===M?impCard():''}
+ ${res}`;
+}
+function impCard(){
+ const found=HIDS.filter(h=>WB&&WB.Sheets[XL[h].tab+S.month.replace('-','')]).length;
+ return `<div class="card" style="border-color:var(--pri)"><h2>${svg(I.sheet)} このExcelの氏名で更新する</h2>
+  <p style="margin:0 0 8px">入居者が変わったときなどに使います。各シートの4行目（宿泊の欄）の氏名と、39行目の単価を読み込んで、列の並びもExcelと同じにします。${found}/6シートが見つかりました。</p>
+  <label class="chk"><input type="checkbox" id="impVals" checked> ${ymJ(S.month)}の入力済みの宿泊・食事も取り込む</label>
+  <p class="mut" style="font-size:14px;margin:4px 0 10px">氏名と列の並びは共有保存に保存されます。今アプリにいる人の単価と「基本」はそのまま残り、新しい人だけExcelの単価を使います。ほかの月の実績や確定の記録は消えません。Excelの空欄でアプリの入力が消えることもありません。</p>
+  <button class="btn pri" type="button" data-act="imp0" ${found?'':'disabled'}>氏名を反映する</button></div>`;
+}
+function importExcel(withVals){
+ const M=S.month;let nv=0,nn=0,found=0;
+ HIDS.forEach(h=>{const c=XL[h],sh=WB.Sheets[c.tab+M.replace('-','')];if(!sh)return;found++;
+  const old=cfg(h),sc=cI(c.stay),mc=cI(c.meal),sv=(col,row)=>{const x=sh[cL(col)+row];return x&&x.v!=null?String(x.v).trim():''};
+  const slots=[...Array(c.n)].map(()=>''),pr=old.pr.map(x=>x.slice()),rule=[...Array(c.n)].map(()=>({...R0}));
+  for(let i=0;i<c.n;i++){let nm=sv(sc+i,4);if(nm==='0')nm='';
+   if(!nm){let any=false;for(let row=ROW0;row<=36&&!any;row++)any=!!(sv(sc+i,row)||sv(mc+i*2,row)||sv(mc+i*2+1,row));if(!any)continue;nm=`（氏名なし・${cL(sc+i)}列）`}
+   let r=S.res.find(x=>x.name===nm&&(x.stays||[]).some(t=>t.home===h));
+   if(!r){let id=`e_${h}_${i}`;while(S.res.some(x=>x.id===id))id+='x';r={id,name:nm,stays:[{home:h,from:'2000-01-01',to:''}]};S.res.push(r);nn++}
+   slots[i]=r.id;
+   const j=old.slots.indexOf(r.id);if(j>=0&&old.rule[j])rule[i]={...old.rule[j]};
+   if(j>=0&&old.pr[j])pr[i]=old.pr[j].slice();else [[mc+i*2,0],[mc+i*2+1,1]].forEach(([col,k])=>{const x=sh[cL(col)+'39'];if(x&&typeof x.v==='number')pr[i][k]=x.v});
+   if(withVals&&LOADED[recPath(h,M)])for(let k=1;k<=dim(M);k++){const d=`${M}-${pad(k)}`,row=ROW0+k-1;
+    [['st',sv(sc+i,row)],['b',sv(mc+i*2,row)],['d',sv(mc+i*2+1,row)]].forEach(([f,v])=>{if(v&&get(r.id,d)[f]!==v){const pb=S.by;S.by='Excelから取り込み';setF(r.id,d,f,v);S.by=pb;nv++}})}
+  }
+  const u=S.xcfg[h];const changed=JSON.stringify([u.slots,u.pr])!==JSON.stringify([slots,pr]);
+  u.off=slots.map((id,i)=>!id&&!!(u.off&&u.off[i]));u.slots=slots;u.pr=pr;u.rule=rule;if(changed)invalidate(h);
+ });
+ if(!found){toast('このExcelに該当する月のシートが見つかりませんでした');return}
+ applyRuleInit(S.xcfg,S.res);
+ S.real={file:CHK.file,at:stamp(),M};bump();
+ saveRes(S.res);HIDS.forEach(h=>{if(S.xcfg[h]&&S.xcfg[h].slots)saveCfgHome(h)});cfgWrite({real:S.real});
+ CHK.res=HIDS.map(h=>compareHome(WB,h,M));CHK.rev=S.rev;
+ render();toast(`氏名を反映しました（新しい利用者 ${nn}名${withVals?`・取り込み ${nv}マス`:''}）`);
+}
+async function readX(file){
+ const m=$('#xmsg');if(m)m.textContent='読み込み中…';
+ try{await loadX()}catch(e){if(m)m.textContent='読み込み用の部品を取得できませんでした。通信できる場所でもう一度お試しください。';return}
+ try{const buf=await file.arrayBuffer();const wb=XLSX.read(buf,{type:'array'});WB=wb;
+  if(CFG_OK&&!monthLoaded(S.month)){if(m)m.textContent='アプリのデータを読み込み中です。少し待ってから、もう一度ファイルを開いてください。';return}
+  CHK={M:S.month,file:file.name,at:stamp(),rev:S.rev,res:HIDS.map(h=>compareHome(wb,h,S.month))};
+  if(S.wantImport){S.wantImport=false;render();A.imp0();return}
+  render();
+  const bad=CHK.res.filter(r=>!r.ok).length;toast(bad?`${bad}ホームで違いがあります`:'6ホームとも一致しました')}
+ catch(e){console.error(e);if(m)m.textContent='このファイルは読めませんでした。Excelで保存した .xlsm か .xlsx を選んでください。'}
+}
+
+/* ===== 食材料費の収支（徴収＝食費の実績、支出＝食材の購入） =====
+   残額は「利用者へ返還」か「今後の食材料費に充当（翌月へ繰越）」のどちらかで処理し、記録を残す */
+const FOOD_WARN=1.0; // 残高が当月の徴収額のこの倍を超えたら「多額の累積」として注意（目安・社内で調整）
+function foodIncome(h,M){const c=cfg(h);let t=0;const per={};c.slots.forEach((rid,i)=>{if(!rid)return;const z=colStats(h,M,c,i);per[rid]=z.fee;t+=z.fee});return {total:t,per}}
+const buysOf=(h,M)=>(S.buys[h+'|'+M]||[]).slice().sort((a,b)=>(a.date+a.at)<(b.date+b.at)?-1:1);
+const foodSpend=(h,M)=>buysOf(h,M).filter(x=>!x.void).reduce((a,x)=>a+(+x.amt||0),0);
+function carryIn(h,M){const st=S.foodStart||M;if(M<=st)return {v:0,ok:true,first:M===st};const p=S.fsum[h+'|'+ymAdd(M,-1)];return p?{v:p.carryOut||0,ok:true}:{v:0,ok:false}}
+function foodCalc(h,M){const inc=foodIncome(h,M),sp=foodSpend(h,M),ci=carryIn(h,M);const bal=ci.v+inc.total-sp;const fs=S.fsum[h+'|'+M];
+ const stale=fs&&(fs.income!==inc.total||fs.spend!==sp||fs.carryIn!==ci.v);return {inc,sp,ci,bal,fs,stale}}
+function allocRefund(total,per){const ids=Object.keys(per).filter(k=>per[k]>0);const sum=ids.reduce((a,k)=>a+per[k],0);const out={};if(!sum||total<=0)return out;
+ let used=0;ids.forEach(k=>{out[k]=Math.floor(total*per[k]/sum);used+=out[k]});
+ ids.slice().sort((a,b)=>(total*per[b]/sum-out[b])-(total*per[a]/sum-out[a])||per[b]-per[a]).slice(0,total-used).forEach(k=>out[k]++);return out}
+function vFood(){
+ const M=S.month,all=S.fhome==='all';
+ const head=`<div class="card"><div class="row sp"><div class="row"><button class="btn" type="button" data-act="mon" data-v="-1">‹ 前月</button><h1>${ymJ(M)}　食材料費の収支</h1><button class="btn" type="button" data-act="mon" data-v="1" ${M>=ymOf(TODAY)?'disabled':''}>翌月 ›</button></div>
+  <div class="rs hs">${HIDS.map(h=>`<button type="button" class="${S.fhome===h?'on':''}" data-act="fh" data-v="${h}">${XL[h].tab}</button>`).join('')}<button type="button" class="${all?'on':''}" data-act="fh" data-v="all">6ホーム</button></div></div>
+  <p class="mut" style="font-size:14px;margin:8px 0 0">徴収額＝食事の「○」の数×単価（Excelと同じ計算）。支出＝食材の購入額。残った額は、利用者へ返すか、今後の食材料費に充てます。</p></div>`;
+ if(!monthLoaded(M))return head+`<div class="card">読み込み中です…</div>`;
+ if(all){let T={i:0,s:0,b:0};
+  const rows=HIDS.map(h=>{const f=foodCalc(h,M);T.i+=f.inc.total;T.s+=f.sp;T.b+=f.bal;
+   const st=f.fs?(f.stale?'<span class="pill wa">確定後に変更あり</span>':`<span class="pill ok">確定（${esc(f.fs.mode)}）</span>`):'<span class="pill mu">未確定</span>';
+   return `<tr><td><button class="btn" type="button" data-act="fh" data-v="${h}">${XL[h].tab}</button></td><td class="n">${f.ci.ok?yen(f.ci.v):'<span class="pill wa">前月未確定</span>'}</td><td class="n">${yen(f.inc.total)}</td><td class="n">${yen(f.sp)}</td><td class="n"><b>${yen(f.bal)}</b></td><td>${st}</td></tr>`}).join('');
+  return head+`<div class="card"><div class="tw"><table class="t"><thead><tr><th>ホーム</th><th class="n">前月から</th><th class="n">徴収</th><th class="n">食材購入</th><th class="n">残高</th><th>月末処理</th></tr></thead><tbody>${rows}</tbody><tfoot><tr><td>合計</td><td></td><td class="n">${yen(T.i)}</td><td class="n">${yen(T.s)}</td><td class="n">${yen(T.b)}</td><td></td></tr></tfoot></table></div>
+   <div class="row" style="margin-top:10px"><button class="btn" type="button" data-act="fcopy" data-v="all">${svg(I.copy)}表をコピー</button><button class="btn" type="button" data-act="fcsv" data-v="all">CSVで保存</button></div></div>`}
+ const h=S.fhome,f=foodCalc(h,M),list=buysOf(h,M),fs=f.fs;
+ const warns=[];
+ if(!f.ci.ok)warns.push(`前月（${ymJ(ymAdd(M,-1))}）の収支が確定していないため、「前月から」を0円として計算しています。前月を先に確定してください。`);
+ if(f.inc.total>0&&f.bal>f.inc.total*FOOD_WARN)warns.push(`残高が当月の徴収額を超えています。利用者への返還、または今後の食材料費への充当を検討してください。`);
+ if(f.bal<0)warns.push(`購入額が徴収額を上回っています（不足 ${yen(-f.bal)}）。`);
+ const unr=list.filter(x=>!x.void&&!x.rcpt).length;if(unr)warns.push(`領収書のない購入が ${unr} 件あります。`);
+ const cards=[['前月から',f.ci.v,'mu'],['徴収（食費）',f.inc.total,'pr'],['食材購入',f.sp,'wa'],['残高',f.bal,f.bal<0?'ng':'ok']].map(([t,v,c])=>`<div class="fc ${c}"><span>${t}</span><b>${yen(v)}</b></div>`).join('');
+ const shops=[...new Set(Object.values(S.buys).flat().map(x=>x.shop).filter(Boolean).concat(['タイヘイ']))];
+ const minD=M+'-01',maxD=M===ymOf(TODAY)?TODAY:`${M}-${pad(dim(M))}`;
+ const locked=fs&&!f.stale;
+ const form=`<form class="card" id="buyForm" data-form="buy" novalidate><h2>${svg(I.cart)} 食材の購入を登録</h2>${locked?'<p class="mut">この月は確定済みです。登録すると「確定後に変更あり」になり、確定をやり直す必要があります。</p>':''}
+  <div class="ff"><label>日付<input class="fin" type="date" name="date" min="${minD}" max="${maxD}" value="${M===ymOf(TODAY)?TODAY:maxD}" required></label>
+  <label>購入先<input class="fin" name="shop" list="shopList" maxlength="30" required placeholder="例：タイヘイ"></label><datalist id="shopList">${shops.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>
+  <label>金額（円）<input class="fin" name="amt" inputmode="numeric" maxlength="10" placeholder="例：3280"></label>
+  <label>メモ<input class="fin" name="memo" maxlength="40" placeholder="任意"></label>
+  <label class="chk"><input type="checkbox" name="rcpt" checked> 領収書あり</label></div>
+  <button class="btn pri" type="submit" style="margin-top:10px">登録する</button></form>`;
+ const tbl=`<div class="card"><h2>購入の一覧（${list.filter(x=>!x.void).length}件）</h2>${list.length?`<div class="tw"><table class="t"><thead><tr><th>日付</th><th>購入先</th><th class="n">金額</th><th>領収書</th><th>メモ</th><th>登録</th><th></th></tr></thead><tbody>${list.map(x=>`<tr style="${x.void?'text-decoration:line-through;color:var(--mut)':''}"><td>${esc(md(x.date))}</td><td>${esc(x.shop)}</td><td class="n">${yen(+x.amt||0)}</td><td>${x.rcpt?'あり':'<span class="pill wa">なし</span>'}</td><td>${esc(x.memo||'')}${x.void?`<br><small>取消：${esc(x.void.reason)}（${esc(x.void.by)} ${esc(x.void.at)}）</small>`:''}</td><td><small>${esc(x.by)}<br>${esc(x.at)}</small></td><td>${x.void?'':`<button class="btn" type="button" data-act="bvoid" data-id="${esc(x.id)}">取消</button>`}</td></tr>`).join('')}</tbody><tfoot><tr><td colspan="2">合計</td><td class="n">${yen(f.sp)}</td><td colspan="4"></td></tr></tfoot></table></div>`:'<p class="mut">まだ登録がありません。</p>'}
+  <p class="mut" style="font-size:14px">間違えた登録は消さずに「取消」にします（取消の理由と日時が残ります）。</p></div>`;
+ const close=fs?`<div class="card"><h2>${svg(I.lock)} 月末の処理</h2><div class="lock ${f.stale?'ng':'ok'}">${f.stale?'確定後に、食事の実績か購入が変わりました。確定をやり直してください。':'確定済み'}：${esc(fs.mode)}（${esc(fs.by)} ${esc(fs.at)}）</div>
+  <p>前月から ${yen(fs.carryIn)}＋徴収 ${yen(fs.income)}－購入 ${yen(fs.spend)}＝残高 ${yen(fs.carryIn+fs.income-fs.spend)}　→　返還 ${yen(fs.refund||0)}／翌月へ ${yen(fs.carryOut)}</p>
+  ${fs.refund?`<details><summary>返還の内訳（利用者ごと）</summary><div class="tw"><table class="t"><thead><tr><th>利用者</th><th class="n">当月の食費</th><th class="n">返還額</th></tr></thead><tbody>${Object.entries(fs.per||{}).map(([rid,v])=>`<tr><td>${esc(rName(rid)||rid)}</td><td class="n">${yen((fs.inc||{})[rid]||0)}</td><td class="n">${yen(v)}</td></tr>`).join('')}</tbody></table></div></details>`:''}
+  <div class="row" style="margin-top:8px"><button class="btn" type="button" data-act="fredo">確定をやり直す</button></div></div>`
+  :`<div class="card"><h2>${svg(I.lock)} 月末の処理</h2><p>残高 <b style="font-size:22px">${yen(f.bal)}</b></p>
+  ${f.bal>0?`<div class="row"><button class="btn pri" type="button" data-act="fclose" data-v="返還">残高を利用者へ返還する</button><button class="btn pri" type="button" data-act="fclose" data-v="繰越">今後の食材料費に充てる（翌月へ繰越）</button></div>`
+  :`<button class="btn pri" type="button" data-act="fclose" data-v="${f.bal<0?'不足':'残高なし'}">この月の収支を確定する</button>`}
+  <p class="mut" style="font-size:14px">返還は、当月の食費の割合で利用者ごとに分けます（1円未満は端数の大きい順に調整）。</p></div>`;
+ return head+`${warns.length?`<div class="card" style="border-color:var(--wa)">${warns.map(w=>`<p style="margin:4px 0">${esc(w)}</p>`).join('')}</div>`:''}
+ <div class="fcs">${cards}</div>${form}${tbl}${close}
+ <div class="card"><h2>利用者ごとの徴収額（${ymJ(M)}）</h2><div class="tw"><table class="t"><thead><tr><th>利用者</th><th class="n">食費</th></tr></thead><tbody>${Object.entries(f.inc.per).map(([rid,v])=>`<tr><td>${esc(rName(rid))}</td><td class="n">${yen(v)}</td></tr>`).join('')}</tbody><tfoot><tr><td>合計</td><td class="n">${yen(f.inc.total)}</td></tr></tfoot></table></div>
+ <div class="row" style="margin-top:10px"><button class="btn" type="button" data-act="fcopy" data-v="${h}">${svg(I.copy)}収支報告をコピー</button><button class="btn" type="button" data-act="fcsv" data-v="${h}">収支報告をCSVで保存</button></div>
+ <p class="mut" style="font-size:14px">収支の開始月：${esc(S.foodStart||'未設定（この月から）')}　<button class="lnk" type="button" data-act="fstart">この月を開始月にする</button></p></div>`;
+}
+function foodRows(h,M){
+ if(h==='all'){const r=[['ホーム','前月から','徴収','食材購入','残高','月末処理']];HIDS.forEach(x=>{const f=foodCalc(x,M);r.push([XL[x].tab,f.ci.v,f.inc.total,f.sp,f.bal,f.fs?(f.stale?'確定後に変更あり':'確定・'+f.fs.mode):'未確定'])});return r}
+ const f=foodCalc(h,M),r=[[`食材料費 収支報告　${XL[h].name}　${ymJ(M)}`],[],['前月から',f.ci.v],['徴収（食費）',f.inc.total],['食材購入',f.sp],['残高',f.bal]];
+ if(f.fs)r.push(['処理',f.fs.mode],['返還',f.fs.refund||0],['翌月へ',f.fs.carryOut]);
+ r.push([],['日付','購入先','金額','領収書','メモ','状態']);buysOf(h,M).forEach(x=>r.push([x.date,x.shop,+x.amt||0,x.rcpt?'あり':'なし',x.memo||'',x.void?'取消：'+x.void.reason:'']));
+ r.push([],['利用者','食費','返還額']);Object.entries(f.inc.per).forEach(([rid,v])=>r.push([rName(rid),v,f.fs&&f.fs.per?(f.fs.per[rid]||0):'']));return r}
+
+
+/* ===== 予定（外泊・入院・体験・行事）とカレンダー ===== */
+const PT=[['gaihaku','外泊','外泊'],['nyuin','入院','入院'],['taiken','体験','体験'],['event','行事・通院・メモ','']];
+const ptName=t=>(PT.find(x=>x[0]===t)||[,'予定'])[1];
+const plansOf=h=>Object.entries(S.plan[h]||{}).filter(([,p])=>p&&!p.del).map(([id,p])=>({id,...p}));
+const planHits=(h,d)=>plansOf(h).filter(p=>p.from<=d&&(p.to?d<=p.to:(p.t==='event'?d===p.from:true)));
+function planStay(h,rid,d){const p=plansOf(h).find(p=>p.rid===rid&&p.t!=='event'&&p.from<=d&&(!p.to||d<=p.to));if(!p)return null;
+ const w=(PT.find(x=>x[0]===p.t)||[])[2];if(!w)return null;
+ return {p,st:d===p.from?w+'初日':p.to&&d===p.to?w+'最終日':w+'中'}}
+/* 予定から入る値。外泊・入院中は食事なし、初日は夕食なし、最終日は朝食なし。体験は宿泊だけ */
+function planVal(h,rid,d,f){const ps=planStay(h,rid,d);if(!ps)return null;const t=ps.p.t;if(f==='st')return ps.st;if(t==='taiken')return null;
+ const c=cfg(h),off=(t==='nyuin'&&c.meal_v.includes('入院中'))?'入院中':c.off;
+ if(ps.st.endsWith('中'))return off;if(ps.st.endsWith('初日')&&f==='d')return off;if(ps.st.endsWith('最終日')&&f==='b')return off;return null}
+function planWrite(h,id,obj){const path=`plan/${h}`;CQN++;status();CQ=CQ.then(async()=>{try{const ref=DB.doc(path);let g=await ref.get();
+  if(!g.exists){const l=await ref.acquire({holder:HOLDER,ttlMs:8000});if(!l.acquired)throw {code:'unavailable'};g=await ref.get();if(!g.exists)await ref.set({items:{}})}
+  await ref.update({items:{[id]:obj}});NET.err=''}catch(e){NET.err=(e&&e.code)||'error';toast('予定を保存できませんでした。もう一度操作してください')}finally{CQN--;status()}});return CQ}
+function subPlan(h){const path=`plan/${h}`;if(SUBS[path])return;SUBS[path]=DB.doc(path).onSnapshot(snap=>{S.plan[h]=snap.exists?{...(snap.data().items||{})}:{};if(!snap.metadata.fromCache)LOADED[path]=true;renderSoon()},e=>{NET.err=e.code;status()})}
+/* 予定を、入力できる日（明日まで）の空欄にだけ入れる。入力済みは変えない */
+function planApply(h,p){if(p.t==='event'||!p.rid)return 0;const r=S.res.find(x=>x.id===p.rid);if(!r)return 0;let k=0;
+ const end=p.to&&p.to<TOMORROW?p.to:TOMORROW;for(let d=p.from;d<=end;d=addD(d,1)){if(homeOn(r,d)!==h)continue;const L=S.lock[h+'|'+ymOf(d)];if(L&&!L.dirty)continue;if(!monthLoadedH(h,ymOf(d)))continue;
+  (MEAL_V2?['st']:['st','b','d']).forEach(f=>{const v=planVal(h,r.id,d,f);if(v&&!get(r.id,d)[f]){setF(r.id,d,f,v,'plan');k++}})}return k}
+const monthLoadedH=(h,M)=>!!LOADED[recPath(h,M)];
+function dayStat(h,d){const c=cfg(h);let n=0,dn=0;c.slots.filter(Boolean).forEach(id=>{const r=S.res.find(x=>x.id===id);if(!r||homeOn(r,d)!==h)return;['st','b','d'].forEach(f=>{n++;if(get(id,d)[f])dn++})});return {n,dn}}
+function vCal(){const h=S.home,M=S.cmonth||ymOf(TODAY),n=dim(M),first=wd(`${M}-01`);
+ const can=M<=ymOf(TODAY),ld=can&&monthLoadedH(h,M);
+ let cells='';for(let i=0;i<first;i++)cells+='<div class="cd em"></div>';
+ for(let i=1;i<=n;i++){const d=`${M}-${pad(i)}`,fut=d>TOMORROW,ps=planHits(h,d);let stt='';
+  if(!fut&&ld){const z=dayStat(h,d);stt=z.n===0?'':z.dn===z.n?'<span class="cs ok">済</span>':`<span class="cs ${z.dn?'wa':'ng'}">残${z.n-z.dn}</span>`}
+  const chips=ps.slice(0,3).map(p=>`<span class="cp2 ${p.t}">${p.t==='event'?esc(p.memo||'予定'):esc(rName(p.rid)||'')+' '+esc(ptName(p.t))}</span>`).join('')+(ps.length>3?`<span class="cp2 more">ほか${ps.length-3}</span>`:'');
+  cells+=`<button type="button" class="cd ${d===TODAY?'td':''} ${wd(d)===0||HOL.has(d)?'sun':wd(d)===6?'sat':''} ${fut?'fu':''}" data-act="cday" data-d="${d}"><span class="cn">${i}</span>${stt}<span class="cps2">${chips}</span></button>`}
+ return `<div class="card"><div class="row sp"><div class="row"><button class="btn" type="button" data-act="cmon" data-v="-1">‹ 前月</button><h2 style="margin:0 6px">${ymJ(M)}</h2><button class="btn" type="button" data-act="cmon" data-v="1" ${M>=ymAdd(ymOf(TODAY),3)?'disabled':''}>翌月 ›</button></div>
+  <button class="btn pri" type="button" data-act="padd">＋ 予定を追加</button></div>
+  <p class="mut" style="font-size:13px;margin:8px 0 0">日付を押すと、その日の内容を見たり入力へ移ったりできます。<span class="cs ok">済</span> 入力が終わった日　<span class="cs wa">残</span> 入力がまだ残っている日</p></div>
+ <div class="cal"><div class="cw">${[...WD].map((w,i)=>`<span class="${i===0?'sun':i===6?'sat':''}">${w}</span>`).join('')}</div><div class="cg">${cells}</div></div>
+ ${planList(h,M)}`}
+function planList(h,M){const s=`${M}-01`,e=`${M}-${pad(dim(M))}`;const ps=plansOf(h).filter(p=>p.from<=e&&(!p.to||p.to>=s)).sort((a,b)=>a.from<b.from?-1:1);
+ return `<div class="card"><h2>${ymJ(M)}の予定（${ps.length}件）</h2>${ps.length?`<div class="tw"><table class="t"><thead><tr><th>種類</th><th>利用者</th><th>期間</th><th>メモ</th><th></th></tr></thead><tbody>${ps.map(p=>`<tr><td><span class="cp2 ${p.t}">${esc(ptName(p.t))}</span></td><td>${esc(rName(p.rid)||'ホーム全体')}</td><td>${md(p.from)}${p.to&&p.to!==p.from?` 〜 ${md(p.to)}`:p.t!=='event'&&!p.to?' 〜 未定':''}</td><td>${esc(p.memo||'')}</td><td class="n" style="white-space:nowrap"><button class="btn sm" type="button" data-act="padd" data-id="${p.id}">変更</button> <button class="btn sm" type="button" data-act="pdel" data-id="${p.id}">削除</button></td></tr>`).join('')}</tbody></table></div>`:'<p class="mut">この月の予定はまだありません。</p>'}</div>`}
+function dayModal(d){const h=S.home,c=cfg(h),ps=planHits(h,d),fut=d>TOMORROW;
+ const rs=c.slots.filter(Boolean).map(id=>S.res.find(x=>x.id===id)).filter(r=>r&&homeOn(r,d)===h);
+ const rows=rs.map(r=>{const o=get(r.id,d),ps2=planStay(h,r.id,d);return `<tr><td>${esc(r.name)}</td><td>${esc(o.st||'')}${!o.st&&ps2?`<span class="mut">（予定：${esc(ps2.st)}）</span>`:''}</td><td>${esc(o.b||'')}</td><td>${esc(o.d||'')}</td></tr>`}).join('');
+ modal(`<h2>${md(d)}　${esc(XL[h].name)}</h2>
+ ${ps.length?`<div style="margin:6px 0 10px">${ps.map(p=>`<div class="row" style="margin:4px 0"><span class="cp2 ${p.t}">${esc(ptName(p.t))}</span><span>${esc(rName(p.rid)||'ホーム全体')} ${esc(p.memo||'')}</span></div>`).join('')}</div>`:''}
+ ${fut?'<p class="mut">まだ入力できない日です（明日の分まで入力できます）。</p>':`<div class="tw"><table class="t"><thead><tr><th>利用者</th><th>宿泊</th><th>朝食</th><th>夕食</th></tr></thead><tbody>${rows||'<tr><td colspan="4">在籍している利用者はいません</td></tr>'}</tbody></table></div>`}
+ <div class="nav3" style="flex-wrap:wrap"><button class="btn" type="button" data-act="close">閉じる</button><button class="btn" type="button" data-act="padd" data-d="${d}">＋ この日に予定を追加</button>${d<=TODAY?`<button class="btn pri" type="button" data-act="cgo" data-d="${d}">この日の夜の入力へ</button>`:''}</div>`)}
+function planModal(id,d0){const h=S.home,p=id?(S.plan[h]||{})[id]:null,t=p?p.t:'gaihaku';
+ const rs=S.res.filter(r=>r.stays.some(s=>s.home===h&&(!s.to||s.to>=addD(TODAY,-62))));
+ modal(`<h2>${p?'予定を変更':'予定を追加'}　${esc(XL[h].name)}</h2>
+ <div class="ff" style="margin:10px 0">
+  <label>種類<select class="fin" id="pT">${PT.map(([k,n])=>`<option value="${k}" ${k===t?'selected':''}>${n}</option>`).join('')}</select></label>
+  <label>利用者<select class="fin" id="pR"><option value="">ホーム全体（行事など）</option>${rs.map(r=>`<option value="${r.id}" ${p&&p.rid===r.id?'selected':''}>${esc(r.name)}</option>`).join('')}</select></label>
+  <label>開始日（出発・入院した日）<input class="fin" type="date" id="pF" value="${esc(p?p.from:(d0||TODAY))}"></label>
+  <label>終了日（帰った日・未定なら空欄）<input class="fin" type="date" id="pTo" value="${esc(p&&p.to||'')}"></label>
+  <label>メモ<input class="fin" id="pM" maxlength="40" value="${esc(p&&p.memo||'')}" placeholder="例：実家へ帰省／○○病院"></label>
+ </div>
+ <p class="mut" style="font-size:13px">外泊・入院は、開始日が「初日」（夕食なし）、間の日が「中」（朝夕なし）、終了日が「最終日」（朝食なし）として入ります。明日までの空欄にはすぐ入り、先の日は入力するときに「基本」として入ります。入力済みのマスは変えません。</p>
+ <div class="nav3"><button class="btn" type="button" data-act="close">やめる</button><button class="btn pri" type="button" data-act="psave" data-id="${id||''}">保存する</button></div>`)}
+function planSave(id){const h=S.home,t=$('#pT').value,rid=$('#pR').value,from=$('#pF').value,to=$('#pTo').value,memo=($('#pM').value||'').trim();
+ if(!from){toast('開始日を入れてください');return}if(to&&to<from){toast('終了日が開始日より前です');return}
+ if(t!=='event'&&!rid){toast('外泊・入院・体験は利用者を選んでください');return}
+ if(t==='event'&&!memo){toast('行事・通院などは、メモに内容を入れてください');return}
+ if(t!=='event'&&plansOf(h).some(q=>q.id!==id&&q.rid===rid&&q.t!=='event'&&q.from<=(to||'9999')&&(!q.to||q.to>=from))){toast('同じ利用者の外泊・入院・体験の予定と期間が重なっています');return}
+ const nid=id||('p'+Date.now().toString(36));const obj={t,rid,from,to,memo,by:S.by||TRIAL_BY,at:stamp(),del:false};
+ S.plan[h]={...(S.plan[h]||{}),[nid]:obj};planWrite(h,nid,obj);const k=planApply(h,{...obj,id:nid});closeM();render();
+ toast(`予定を保存しました${k?`（入力欄に ${k}か所 入れました）`:''}`)}
+
+/* ===== 利用者の登録・編集、列の追加・削除 ===== */
+function resModal(h,i,rid){const r=rid&&S.res.find(x=>x.id===rid);const M=S.month;
+ const st=r?(r.stays.find(x=>x.home===h&&x.from<=`${M}-${pad(dim(M))}`&&(!x.to||x.to>=`${M}-01`))||r.stays.find(x=>x.home===h)):null;
+ const sc=cI(XL[h].stay);
+ modal(`<h2>${r?'利用者の氏名・入退居':'新しい利用者を登録'}</h2><p class="mut">${esc(XL[h].name)}・Excelの ${cL(sc+i)} 列（4行目の氏名と同じにしてください）</p>
+ <div class="ff" style="margin:10px 0">
+  <label>氏名<input class="fin" id="rmName" maxlength="20" value="${esc(r?r.name:'')}" placeholder="例：山田" autocomplete="off"></label>
+  <label>入居日<input class="fin" id="rmFrom" type="date" value="${esc(st?(st.from<'2001-01-01'?'':st.from):`${M}-01`)}"></label>
+  <label>退居日（いる間は空欄）<input class="fin" id="rmTo" type="date" value="${esc(st&&st.to||'')}"></label>
+ </div>
+ <p class="mut" style="font-size:13px">${r?'氏名を変えても、入力済みの記録はそのまま残ります。':'入居日より前、退居日より後のマスは入力できなくなります。'}</p>
+ <div class="nav3"><button class="btn" type="button" data-act="close">やめる</button><button class="btn pri" type="button" data-act="resok" data-h="${h}" data-i="${i}" data-r="${rid||''}">${r?'保存する':'登録する'}</button></div>`);
+ setTimeout(()=>{const e=$('#rmName');e&&e.focus()},50)}
+function resSave(h,i,rid){const name=($('#rmName').value||'').replace(/\s+/g,' ').trim(),from=$('#rmFrom').value,to=$('#rmTo').value;
+ if(!name){toast('氏名を入力してください');return}
+ if(to&&from&&to<from){toast('退居日が入居日より前になっています');return}
+ if(S.res.some(x=>x.id!==rid&&x.name===name&&x.stays.some(s=>s.home===h&&(!s.to||s.to>=`${S.month}-01`)))){toast('同じホームに同じ氏名の人がいます');return}
+ const u=S.xcfg[h];
+ if(rid){const r=S.res.find(x=>x.id===rid);const st=r.stays.find(x=>x.home===h&&x.from<=`${S.month}-${pad(dim(S.month))}`&&(!x.to||x.to>=`${S.month}-01`))||r.stays.find(x=>x.home===h);
+  const ch=r.name!==name||(st&&((st.from<'2001-01-01'?'':st.from)!==from||(st.to||'')!==to));r.name=name;if(st){st.from=from||'2000-01-01';st.to=to}
+  if(ch)invalidate(h)}
+ else{let id='n_'+Date.now().toString(36);S.res.push({id,name,stays:[{home:h,from:from||'2000-01-01',to}]});
+  if(u.slots[i]){toast('この列には別の人が入っています');return}u.slots[i]=id;u.off[i]=false;invalidate(h);saveCfgHome(h)}
+ saveRes(S.res);closeM();render();toast(rid?'保存しました':`${name}さんを登録しました`)}
+/* ===== 総務向け：利用者別の月次実績・修正履歴・照合のまとめ・お知らせの準備（2026-12-19） ===== */
+const FLAB={st:'宿泊',b:'朝食',d:'夕食'};
+function resMonthModal(h,i){const M=S.month,c=cfg(h),rid=c.slots[i];if(!rid)return;const r=S.res.find(x=>x.id===rid);if(!monthLoaded(M)){toast('読み込み中です');return}
+ const z=colStats(h,M,c,i),n=dim(M);let rows='',chg=0;
+ for(let k=0;k<n;k++){const d=`${M}-${pad(k+1)}`,o=get(rid,d),inH=r&&homeOn(r,d)===h,hc=(o.h||[]).length;chg+=hc;
+  rows+=`<tr class="${wd(d)===0||HOL.has(d)?'sun':wd(d)===6?'sat':''}"><td>${k+1}（${WD[wd(d)]}）</td>${inH?['st','b','d'].map(f=>`<td>${o[f]?esc(o[f]):(d<=TODAY?'<span class="pill wa">未入力</span>':'')}</td>`).join(''):'<td colspan="3" class="mut">在籍していない日</td>'}<td class="n">${hc?hc+'回':''}</td></tr>`}
+ modal(`<h2>${esc(rName(rid))}さん　${ymJ(M)}の実績</h2><p class="mut">${esc(XL[h].name)}・${cL(cI(c.stay)+i)}列</p>
+ <div class="kpis" style="grid-template-columns:repeat(3,minmax(0,1fr));margin:8px 0"><div class="kpi"><span>宿泊日数</span><b>${z.r40}日</b></div><div class="kpi"><span>朝食・夕食の○</span><b>${z.bo}・${z.doo}</b></div><div class="kpi"><span>食費（アプリの計算）</span><b>${yen(z.fee)}</b><small>単価 ${c.pr[i][0]}円・${c.pr[i][1]}円</small></div></div>
+ <div class="tw" style="max-height:55vh;overflow:auto"><table class="t"><thead><tr><th>日</th><th>宿泊</th><th>朝食</th><th>夕食</th><th class="n">修正</th></tr></thead><tbody>${rows}</tbody></table></div>
+ <p class="mut" style="font-size:13px">今日までの未入力 ${z.blank}マス・修正 ${chg}回。修正の中身は、月次実績表の下の「修正履歴」で見られます。</p>
+ <div class="nav3"><button class="btn pri" type="button" data-act="close">閉じる</button></div>`)}
+function histList(h,M){const c=cfg(h),out=[];
+ c.slots.forEach(rid=>{if(!rid)return;for(let k=1;k<=dim(M);k++){const d=`${M}-${pad(k)}`,o=S.rec[rid+'|'+d];if(!o||!o.h)continue;o.h.forEach(x=>out.push({d,rid,...x}))}});
+ Object.keys(S.rec).forEach(k=>{const[rid,d]=k.split('|');if(ymOf(d)!==M||c.slots.includes(rid))return;const r=S.res.find(x=>x.id===rid);if(!r||homeOn(r,d)!==h)return;(S.rec[k].h||[]).forEach(x=>out.push({d,rid,...x}))});
+ return out.sort((a,b)=>String(b.at).localeCompare(String(a.at)))}
+function vHist(){if(S.sum)return '';const h=S.home,M=S.month;if(!monthLoaded(M))return '';const L=histList(h,M),lim=S.histAll?L.length:30,lk=S.lock[h+'|'+M];
+ return `<details class="card" ${S.histOpen?'open':''} data-k="histOpen"><summary><b>修正履歴</b>　${esc(XL[h].name)}・${ymJ(M)}　<span class="pill ${L.length?'wa':'mu'}">${L.length}件</span>${lk&&lk.dirty?'<span class="pill wa" style="margin-left:6px">確定後に訂正あり</span>':''}</summary>
+ <p class="mut" style="font-size:13px;margin:6px 0">一度入れたマスを変えた記録です（新しい順）。はじめての入力は入りません。</p>
+ ${L.length?`<div class="tw"><table class="t"><thead><tr><th>変更した時刻</th><th>日付</th><th>利用者</th><th>項目</th><th>前</th><th>後</th><th>入力者</th></tr></thead><tbody>${L.slice(0,lim).map(x=>`<tr><td>${esc(x.at)}</td><td>${md(x.d)}</td><td>${esc(rName(x.rid))}</td><td>${FLAB[x.f]||esc(x.f)}</td><td>${esc(x.from||'（空欄）')}</td><td>${esc(x.to||'（空欄）')}</td><td>${esc(x.by||'')}</td></tr>`).join('')}</tbody></table></div>${L.length>lim?`<button class="btn sm" type="button" data-act="histall">残り ${L.length-lim}件も見る</button>`:''}`:'<p>この月の修正はありません。</p>'}</details>`}
+function chkSummary(res,M){return `<div class="card"><h2>照合のまとめ（${ymJ(M)}）</h2><div class="tw"><table class="t"><thead><tr><th>ホーム</th><th>結果</th><th class="n">マスの違い</th><th class="n">単価・食費の違い</th><th class="n">その他の集計</th><th>確定</th></tr></thead><tbody>${res.map(r=>{const L=S.lock[r.h+'|'+M];
+  if(r.err)return `<tr><td>${esc(XL[r.h].tab)}</td><td><span class="pill wa">確認できない</span> ${esc(r.err)}</td><td></td><td></td><td></td><td></td></tr>`;
+  const pr=r.tot.filter(t=>/単価|食費/.test(t)).length,ot=r.tot.length-pr;
+  return `<tr><td>${esc(XL[r.h].tab)}</td><td>${r.ok?'<span class="pill ok">一致</span>':'<span class="pill wa">違いあり</span>'}</td><td class="n">${r.cells.length||'—'}</td><td class="n">${pr||'—'}</td><td class="n">${ot||'—'}</td><td>${L?(L.dirty?'<span class="pill wa">訂正あり</span>':'<span class="pill ok">確定済み</span>'):'<span class="pill mu">未確定</span>'}</td></tr>`}).join('')}</tbody></table></div>
+  <p class="mut" style="font-size:13px;margin:6px 0 0">「単価・食費の違い」は、アプリとExcelの39行目（単価）・40行目（食費）が違う場合です。単価はアプリでもExcelでも勝手には直しません。どちらが正しいか確かめてから直してください。</p></div>`}
+/* お知らせの準備（送信はしません）。通知を自動で送るときは、同じ数え方を使います */
+function noticeData(){const T=TODAY,b=new Date().getHours()<12?addD(T,-1):T,nx=addD(b,1),M=ymOf(T),PM=ymAdd(M,-1);const night=[],month=[],unlocked=[],planned=[];
+ HIDS.forEach(h=>{const c=cfg(h);const miss=[];c.slots.filter(Boolean).forEach(id=>{const r=S.res.find(x=>x.id===id);if(!r)return;const f=[];
+   if(homeOn(r,b)===h){const o=get(id,b);if(!o.d)f.push('夕食');if(!o.st)f.push('宿泊')}if(homeOn(r,nx)===h&&!get(id,nx).b)f.push('朝食');if(f.length)miss.push(`${r.name}さん ${f.join('・')}`)});
+  if(miss.length)night.push({h,miss});
+  if(MEAL_V2){let n=0;c.slots.filter(Boolean).forEach(id=>{for(let d=addD(T,-7);d<=nx;d=addD(d,1))if(isPlanVal(id,d,'st'))n++});if(n)planned.push({h,n})}
+  if(monthLoaded(M)){const bl=c.slots.reduce((a,_,i)=>a+colStats(h,M,c,i).blank,0);if(bl)month.push({h,n:bl})}
+  const L=S.lock[h+'|'+PM];if(LOADED[recPath(h,PM)]&&(!L||L.dirty))unlocked.push({h,dirty:!!(L&&L.dirty)})});
+ return {at:stamp(),night:{date:b,list:night},month:{M,list:month},prev:{M:PM,list:unlocked},planned}}
+function noticeText(n){const L=[];const nn=n.night.list.reduce((a,x)=>a+x.miss.length,0);
+ L.push(nn?`昨夜（${md(n.night.date)}）の入力漏れ：${nn}名`:`昨夜（${md(n.night.date)}）の入力はすべて済んでいます`);
+ n.night.list.forEach(x=>L.push(`・${XL[x.h].tab}：${x.miss.join('、')}`));
+ if(n.month.list.length)L.push(`${ymJ(n.month.M)}の未入力（今日まで）：`+n.month.list.map(x=>`${XL[x.h].tab} ${x.n}マス`).join('、'));
+ if(n.planned&&n.planned.length)L.push('予定から入ったまま確認していない宿泊（この1週間）：'+n.planned.map(x=>`${XL[x.h].tab} ${x.n}件`).join('、'));
+ if(n.prev.list.length)L.push(`${ymJ(n.prev.M)}の確定がまだ：`+n.prev.list.map(x=>XL[x.h].tab+(x.dirty?'（訂正あり）':'')).join('、'));
+ return L.join('\n')}
+function vNotice(){if(!monthLoaded(ymOf(TODAY)))return '';const n=noticeData(),t=noticeText(n);
+ return `<div class="card"><div class="chd"><h2>お知らせの準備</h2><span class="pill mu">送信はまだしません</span></div>
+ <p class="mut" style="font-size:13px;margin:0 0 8px">未入力・入力漏れ・前月の未確定を数えて、お知らせの文を作ります。いまは画面に出すだけで、メールやLINEには送りません。</p>
+ <pre style="white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:10px;font:14px/1.7 inherit;margin:0">${esc(t)}</pre>
+ <div class="row" style="margin-top:8px"><button class="btn sm" type="button" data-act="ncopy">文をコピー</button></div></div>`}
+
+/* ===== ダッシュボード（管理者向け：全ホームの状況） ===== */
+function homeResToday(h,d){const c=cfg(h);return c.slots.filter(Boolean).map(id=>S.res.find(r=>r.id===id)).filter(r=>r&&homeOn(r,d)===h)}
+function vDash(){
+ const M=ymOf(TODAY),PM=ymAdd(M,-1);
+ if(!monthLoaded(M))return `<div class="card">読み込み中です…</div>`;
+ let need=0,done=0,blankAll=0,lockN=0,balT=0,people=0;const todo=[];
+ const rows=HIDS.map(h=>{const c=cfg(h),rs=homeResToday(h,TODAY);people+=rs.length;
+  let n=0,dn=0;rs.forEach(r=>{const o=get(r.id,TODAY);['st','b','d'].forEach(f=>{n++;if(o[f])dn++})});need+=n;done+=dn;
+  const blank=c.slots.reduce((a,_,i)=>a+colStats(h,M,c,i).blank,0);blankAll+=blank;
+  const pl=S.lock[h+'|'+PM];const plOk=pl&&!pl.dirty;if(plOk)lockN++;
+  const pct=n?Math.round(dn/n*100):0;
+  if(blank)todo.push([h,'sheet',`${XL[h].name}：今月の未入力 ${blank}件`]);
+  if(!plOk&&LOADED[recPath(h,PM)]!==undefined)todo.push([h,'check',`${XL[h].name}：${ymJ(PM)}分の照合・確定が${pl&&pl.dirty?'やり直しになっています':'まだです'}`]);
+  return `<tr><td><b>${esc(XL[h].name)}</b></td><td class="n">${rs.length}名</td>
+   <td><div class="meter"><i style="width:${pct}%"></i></div><span class="mtx">${dn}/${n}</span></td>
+   <td class="n">${blank?`<span class="pill wa">${blank}</span>`:'<span class="pill ok">0</span>'}</td>
+   <td>${plOk?'<span class="pill ok">確定済み</span>':pl&&pl.dirty?'<span class="pill wa">再照合</span>':'<span class="pill mu">未確定</span>'}</td>
+   <td class="n"><button class="btn sm" type="button" data-act="dgo" data-h="${h}" data-v="sheet">月次表</button></td></tr>`}).join('');
+ const pct=need?Math.round(done/need*100):0;
+ const kpi=(t,v,s,cls='')=>`<div class="kpi ${cls}"><span>${t}</span><b>${v}</b><small>${s}</small></div>`;
+ return `<div class="ph1"><div><h1>ダッシュボード</h1><p class="mut">${md(TODAY)} 時点・6ホーム</p></div></div>
+ <div class="kpis">${kpi('本日の入力',pct+'%',`${done} / ${need} 項目`,pct===100?'ok':'')}${kpi('今月の未入力',blankAll+'件','今日までの空欄',blankAll?'wa':'ok')}${kpi(`${ymJ(PM)}の確定`,`${lockN} / ${HIDS.length}`,'Excel照合済みのホーム',lockN===HIDS.length?'ok':'')}</div>
+ <div class="grid2"><div class="card"><div class="chd"><h2>ホーム別の状況</h2><span class="mut">利用者 ${people}名</span></div>
+  <div class="tw"><table class="t dt"><thead><tr><th>ホーム</th><th class="n">利用者</th><th>本日の入力</th><th class="n">今月未入力</th><th>${ymJ(PM)}</th><th></th></tr></thead><tbody>${rows}</tbody></table></div></div>
+ <div class="card"><div class="chd"><h2>要対応</h2><span class="pill ${todo.length?'wa':'ok'}">${todo.length}件</span></div>
+  ${todo.length?`<ul class="todo">${todo.slice(0,8).map(([h,v,t])=>`<li><span>${esc(t)}</span><button class="btn sm" type="button" data-act="dgo" data-h="${h}" data-v="${v}">開く</button></li>`).join('')}${todo.length>8?`<li class="mut">ほか ${todo.length-8}件</li>`:''}</ul>`:'<p class="mut">対応が必要な項目はありません。</p>'}</div></div>`+vNotice()+(GASMODE&&GAS.user&&GAS.user.lv>=4&&GAS.user.all?`<div class="card"><h3>データの移行（システム管理者）</h3><p>Claude版から書き出したデータ（.json）を読み込みます。すでにあるデータは上書きしません。</p><input type="file" id="gasImp" accept=".json,application/json"></div>`:'');
+}
+
+/* ===== 1マス入力（下から出る選択パネル） ===== */
+let cur=null;
+function openPick(rid,d,f){
+ const h=S.home,c=cfg(h),r=S.res.find(x=>x.id===rid),o=get(rid,d),opts=f==='st'?STAY:c.meal_v;cur={rid,d,f};
+ const rk=f==='b'?'rb':'rd';
+ const hist=o.h.filter(x=>x.f===f).slice(-3).reverse();
+ const nb=step=>{const n=addD(d,step);return ymOf(n)===S.month&&editable(r,h,n)};
+ modal(`<div class="ph"><span class="d">${md(d)}</span><span class="tag ${f==='d'?'dd':f}">${f==='st'?svg(I.bed)+'宿泊':f==='b'?svg(I.sun)+'朝食':svg(I.moon)+'夕食'}</span><b style="font-size:19px">${esc(r.name)}</b></div>
+ ${d===TODAY&&f==='b'?'<p class="mut" style="margin:0 0 8px">今日の朝食です。夜勤で「明日の朝食」を入れるときは翌日の行です。</p>':''}
+ ${f!=='st'&&baseVal(h,rid,d,f)==='無'?`<p class="mut" style="margin:0 0 8px">この人のこの日の基本は「無」です。</p>`:''}
+ <div class="ops">${opts.map(v=>`<button type="button" class="${o[f]===v?'on':''}" data-act="pick" data-v="${esc(v)}">${esc(v)}</button>`).join('')}<button type="button" class="clr" data-act="pick" data-v="">空欄に戻す</button></div>
+ ${f!=='st'&&o[f]==='無'?`<div style="margin-top:10px"><b style="font-size:15px">欠食の理由（任意）</b><div class="rs">${REASON.map(x=>`<button type="button" class="${o[rk]===x?'on':''}" data-act="reason" data-v="${x}">${x}</button>`).join('')}</div></div>`:''}
+ <label class="chk"><input type="checkbox" id="advChk" ${S.adv?'checked':''}> 選んだら次の日へ進む</label>
+ <div class="nav3"><button class="btn" type="button" data-act="pnav" data-v="-1" ${nb(-1)?'':'disabled'}>‹ 前の日</button><button class="btn" type="button" data-act="close">閉じる</button><button class="btn" type="button" data-act="pnav" data-v="1" ${nb(1)?'':'disabled'}>次の日 ›</button></div>
+ <div class="hist">${o.by?`入力：${esc(o.by)}　${esc(o.at)}`:'まだ入力されていません'}${hist.length?`<br>訂正履歴：${hist.map(x=>`${esc(x.at)} ${esc(x.from||'空欄')}→${esc(x.to||'空欄')}（${esc(x.by)}）`).join(' ／ ')}`:''}</div>`);
+}
+function autoOff(rid,d,v){
+ if(MEAL_V2){const hi=mealHint(S.home,rid,d,'b')||mealHint(S.home,rid,d,'d');if(hi&&v)toast(hi.k==='cand'?`${v}です。食事に「${hi.v}」の候補を出しました。確かめて押してください`:`${v}です。朝食・夕食を食べたか確かめて入力してください`);
+  const o2=get(rid,d);if(OFFS.includes(v)&&(o2.b==='○'||o2.d==='○'))setTimeout(()=>toast(`注意：${v}なのに食事が「○」の所があります（入力は消していません）`),2500);return}
+ const c=cfg(S.home);let ch=[];const o=get(rid,d);
+ const word=v==='入院中'&&c.meal_v.includes('入院中')?'入院中':c.off;
+ if(['外泊中','入院中','利用なし'].includes(v)){if(!o.b){setF(rid,d,'b',word);ch.push('朝食')}if(!o.d){setF(rid,d,'d',word);ch.push('夕食')}}
+ if(ch.length)toast(`空欄だった${ch.join('・')}を「${word}」にしました`);
+ if(OFFS.includes(v)&&(o.b==='○'||o.d==='○'))setTimeout(()=>toast(`注意：${v}なのに食事が「○」の所があります（入力は消していません）`),2500);
+}
+/* 食事の候補（中日・利用なし）と要確認（初日・最終日）。ボタン入力・カレンダー共通 */
+function mealHint(h,rid,d,f){if(!MEAL_V2||f==='st')return null;const ps=planStay(h,rid,d);const st=get(rid,d).st||(ps?ps.st:'');if(!st)return null;
+ const c=cfg(h),off=(st.startsWith('入院')&&c.meal_v.includes('入院中'))?'入院中':c.off;const fromPlan=!get(rid,d).st;
+ if(st.startsWith('体験'))return null;
+ if(st.endsWith('中')||st==='利用なし')return {k:'cand',v:off,why:st+(fromPlan?'（予定）':'')};
+ if(st.endsWith('初日')||st.endsWith('最終日'))return {k:'ask',why:st+(fromPlan?'（予定）':'')};return null}
+const isPlanVal=(rid,d,f)=>{const o=get(rid,d);return !!(MEAL_V2&&o.ps&&o.ps[f]===1&&o[f])};
+function hintHtml(h,rid,d,f){const hi=mealHint(h,rid,d,f);if(!hi)return '';
+ return hi.k==='cand'?`<div class="hint">候補：「${esc(hi.v)}」（${esc(hi.why)}） <button type="button" class="btn sm" data-act="tset" data-r="${rid}" data-d="${d}" data-f="${f}" data-v="${esc(hi.v)}">候補で確定</button></div>`
+  :`<div class="hint ask">要確認：${esc(hi.why)}です。食べたかどうかを押してください</div>`}
+function warnMeal(rid,d,f,v){if(f!=='st'&&v==='○'){const st=get(rid,d).st;if(OFFS.includes(st))toast(`注意：${md(d)}は「${st}」なのに食事が「○」です（このまま保存しました）`)}}
+
+/* ===== 共通部品 ===== */
+function modal(h){$('#mbox').innerHTML=h;$('#modal').classList.add('on');$('#mbox').focus()}
+function closeM(){$('#modal').classList.remove('on');cur=null;pend=null}
+let pend=null;
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2400)}
+/* 入力者の選択：試験運用中はオフ（運用開始時に ASK_BY を true に戻す） */
+const ASK_BY=false,TRIAL_BY='試験運用';
+function needBy(){if(!ASK_BY){if(!S.by)S.by=TRIAL_BY;return true}if(S.by)return true;const st=(S.staff[S.home]||[]).map(n=>n+'（世話人）').concat(['総務（サンプル）']);
+ modal(`<h2>入力者を選んでください</h2><p>だれが入力したかを記録します。</p><div class="row">${st.map(n=>`<button class="btn pri" type="button" data-act="pickby" data-v="${esc(n)}">${esc(n)}</button>`).join('')}</div><div class="nav3"><span></span><button class="btn" type="button" data-act="close">閉じる</button></div>`);return false}
+function copyText(t,label){
+ const fb=()=>modal(`<h2>自動でコピーできませんでした</h2><p>下の枠を長押しして「すべてを選択」→「コピー」してください。</p><textarea readonly style="width:100%;height:220px;font-size:14px">${esc(t)}</textarea><div class="nav3"><span></span><button class="btn" type="button" data-act="close">閉じる</button></div>`);
+ try{if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(()=>toast(`${label}をコピーしました`),fb);else fb()}catch(e){fb()}
+}
+
+/* ===== 操作 ===== */
+const A={
+ dgo:d=>{S.scr=d.v;if(d.v==='food')S.fhome=d.h;else S.home=d.h;if(d.v==='check')S.month=ymAdd(ymOf(TODAY),-1);S.sum=false;render();window.scrollTo(0,0)},
+ savenow:async()=>{if(DBST!=='ok'){toast('共有保存につながっていないため保存できません');return}
+  clearTimeout(FT);await flush();await CQ;for(let i=0;i<20&&pendN();i++){await new Promise(r=>setTimeout(r,250));if(Object.keys(PATCH).length&&!Object.values(BUSY).some(Boolean))await flush()}
+  const d=new Date(),t=`${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  if(!pendN()&&!NET.err)toast(`保存しました（${t}）。ほかの端末からも同じ内容が見られます`);else toast('保存できていない入力があります。通信を確かめて、もう一度「保存」を押してください')},
+
+ fh:d=>{S.fhome=d.v;render()},
+ fstart:()=>{pend=()=>{S.foodStart=S.month;cfgWrite({foodStart:S.month});render();toast(`${ymJ(S.month)}を収支の開始月にしました`)};modal(`<h2>${ymJ(S.month)}を収支管理の開始月にしますか？</h2><p>開始月は「前月から」を0円として始めます。以降の月は、前月の確定結果を引き継ぎます。</p><div class="nav3"><button class="btn" type="button" data-act="close">やめる</button><button class="btn pri" type="button" data-act="yes">開始月にする</button></div>`)},
+ bvoid:d=>{const h=S.fhome,M=S.month,x=buysOf(h,M).find(b=>b.id===d.id);if(!x)return;
+  modal(`<h2>この購入を取消しますか？</h2><p>${esc(md(x.date))} ${esc(x.shop)} ${yen(+x.amt||0)}</p><label style="display:block;font-weight:700">取消の理由<input class="fin" id="vreason" maxlength="40" style="width:100%;max-width:none" placeholder="例：金額の入力間違い"></label><p class="mut" style="font-size:14px">記録は消えずに「取消」として残ります。</p><div class="nav3"><button class="btn" type="button" data-act="close">やめる</button><button class="btn pri" type="button" data-act="bvoid2" data-id="${esc(x.id)}">取消する</button></div>`)},
+ bvoid2:async d=>{const rs=($('#vreason')||{}).value||'';if(!rs.trim()){toast('取消の理由を入力してください');return}const h=S.fhome,M=S.month;closeM();
+  try{CQN++;status();await DB.doc(`buy/${h}_${M}/items/${d.id}`).update({void:{by:S.by,at:stamp(),reason:rs.trim()}});toast('取消しました')}catch(e){toast('保存できませんでした。もう一度操作してください')}finally{CQN--;status()}},
+ fclose:d=>{const h=S.fhome,M=S.month,f=foodCalc(h,M);if(!f.ci.ok){toast('前月の収支を先に確定してください');return}
+  const refund=d.v==='返還'?Math.max(f.bal,0):0,per=refund?allocRefund(refund,f.inc.per):{};const carry=d.v==='繰越'?Math.max(f.bal,0):0;
+  pend=async()=>{const body={mode:d.v,income:f.inc.total,spend:f.sp,carryIn:f.ci.v,refund,per,inc:f.inc.per,carryOut:carry,by:S.by,at:stamp()};
+   try{CQN++;status();await DB.doc(`fsum/${h}_${M}`).set(body);toast(`${XL[h].tab}の${ymJ(M)}の収支を確定しました`)}catch(e){toast('保存できませんでした。もう一度操作してください')}finally{CQN--;status()}};
+  modal(`<h2>${XL[h].tab}　${ymJ(M)}の収支を確定しますか？</h2><p>前月から ${yen(f.ci.v)}＋徴収 ${yen(f.inc.total)}－購入 ${yen(f.sp)}＝<b>残高 ${yen(f.bal)}</b></p>
+  <p><b>${d.v==='返還'?`${yen(refund)} を利用者へ返還します。`:d.v==='繰越'?`${yen(carry)} を翌月の食材料費に充てます。`:f.bal<0?`不足 ${yen(-f.bal)}。不足分は翌月に繰り越さず、利用者の負担にはしません。`:'残高はありません。'}</b></p>
+  ${refund?`<div class="tw"><table class="t"><thead><tr><th>利用者</th><th class="n">当月の食費</th><th class="n">返還額</th></tr></thead><tbody>${Object.entries(per).map(([rid,v])=>`<tr><td>${esc(rName(rid))}</td><td class="n">${yen(f.inc.per[rid])}</td><td class="n">${yen(v)}</td></tr>`).join('')}</tbody><tfoot><tr><td>合計</td><td></td><td class="n">${yen(refund)}</td></tr></tfoot></table></div>`:''}
+  <div class="nav3"><button class="btn" type="button" data-act="close">やめる</button><button class="btn pri" type="button" data-act="yes">確定する</button></div>`)},
+ fredo:()=>{const h=S.fhome,M=S.month;pend=async()=>{try{CQN++;status();await DB.doc(`fsum/${h}_${M}`).delete();toast('確定を取り消しました。内容を確かめて、もう一度確定してください')}catch(e){toast('保存できませんでした')}finally{CQN--;status()}};
+  modal(`<h2>確定をやり直しますか？</h2><p>この月の確定を取り消します。翌月が確定済みの場合は、翌月も確定をやり直してください（前月からの金額が変わるため）。</p><div class="nav3"><button class="btn" type="button" data-act="close">やめる</button><button class="btn pri" type="button" data-act="yes">やり直す</button></div>`)},
+ fcopy:d=>copyText(foodRows(d.v,S.month).map(r=>r.join('\t')).join('\n'),'収支報告'),
+ fcsv:async d=>{const rows=foodRows(d.v,S.month);const csv='﻿'+rows.map(r=>r.map(v=>{const t=String(v??'');return /[",\n]/.test(t)?'"'+t.replace(/"/g,'""')+'"':t}).join(',')).join('\r\n');
+  let dl=await getDL();
+  if(!dl){copyText(rows.map(r=>r.join('\t')).join('\n'),'収支報告（CSVで保存できないため表をコピー）');return}
+  try{await dl.save({filename:`食材料費収支_${d.v==='all'?'6ホーム':XL[d.v].tab}_${S.month}.csv`,data:csv});toast('保存しました')}catch(e){if(e&&e.code!=='declined')toast('保存できませんでした')}},
+ oldmig:()=>{const O=oldData();if(!O)return;let n=0,skip=0;
+  Object.entries(O.rec).forEach(([k,o])=>{const[rid,d]=k.split('|');const r=S.res.find(x=>x.id===rid);const h=r&&homeOn(r,d);if(!h||!LOADED[recPath(h,ymOf(d))]){skip++;return}
+   const cur=get(rid,d);['st','b','d'].forEach(f=>{if(o[f]&&!cur[f]){const pb=S.by;S.by=o.by||'前の版から移行';setF(rid,d,f,o[f]);S.by=pb;n++}})});
+  try{localStorage.setItem('oliveDX.meal.migrated','1')}catch(e){}render();toast(`${n}マスを移しました${skip?`（表示中でない月の ${skip}件は移していません。必要ならExcelから取り込んでください）`:''}`)},
+ oldskip:()=>{try{localStorage.setItem('oliveDX.meal.migrated','1')}catch(e){}render()},
+
+ imp0:()=>{if(!WB||!CHK){S.wantImport=true;S.scr='check';render();toast('Excelファイルを開いてください');return}const v=$('#impVals');const withV=v?v.checked:true;pend=()=>importExcel(withV);modal(`<h2>Excelの氏名を反映しますか？</h2><p>列の並びと単価をこのExcelに合わせます。ほかの月の実績、ほかのホーム、確定の記録は消えません。${withV?`${ymJ(S.month)}の入力済みの値も取り込みます。`:''}</p><div class="nav3"><button class="btn" type="button" data-act="close">やめる</button><button class="btn pri" type="button" data-act="yes">反映する</button></div>`)},
+ scr:d=>{S.scr=d.v;if(d.v!=='sheet')S.sum=false;S.paint=null;render();window.scrollTo(0,0)},
+ tb:d=>{const v=+d.v;S.tbase=v===0?null:(()=>{const n=addD(baseDate(),v);return n>TODAY?TODAY:n})();render()},
+ grp:d=>{const k=d.r+'|'+d.d;EXP[k]=EXP[k]===d.v?'':d.v;render()},
+ cfkeep:()=>conflictResolve(false),cfmine:()=>conflictResolve(true),
+ pconf:d=>{if(!needBy()||!ensureEdit(S.home,d.d))return;const v=get(d.r,d.d)[d.f];if(v&&setF(d.r,d.d,d.f,v))toast('確認済みにしました');render()},
+ tset:d=>{if(!needBy()||!ensureEdit(S.home,d.d))return;const cur0=get(d.r,d.d)[d.f];const v=cur0===d.v?'':d.v;if(setF(d.r,d.d,d.f,v)){if(d.f==='st'){autoOff(d.r,d.d,v);EXP[d.r+'|'+d.d]=''}else warnMeal(d.r,d.d,d.f,v)}if(v==='')toast('未入力に戻しました');render()},
+ tall:()=>{if(!needBy())return;const h=S.home,b=baseDate(),nx=addD(b,1);if(!ensureEdit(h,b)||!ensureEdit(h,nx))return;
+  pend=()=>{let k=0;S.res.forEach(r=>{[['d',b],['st',b],['b',nx]].forEach(([f,d])=>{if(homeOn(r,d)===h&&!get(r.id,d)[f]){setF(r.id,d,f,baseVal(h,r.id,d,f));k++}})});render();toast(`${k}か所を「基本」で入れました。違う人だけ直してください`)};
+  modal(`<h2>まだの所を「基本」で入れますか？</h2><p>ふだんは○、朝食なしの人などは無、外泊・入院の予定がある人は予定どおりに入ります。入力済みの所は変わりません。</p><div class="nav3"><button class="btn" type="button" data-act="close">やめる</button><button class="btn pri" type="button" data-act="yes">「○」にする</button></div>`)},
+ unlk:d=>{SESS[d.k]=true;closeM();toast('訂正できます。もう一度操作してください')},
+ lockm:d=>{if(!needBy())return;if(!CHK||CHK.rev!==S.rev){toast('照合のあとに変更があります。もう一度照合してください');render();return}const r=CHK.res.find(x=>x.h===d.h);if(!r||!r.ok)return;setLock(d.h,S.month,{by:S.by,at:stamp(),dirty:false,fee:r.fee,file:CHK.file});render();toast(`${XL[d.h].tab}の${ymJ(S.month)}を確定しました`)},
+ sheet:d=>{if(d.v==='sum'){S.sum=true;S.scr='sheet'}else{S.sum=false;if(S.home!==d.v){S.home=d.v;if(ASK_BY)S.by=S.by&&S.by.startsWith('総務')?S.by:''}}S.paint=null;render();window.scrollTo(0,0)},
+ mon:d=>{const n=ymAdd(S.month,+d.v);if(n>ymOf(TODAY))return;S.month=n;render()},
+ view:d=>{S.view=d.v;render()},
+ miss:()=>{S.miss=!S.miss;render()},
+ paint:d=>{if(d.v===''&&!d.f){S.paint=null}else{const np={f:d.f,v:d.v};S.paint=S.paint&&S.paint.f===np.f&&S.paint.v===np.v?null:np}render()},
+ cell:d=>{if(!needBy()||!ensureEdit(S.home,d.d))return;const p=S.paint;
+  if(p){const isS=d.f==='st';if(p.v!=='__clr'&&((p.f==='st')!==isS)){toast(isS?'宿泊のマスです。食事の塗りは食事のマスに使います':'食事のマスです。宿泊の塗りは宿泊のマスに使います');return}
+   const v=p.v==='__clr'?'':p.v;if(setF(d.r,d.d,d.f,v)){if(d.f==='st')autoOff(d.r,d.d,v);else warnMeal(d.r,d.d,d.f,v)}render();return}
+  openPick(d.r,d.d,d.f)},
+ pick:d=>{if(!cur)return;const{rid,d:dd,f}=cur;setF(rid,dd,f,d.v);if(f==='st')autoOff(rid,dd,d.v);else warnMeal(rid,dd,f,d.v);
+  const adv=$('#advChk');if(adv)S.adv=adv.checked;
+  const r=S.res.find(x=>x.id===rid),n=addD(dd,1);
+  if(S.adv&&d.v!=='無'&&ymOf(n)===S.month&&editable(r,S.home,n)){render();openPick(rid,n,f)}
+  else if(d.v==='無'){render();openPick(rid,dd,f)}
+  else{closeM();render()}},
+ reason:d=>{if(!cur)return;const k=cur.f==='b'?'rb':'rd';const o=get(cur.rid,cur.d);setF(cur.rid,cur.d,k,o[k]===d.v?'':d.v);const{rid,d:dd,f}=cur;render();
+  const r=S.res.find(x=>x.id===rid),n=addD(dd,1);if(S.adv&&ymOf(n)===S.month&&editable(r,S.home,n))openPick(rid,n,f);else closeM()},
+ pnav:d=>{if(!cur)return;const adv=$('#advChk');if(adv)S.adv=adv.checked;openPick(cur.rid,addD(cur.d,+d.v),cur.f)},
+ rowm:d=>{if(!needBy()||!ensureEdit(S.home,d.d))return;const c=cfg(S.home);const rs=c.slots.filter(Boolean).map(id=>S.res.find(x=>x.id===id)).filter(r=>editable(r,S.home,d.d));
+  if(!rs.length){toast('この日に入力できる利用者はいません');return}
+  const cnt=f=>rs.filter(r=>!get(r.id,d.d)[f]).length;
+  modal(`<div class="ph"><span class="d">${md(d.d)}</span><b>この日の空欄をまとめて入力</b>${isOff(d.d)?'<span class="pill wa">土日祝</span>':''}</div><p class="mut" style="margin:0 0 10px">各利用者の「基本」で入れます（ふだんは○。朝食なしの人などは無）。入力済みのマスは変わりません。</p>
+  <div class="ops"><button type="button" data-act="rowfill" data-d="${d.d}" data-f="all">全部 基本で<br><small>${cnt('st')+cnt('b')+cnt('d')}マス</small></button><button type="button" data-act="rowfill" data-d="${d.d}" data-f="st">宿泊 ○<br><small>${cnt('st')}マス</small></button><button type="button" data-act="rowfill" data-d="${d.d}" data-f="b">朝食 基本で<br><small>${cnt('b')}マス</small></button><button type="button" data-act="rowfill" data-d="${d.d}" data-f="d">夕食 基本で<br><small>${cnt('d')}マス</small></button></div>
+  <div class="nav3"><span></span><button class="btn" type="button" data-act="close">閉じる</button></div>`)},
+ rowfill:d=>{const c=cfg(S.home);let k=0;const fs=d.f==='all'?['st','b','d']:[d.f];
+  c.slots.filter(Boolean).forEach(id=>{const r=S.res.find(x=>x.id===id);if(!editable(r,S.home,d.d))return;fs.forEach(f=>{if(!get(id,d.d)[f]){setF(id,d.d,f,baseVal(S.home,id,d.d,f));k++}})});
+  closeM();render();toast(`${k}マスを「基本」で入れました`)},
+ pickby:d=>{S.by=d.v;closeM();render();toast(`入力者：${d.v}`)},
+ close:closeM,
+ xcopy:d=>{const t=XT[d.k];if(t!=null)copyText(t,d.l)},
+ resed:d=>resModal(S.home,+d.i,cfg(S.home).slots[+d.i]),
+ resok:d=>resSave(d.h,+d.i,d.r||null),
+ coladd:()=>{const c=cfg(S.home),u=S.xcfg[S.home];const i=u.off.findIndex(Boolean);if(i<0){toast(`Excelの表は${c.n}列までです`);return}u.off[i]=false;saveCfgHome(S.home);render();toast(`${cL(cI(c.stay)+i)}列を追加しました。利用者を選ぶか、新しく登録してください`)},
+ coldel:d=>{const h=S.home,i=+d.i,c=cfg(h),u=S.xcfg[h],rid=c.slots[i],col=cL(cI(c.stay)+i);
+  if(rid){const r=S.res.find(x=>x.id===rid);const has=Object.keys(S.rec).some(k=>k.startsWith(rid+'|'+S.month));
+   modal(`<h2>${col}列には ${esc(r?r.name:'')} さんが入っています</h2><p>${has?`${ymJ(S.month)}の入力済みの記録があるため、この月の表からは外せません（Excelへ出すときに必要です）。`:''}退居の場合は「氏名・入退居」で退居日を入れてください。翌月以降、列の利用者を「（空き）」にしてから削除できます。</p><div class="nav3"><button class="btn" type="button" data-act="close">閉じる</button>${has?'':`<button class="btn pri" type="button" data-act="coldel2" data-i="${i}">（空き）にして削除</button>`}</div>`);return}
+  pend=()=>{u.off[i]=true;saveCfgHome(h);render();toast(`${col}列を削除しました（＋列を追加で戻せます）`)};
+  modal(`<h2>${col}列を削除しますか？</h2><p>空き列を表と入力画面から消します。Excelへ貼るときは、これまでどおり空欄として扱うので、Excelの列の位置はずれません。</p><div class="nav3"><button class="btn" type="button" data-act="close">やめる</button><button class="btn pri" type="button" data-act="yes">削除する</button></div>`)},
+ coldel2:d=>{const h=S.home,i=+d.i,u=S.xcfg[h];u.slots[i]='';u.off[i]=true;invalidate(h);saveCfgHome(h);closeM();render();toast('列を削除しました')},
+ cmon:d=>{S.cmonth=ymAdd(S.cmonth||ymOf(TODAY),+d.v);render()},
+ cday:d=>dayModal(d.d),
+ cgo:d=>{closeM();S.tbase=d.d>=TODAY?null:d.d;if(d.d===TODAY&&new Date().getHours()<12)S.tbase=TODAY;S.scr='today';render();window.scrollTo(0,0)},
+ padd:d=>planModal(d.id||null,d.d||null),
+ psave:d=>planSave(d.id||null),
+ pdel:d=>{const h=S.home,p=(S.plan[h]||{})[d.id];if(!p)return;pend=()=>{const o={...p,del:true,at:stamp()};S.plan[h]={...S.plan[h],[d.id]:o};planWrite(h,d.id,o);render();toast('予定を削除しました（入力済みのマスはそのままです）')};
+  modal(`<h2>この予定を削除しますか？</h2><p>${esc(ptName(p.t))}　${esc(rName(p.rid)||'ホーム全体')}　${md(p.from)}${p.to?' 〜 '+md(p.to):''}</p><p class="mut">すでに入力されたマスは変わりません。必要なら月次実績表で直してください。</p><div class="nav3"><button class="btn" type="button" data-act="close">やめる</button><button class="btn pri" type="button" data-act="yes">削除する</button></div>`)},
+ guide:(d)=>{window.openGuide&&window.openGuide(document.querySelector('.hbtn'))},
+ pfix:d=>{if(!ensureEdit(d.h,d.d))return;setF(d.r,d.d,d.f,d.v);render();toast(`${md(d.d)} を「${d.v}」に直しました`)},
+ pfillall:()=>{const D=pochiDiff();if(!D)return;const xs=D.res.flatMap(r=>r.items?r.items.filter(x=>x.soft&&x.fix).map(x=>({...x,id:r.m.id,h:r.h})):[]);
+  const locked=xs.filter(x=>{const L=S.lock[x.h+'|'+ymOf(x.d)];return L&&!L.dirty});const ok=xs.filter(x=>!locked.includes(x));
+  pend=()=>{ok.forEach(x=>setF(x.id,x.d,x.f,x.fix));render();toast(`${ok.length}マスを埋めました`)};
+  modal(`<h2>未入力のマスを埋めますか？</h2><p>アプリで空欄になっている ${ok.length}マスに、ポチパスの値を入れます。入力済みのマスは変えません。${locked.length?`確定済みの月の ${locked.length}マスは入れません。`:''}</p><div class="nav3"><button class="btn" type="button" data-act="close">やめる</button><button class="btn pri" type="button" data-act="yes">埋める</button></div>`)},
+ wgo:()=>wxGo(),
+ xlsave:()=>xlSave(),
+ resm:d=>resMonthModal(S.home,+d.i),
+ histall:()=>{S.histAll=true;S.histOpen=true;render()},
+ ncopy:()=>{const t=noticeText(noticeData());(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('お知らせの文をコピーしました'),()=>toast('コピーできませんでした'))},
+ yes:()=>{const f=pend;closeM();f&&f()},
+};
+document.addEventListener('click',e=>{if(e.target.id==='modal')return closeM();const t=e.target.closest('[data-act]');if(!t||t.disabled)return;const f=A[t.dataset.act];if(f)f(t.dataset)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeM()});
+document.addEventListener('submit',async e=>{const f=e.target;if(f.dataset.form!=='buy')return;e.preventDefault();
+ const h=S.fhome,M=S.month,fd=new FormData(f);const date=fd.get('date')||'',shop=String(fd.get('shop')||'').trim(),memo=String(fd.get('memo')||'').trim();
+ const amtS=String(fd.get('amt')||'').replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/[,，円¥\s]/g,'');
+ const amt=/^\d+$/.test(amtS)?+amtS:NaN;
+ if(ymOf(date)!==M||date>TODAY){toast(`日付は${ymJ(M)}の今日までの日にしてください`);return}
+ if(!shop){toast('購入先を入力してください');return}
+ if(!(amt>=1&&amt<=1000000)){toast('金額は1〜1,000,000円の数字で入力してください');return}
+ const dup=buysOf(h,M).find(x=>!x.void&&x.date===date&&x.shop===shop&&+x.amt===amt);
+ const go=async()=>{try{CQN++;status();const id=`b${Date.now().toString(36)}${Math.random().toString(36).slice(2,6)}`;await DB.doc(`buy/${h}_${M}/items/${id}`).set({date,shop,amt,memo,rcpt:!!fd.get('rcpt'),by:S.by,at:stamp(),void:null});f.reset();toast(`${shop} ${yen(amt)} を登録しました`)}catch(err){toast('保存できませんでした。もう一度押してください')}finally{CQN--;status()}};
+ if(dup){pend=go;modal(`<h2>同じ購入がすでにあります</h2><p>${esc(md(date))} ${esc(shop)} ${yen(amt)} はすでに登録されています。二重登録ではありませんか？</p><div class="nav3"><button class="btn" type="button" data-act="close">やめる</button><button class="btn pri" type="button" data-act="yes">それでも登録する</button></div>`);return}
+ go()});
+document.addEventListener('toggle',e=>{const t=e.target;if(t.tagName==='DETAILS'&&t.dataset.k){S[t.dataset.k]=t.open;save()}},true);
+document.addEventListener('change',e=>{const t=e.target;
+ if(t.id==='bySel'){S.by=t.value;save();return}
+ if(t.id==='tPick'){const v=t.value;if(v&&v<=TODAY){S.tbase=v;render()}return}
+ if(t.id==='advChk'){S.adv=t.checked;save();return}
+ if(t.id==='xfile'){const f=t.files&&t.files[0];if(f)readX(f);return}
+ if(t.id==='wfile'){const f=t.files&&t.files[0];if(f)readW(f);t.value='';return}
+ if(t.id==='pfile'){const f=t.files&&t.files[0];if(f)readPochi(f);t.value='';return}
+ if(t.classList.contains('xin')){const u=S.xcfg[S.home];
+  if(t.dataset.xs!=null&&t.value==='__new'){const i=+t.dataset.xs;t.value=u.slots[i];resModal(S.home,i,null);return}
+  if(t.dataset.xs!=null){const i=+t.dataset.xs;if(t.value&&u.slots.some((x,j)=>x===t.value&&j!==i)){toast('その利用者は別の列にも入っています');t.value=u.slots[i];return}u.slots[i]=t.value;invalidate(S.home)}
+  else if(t.dataset.xr){const[i,k]=t.dataset.xr.split('|');u.rule=u.rule||u.slots.map(()=>({...R0}));u.rule[+i]={...u.rule[+i],[k]:t.value}}
+  else if(t.dataset.xp){const[i,k]=t.dataset.xp.split('|').map(Number);const v=Math.round(+t.value);if(!(v>=0&&v<=5000)){toast('単価は0〜5000円で入力してください');t.value=u.pr[i][k];return}if(u.pr[i][k]!==v){u.pr[i][k]=v;invalidate(S.home)}}
+  saveCfgHome(S.home);render();toast('設定を保存しました')}});
+let rw=window.innerWidth;window.addEventListener('resize',()=>{if(!S.view&&(rw>=900)!==(window.innerWidth>=900)){rw=window.innerWidth;render()}});
+const setHH=()=>{const t=$('.top');if(t)document.documentElement.style.setProperty('--hh',t.offsetHeight+'px')};
+window.addEventListener('resize',setHH);
+if(window.__MEAL_GAS_URL_TEST)window.__meal={get HIDS(){return HIDS},S,GasDB};  /* テスト時だけ */
+render();connect();setHH();
+}
+</script>
+<script>
+/* ===== 使い方ガイド（アプリ本体とは別の箱で動く。データには触らない） ===== */
+const GCSS="\n.gr{color-scheme:light dark;--bg:light-dark(#f4f5f7,#0f141b);--pan:light-dark(#fff,#161d27);--ink:light-dark(#1f2933,#e5e9ef);--mut:light-dark(#5f6b78,#9aa6b3);--line:light-dark(#e2e6eb,#2a3441);--pri:light-dark(#2457c5,#7aa5f0);--pril:light-dark(#eef3fc,#1a2640);--ok:light-dark(#1b7f4e,#5fc996);--okl:light-dark(#e8f5ee,#15291f);--wa:light-dark(#a35b00,#f0b45c);--wal:light-dark(#fff5e5,#33270f);--ng:light-dark(#c8372d,#ff8d80);--side:#14243a;--fs:16px}\n*{box-sizing:border-box}\n.gr{font:var(--fs)/1.7 \"Noto Sans JP\",\"Hiragino Sans\",sans-serif;color:var(--ink)}\nbutton,select{font:inherit;color:inherit}\n.btn{min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--pan);font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px}\n.btn.pri{background:var(--pri);border-color:var(--pri);color:#fff}\n.btn:disabled{opacity:.4;cursor:default}\nsvg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}\n\n.gw{position:fixed;inset:0;background:rgba(15,20,27,.45);display:none;z-index:200}\n.gw.on{display:block}\n.gp{position:absolute;right:0;top:0;bottom:0;width:min(560px,100%);background:var(--pan);display:flex;flex-direction:column;box-shadow:-8px 0 24px rgba(0,0,0,.15)}\n.gh{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--line);gap:8px}\n.gh h2{margin:0;font-size:20px}\n.gx{width:48px;height:48px;border-radius:24px;border:1px solid var(--line);background:var(--pan);cursor:pointer;font-size:22px}\n.gs{padding:10px 16px;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:8px;align-items:center}\n.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}\n.seg button{min-height:44px;padding:0 14px;border:0;background:var(--pan);cursor:pointer;font-weight:600}\n.seg button.on{background:var(--pri);color:#fff}\n.tg{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 12px;border:1px solid var(--line);border-radius:8px;cursor:pointer;font-weight:600;font-size:14px}\n.tg input{width:20px;height:20px}\n.gb{flex:1;overflow:auto;padding:16px}\n.gl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}\n.gl button{width:100%;text-align:left;min-height:64px;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:var(--pan);cursor:pointer;display:flex;gap:12px;align-items:center}\n.gl button:hover{border-color:var(--pri)}\n.gl .no{width:36px;height:36px;border-radius:18px;background:var(--pril);color:var(--pri);display:grid;place-items:center;font-weight:700;flex:none}\n.gl b{display:block;font-size:1.05em}.gl small{color:var(--mut);font-size:.85em}\n/* 1工程ずつ */\n.sp{display:flex;flex-direction:column;gap:12px}\n.prog{display:flex;gap:6px;align-items:center;font-weight:700;color:var(--mut);font-size:14px}\n.prog i{flex:1;height:6px;border-radius:3px;background:var(--line)}.prog i.d{background:var(--pri)}\n.sp h3{margin:0;font-size:1.3em;line-height:1.4}\n.sp .tx{margin:0;font-size:1.1em}\n.pic{position:relative;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:14px;overflow:hidden}\n.pic .lb{position:absolute;left:8px;top:6px;font-size:11px;color:var(--mut)}\n.tap{position:absolute;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;border:4px solid #e5484d;pointer-events:none;animation:pulse 1.4s ease-out infinite}\n.tap::after{content:\"\";position:absolute;inset:-9px;border-radius:50%;border:2px solid rgba(229,72,77,.35)}\n.arw{position:absolute;pointer-events:none;color:#e5484d;font-weight:700;font-size:15px;display:flex;align-items:center;gap:4px;white-space:nowrap;background:var(--pan);border:2px solid #e5484d;border-radius:8px;padding:2px 8px}\n@keyframes pulse{0%{transform:scale(.7);opacity:1}100%{transform:scale(1.3);opacity:.2}}\n@media(prefers-reduced-motion:reduce){.tap{animation:none}}\n.gf{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}\n.gf .btn{min-height:56px;justify-content:center;font-size:1.05em}\n.hint{display:inline-block;font-size:.8em;font-weight:700;color:#c8372d;border:2px solid #e5484d;border-radius:6px;padding:0 6px;margin-right:4px}\n.done{background:var(--okl);color:var(--ok);border-radius:10px;padding:14px;font-weight:700;display:flex;gap:8px;align-items:center}\n/* 画面の見本（架空） */\n.m{background:var(--pan);border:1px solid var(--line);border-radius:8px;padding:10px;font-size:14px}\n.m .nm{font-weight:700;font-size:16px;display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}\n.m .rw{display:grid;grid-template-columns:5.5em 1fr;gap:6px;align-items:center;margin:6px 0}\n.m .lab{font-weight:700;font-size:13px;line-height:1.3}.m .lab small{display:block;font-weight:400;color:var(--mut);font-size:11px}\n.m .os{display:flex;gap:6px;flex-wrap:wrap}\n.m .o{min-width:44px;min-height:38px;padding:0 10px;border:1px solid var(--line);border-radius:6px;display:inline-grid;place-items:center;font-weight:600;background:var(--pan)}\n.m .o.on{background:#0f766e;border-color:#0f766e;color:#fff}\n.m .pl{font-size:11px;padding:1px 8px;border-radius:4px;font-weight:700}.pl.wa{background:var(--wal);color:var(--wa)}.pl.ok{background:var(--okl);color:var(--ok)}\n.m .tabs{display:flex;gap:0;border-bottom:1px solid var(--line);margin-bottom:8px;font-size:13px}.m .tabs span{padding:6px 8px;color:var(--mut)}.m .tabs span.on{color:var(--pri);border-bottom:2px solid var(--pri);font-weight:700}\n.m .nav{display:flex;background:var(--side);border-radius:6px;margin-top:8px}.m .nav span{flex:1;text-align:center;color:#c9d3df;font-size:12px;padding:8px 0}.m .nav span.on{background:#2457c5;color:#fff;border-radius:6px}\n.m .hd{display:flex;justify-content:flex-end;gap:6px;align-items:center;margin-bottom:6px}\n.m .sv{background:var(--pri);color:#fff;border-radius:6px;padding:4px 12px;font-weight:700}\n.m .ng{background:#fdeceb;color:var(--ng)}\n.m table{border-collapse:collapse;width:100%;font-size:12px}.m td,.m th{border:1px solid var(--line);padding:3px;text-align:center}\n.m .cpy{display:flex;gap:8px;flex-wrap:wrap}\n.m .xl{display:grid;grid-template-columns:2em repeat(4,1fr);font-size:11px;border:1px solid #1d6f42;margin-top:8px}.m .xl span{border:1px solid #cfe3d6;padding:2px 4px;min-height:20px}.m .xl .hdx{background:#e7f2eb;font-weight:700;text-align:center}.m .xl .sel{outline:2px solid #1d6f42;outline-offset:-2px}\nruby rt{font-size:.55em;color:var(--mut)}\n.gr.nofuri rt{display:none}\n.gr.big{--fs:19px}\n@media(max-width:600px){.gp{width:100%}.gh h2{font-size:18px}}\n";
+const GMK="<div class=\"gw\" id=\"gw\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"gt\">\n <div class=\"gp\">\n  <div class=\"gh\"><h2 id=\"gt\">使い方<\/h2><button class=\"gx\" type=\"button\" data-act=\"close\" aria-label=\"閉じる\">×<\/button><\/div>\n  <div class=\"gs\">\n   <div class=\"seg\" role=\"group\" aria-label=\"だれ向けのガイド\"><button type=\"button\" data-act=\"role\" data-v=\"staff\">現場の方<\/button><button type=\"button\" data-act=\"role\" data-v=\"admin\">総務の方<\/button><\/div>\n   <label class=\"tg\"><input type=\"checkbox\" id=\"big\">文字を大きく<\/label>\n   <label class=\"tg\"><input type=\"checkbox\" id=\"furi\" checked>ふりがな<\/label>\n   <label class=\"tg\">ことば <select id=\"lang\" aria-label=\"ことば\"><option value=\"ja\">日本語<\/option><option value=\"easy\" disabled>やさしい英語（準備中）<\/option><option value=\"vi\" disabled>ベトナム語（準備中）<\/option><\/select><\/label>\n  <\/div>\n  <div class=\"gb\" id=\"gb\"><\/div>\n  <div class=\"gf\" id=\"gf\"><\/div>\n <\/div>\n<\/div>\n\n";
+
+(()=>{
+const host=document.createElement('div');host.id='guideHost';document.body.appendChild(host);
+const root=host.attachShadow({mode:'open'});
+root.innerHTML=`<style>${GCSS}</style><div class="gr" id="gr">${GMK}</div>`;
+const $=s=>root.querySelector(s);
+/* {漢字|かんじ} → ふりがな付き */
+const R=t=>t.replace(/\{([^|}]+)\|([^}]+)\}/g,'<ruby>$1<rt>$2</rt></ruby>');
+/* ---- 画面の見本（すべて架空） ---- */
+const card=(o={})=>`<div class="m"><div class="nm"><span>テスト太郎</span><span class="pl ${o.done?'ok':'wa'}" data-p="pill">${o.done?'入力済み':'まだ'}</span></div>
+ <div class="rw"><div class="lab">夕食<small>今夜</small></div><div class="os"><span class="o ${o.d?'on':''}" data-p="d">○</span><span class="o">無</span><span class="o">利用なし</span></div></div>
+ <div class="rw"><div class="lab">宿泊<small>今夜</small></div><div class="os"><span class="o ${o.st==='○'?'on':''}" data-p="st">○</span><span class="o ${o.st==='外泊'?'on':''}" data-p="gai">外泊 ▾</span><span class="o">入院 ▾</span><span class="o">利用なし</span></div></div>
+ ${o.sub?`<div class="rw"><div></div><div class="os"><span class="o on" data-p="s1">外泊初日</span><span class="o">外泊中</span><span class="o">外泊最終日</span></div></div>`:''}
+ <div class="rw"><div class="lab">朝食<small>明日の朝</small></div><div class="os"><span class="o ${o.b?'on':''}" data-p="b">○</span><span class="o ${o.bo?'on':''}" data-p="bo">${o.bo||'無'}</span><span class="o">利用なし</span></div></div></div>`;
+const nav=on=>`<div class="m"><div style="color:var(--mut);font-size:12px">スマホの下のメニュー</div><div class="nav">${['概要','入力','予定','月次表','照合'].map(x=>`<span class="${x===on?'on':''}" data-p="${x}">${x}</span>`).join('')}</div></div>`;
+const tabs=`<div class="m"><div class="tabs">${['①西九条','②九条','③酉島','④新郡山','⑤春日出','⑥出来島'].map((x,i)=>`<span class="${i===1?'on':''}" data-p="t${i}">${x}</span>`).join('')}</div><div style="color:var(--mut);font-size:12px">上にあるホームの名前</div></div>`;
+const head=(s)=>`<div class="m"><div class="hd"><span class="pl ${s==='ng'?'':'ok'} ${s==='ng'?'ng':''}" data-p="chip" style="padding:3px 10px">${s==='ng'?'保存できていません（1）':'保存済み'}</span><span class="sv" data-p="save">保存</span></div><div style="color:var(--mut);font-size:12px">画面の右上</div></div>`;
+const cal=`<div class="m"><div style="display:flex;justify-content:space-between;align-items:center"><b>12月</b><span class="sv" data-p="padd">＋ 予定を追加</span></div><table style="margin-top:6px"><tr>${'日月火水木金土'.split('').map(x=>`<th>${x}</th>`).join('')}</tr><tr><td>7</td><td>8</td><td>9</td><td data-p="d10">10<br><span class="pl ok">済</span></td><td>11<br><span class="pl wa">残3</span></td><td>12</td><td>13</td></tr></table></div>`;
+const plan=`<div class="m"><b>予定を追加</b><div class="rw"><div class="lab">種類</div><div class="o" data-p="pt" style="justify-content:start">外泊</div></div><div class="rw"><div class="lab">利用者</div><div class="o" style="justify-content:start">テスト太郎</div></div><div class="rw"><div class="lab">開始日</div><div class="o" data-p="pf" style="justify-content:start">12/20</div></div><div class="rw"><div class="lab">終了日</div><div class="o" style="justify-content:start">12/23</div></div><div style="text-align:right"><span class="sv" data-p="psave">保存する</span></div></div>`;
+const sheet=`<div class="m"><div class="hd" style="justify-content:space-between"><b>月次実績表</b><span class="o" data-p="miss" style="font-size:12px">空欄を目立たせる</span></div><table><tr><th>日付</th><th>太郎</th><th>花子</th><th>次郎</th></tr><tr><th data-p="day">1 月</th><td>○</td><td style="background:#fff5e5">・</td><td>○</td></tr><tr><th>2 火</th><td>○</td><td>○</td><td>外泊</td></tr></table></div>`;
+const copy=`<div class="m"><b>既存Excelへ貼り付ける</b><div class="cpy" style="margin-top:6px"><span class="sv" data-p="cs">宿泊をコピー</span><span class="sv" data-p="cm">食事をコピー</span></div>
+ <div class="xl"><span class="hdx"></span><span class="hdx">B</span><span class="hdx">C</span><span class="hdx">D</span><span class="hdx">E</span><span class="hdx">6</span><span></span><span class="sel" data-p="c6">C6</span><span></span><span></span></div><div style="color:var(--mut);font-size:12px">いつものExcel（見本）</div></div>`;
+const check=(ok)=>`<div class="m"><b>照合・確定</b><div style="margin:6px 0"><span class="o" data-p="file">Excelファイルを開く</span></div>${ok?`<div class="pl ok" style="display:block;padding:6px 10px;font-size:13px">①西九条　一致しました</div><div style="text-align:right;margin-top:6px"><span class="sv" data-p="lock">この月を確定する</span></div>`:''}</div>`;
+const fix=`<div class="m"><b>確定済みの月です</b><p style="margin:4px 0;font-size:12px">訂正すると記録が残り、もう一度照合が必要になります。</p><div style="display:flex;gap:6px;justify-content:flex-end"><span class="o">やめる</span><span class="sv" data-p="unlk">訂正する</span></div></div>`;
+
+/* ---- ガイドの中身（簡単な日本語、1工程ずつ） ---- */
+const G={
+ staff:[
+  {t:'夜の{入力|にゅうりょく}をする',s:'{夕食|ゆうしょく}・{宿泊|しゅくはく}・{明日|あした}の{朝食|ちょうしょく}を{入|い}れます',st:[
+   ['「{入力|にゅうりょく}」を{押|お}します','{画面|がめん}の{下|した}（パソコンは{左|ひだり}）にあります。',nav('入力'),'入力'],
+   ['{自分|じぶん}のホームを{選|えら}びます','{上|うえ}にあるホームの{名前|なまえ}を{押|お}します。',tabs,'t1'],
+   ['{夕食|ゆうしょく}を{選|えら}びます','{食|た}べたら「○」、{食|た}べなかったら「{無|む}」を{押|お}します。',card(),'d'],
+   ['{宿泊|しゅくはく}を{選|えら}びます','ホームに{泊|と}まったら「○」を{押|お}します。',card({d:1}),'st'],
+   ['{明日|あした}の{朝食|ちょうしょく}を{選|えら}びます','{朝食|ちょうしょく}なしの{人|ひと}は「{無|む}」を{押|お}します。',card({d:1,st:'○'}),'b'],
+   ['「{入力済|にゅうりょくず}み」になれば{終|お}わりです','{押|お}すとすぐ{保存|ほぞん}されます。{全員|ぜんいん}が「{入力済|にゅうりょくず}み」になるまで{続|つづ}けます。',card({d:1,st:'○',b:1,done:1}),'pill']]},
+  {t:'{外泊|がいはく}・{入院|にゅういん}を{入|い}れる',s:'{泊|と}まらなかった{日|ひ}の{入|い}れ{方|かた}',st:[
+   ['「{外泊|がいはく} ▾」を{押|お}します','{入院|にゅういん}のときは「{入院|にゅういん} ▾」を{押|お}します。',card({d:1}),'gai'],
+   ['{初日|しょにち}・{中|ちゅう}・{最終日|さいしゅうび}から{選|えら}びます','{出|で}かけた{日|ひ}は「{初日|しょにち}」、{帰|かえ}った{日|ひ}は「{最終日|さいしゅうび}」です。',card({d:1,st:'外泊',sub:1}),'s1'],
+   ['{前|まえ}から{分|わ}かるときは{予定|よてい}に{入|い}れます','「{予定|よてい}」→「＋ {予定|よてい}を{追加|ついか}」を{押|お}します。',cal,'padd'],
+   ['{日|ひ}にちを{入|い}れて{保存|ほぞん}します','その{日|ひ}の{宿泊|しゅくはく}と{食事|しょくじ}に{自動|じどう}で{入|はい}ります。',plan,'psave']]},
+  {t:'{間違|まちが}えたときに{直|なお}す',s:'{押|お}し{間違|まちが}いを{直|なお}します',st:[
+   ['{正|ただ}しいボタンを{押|お}し{直|なお}します','{例|れい}：「○」を「{無|む}」に{直|なお}すときは「{無|む}」を{押|お}します。',card({d:1,st:'○',b:1}),'bo'],
+   ['{同|おな}じボタンをもう{一度|いちど}{押|お}すと{消|き}えます','{空欄|くうらん}（まだ）に{戻|もど}ります。',card({d:1,st:'○',b:1}),'b'],
+   ['{前|まえ}の{日|ひ}を{直|なお}すとき','「{予定|よてい}」のカレンダーで{日|ひ}にちを{押|お}し、「この{日|ひ}の{夜|よる}の{入力|にゅうりょく}へ」を{押|お}します。',cal,'d10']]},
+  {t:'{保存|ほぞん}できたか{確|たし}かめる',s:'{右上|みぎうえ}の{表示|ひょうじ}を{見|み}ます',st:[
+   ['「{保存済|ほぞんず}み」なら{大丈夫|だいじょうぶ}です','ほかのスマホやパソコンでも{同|おな}じ{内容|ないよう}が{見|み}られます。',head('ok'),'chip'],
+   ['「{保存|ほぞん}できていません」と{出|で}たとき','{電波|でんぱ}を{確|たし}かめて、「{保存|ほぞん}」を{押|お}します。{画面|がめん}は{閉|と}じないでください。',head('ng'),'save']]}],
+ admin:[
+  {t:'{月次実績表|げつじじっせきひょう}を{見|み}る',s:'{月|つき}ごとの{表|ひょう}で{空欄|くうらん}を{探|さが}します',st:[
+   ['「{空欄|くうらん}を{目立|めだ}たせる」を{押|お}します','まだ{入|はい}っていないマスに{色|いろ}と「・」が{付|つ}きます。',sheet,'miss'],
+   ['{日付|ひづけ}を{押|お}すと、その{日|ひ}の{空欄|くうらん}をまとめて{入|い}れられます','{入力済|にゅうりょくず}みのマスは{変|か}わりません。',sheet,'day']]},
+  {t:'Excelに{貼|は}る',s:'いつものExcelに{写|うつ}します',st:[
+   ['「{宿泊|しゅくはく}をコピー」を{押|お}します','{月次実績表|げつじじっせきひょう}の{下|した}の「{既存|きそん}Excelへ{貼|は}り{付|つ}ける」を{開|ひら}きます。',copy,'cs'],
+   ['ExcelのC6を{選|えら}んで{貼|は}り{付|つ}けます','{貼|は}る{場所|ばしょ}はホームごとに{画面|がめん}に{出|で}ます。{計算式|けいさんしき}の{欄|らん}には{貼|は}りません。',copy,'c6'],
+   ['{食事|しょくじ}も{同|おな}じようにします','「{食事|しょくじ}をコピー」→ {画面|がめん}に{出|で}たセルに{貼|は}ります。',copy,'cm']]},
+  {t:'{照合|しょうごう}・{確定|かくてい}',s:'アプリとExcelが{同|おな}じか{確|たし}かめます',st:[
+   ['「Excelファイルを{開|ひら}く」を{押|お}します','{貼|は}り{付|つ}けて{保存|ほぞん}したExcelを{選|えら}びます。',check(0),'file'],
+   ['「{一致|いっち}しました」を{確|たし}かめます','{違|ちが}いがあるときは、{違|ちが}うセルが{一覧|いちらん}で{出|で}ます。',check(1),null],
+   ['「この{月|つき}を{確定|かくてい}する」を{押|お}します','{確定|かくてい}した{月|つき}は、{間違|まちが}って{変|か}えられないように{守|まも}られます。',check(1),'lock']]},
+  {t:'{確定後|かくていご}に{直|なお}す',s:'{訂正|ていせい}の{記録|きろく}が{残|のこ}ります',st:[
+   ['「{訂正|ていせい}する」を{押|お}します','{確定|かくてい}した{月|つき}のマスを{押|お}すと{出|で}ます。',fix,'unlk'],
+   ['{直|なお}したら、もう{一度|いちど}{照合|しょうごう}します','Excelに{貼|は}り{直|なお}して、「{照合|しょうごう}・{確定|かくてい}」をやり{直|なお}します。',check(0),'file']]}]};
+
+let role=null,gi=null,si=0;
+try{role=localStorage.getItem('guide.role')}catch(e){}
+function draw(){
+ root.querySelectorAll('[data-act=role]').forEach(b=>{b.classList.toggle('on',b.dataset.v===role);b.setAttribute('aria-pressed',b.dataset.v===role)});
+ const gb=$('#gb'),gf=$('#gf');
+ if(!role){gb.innerHTML=`<p class="tx" style="font-size:1.15em">${R('あなたはどちらですか？　{上|うえ}で{選|えら}んでください。')}</p><ul class="gl"><li><button type="button" data-act="role" data-v="staff"><span class="no">現</span><span><b>${R('{現場|げんば}の{方|かた}')}</b><small>${R('{食事|しょくじ}・{宿泊|しゅくはく}を{入力|にゅうりょく}する{人|ひと}')}</small></span></button></li><li><button type="button" data-act="role" data-v="admin"><span class="no">総</span><span><b>${R('{総務|そうむ}の{方|かた}')}</b><small>${R('{集計|しゅうけい}・Excel・{確定|かくてい}をする{人|ひと}')}</small></span></button></li></ul>`;gf.innerHTML='';return}
+ if(gi===null){gb.innerHTML=`<ul class="gl">${G[role].map((g,i)=>`<li><button type="button" data-act="pick" data-i="${i}"><span class="no">${i+1}</span><span><b>${R(g.t)}</b><small>${R(g.s)}（${g.st.length}${R('{工程|こうてい}')}）</small></span></button></li>`).join('')}</ul>`;
+  gf.innerHTML=`<button class="btn" type="button" data-act="close" style="grid-column:1/-1">${R('{閉|と}じる')}</button>`;return}
+ const g=G[role][gi],st=g.st[si],last=si===g.st.length-1;
+ gb.innerHTML=`<div class="sp"><div class="prog"><span>${si+1} / ${g.st.length}</span>${g.st.map((_,k)=>`<i class="${k<=si?'d':''}"></i>`).join('')}</div>
+  <h3>${R(st[0])}</h3><div class="pic" id="pic"><span class="lb">${R('{見本|みほん}の{画面|がめん}')}</span><div style="margin-top:12px">${st[2]}</div></div><p class="tx">${st[3]?`<span class="hint">${R('{赤|あか}い{丸|まる}のボタン')}</span> `:''}${R(st[1])}</p>
+  ${last?`<div class="done"><svg class="i" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>${R('これで{終|お}わりです')}</div>`:''}</div>`;
+ gf.innerHTML=`<button class="btn" type="button" data-act="${si===0?'list':'prev'}">‹ ${R(si===0?'{一覧|いちらん}へ':'もどる')}</button><button class="btn pri" type="button" data-act="${last?'list':'next'}">${R(last?'{一覧|いちらん}へ':'つぎへ')} ›</button>`;
+ requestAnimationFrame(()=>point(st[3],st[0]));
+}
+function point(key,label){const pic=$('#pic');if(!pic||!key)return;const el=pic.querySelector(`[data-p="${key}"]`);if(!el)return;
+ const a=pic.getBoundingClientRect(),b=el.getBoundingClientRect();const x=b.left-a.left+b.width/2,y=b.top-a.top+b.height/2;
+ const t=document.createElement('div');t.className='tap';t.style.left=x+'px';t.style.top=y+'px';pic.appendChild(t);
+ el.style.outline='3px solid #e5484d';el.style.outlineOffset='2px';}
+let lastFocus=null;
+window.openGuide=(from)=>{lastFocus=from||null;$('#gw').classList.add('on');gi=null;si=0;draw();setTimeout(()=>$('.gx').focus(),30)};
+root.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
+ if(a==='close'){$('#gw').classList.remove('on');lastFocus&&lastFocus.focus()}
+ if(a==='role'){role=b.dataset.v;gi=null;try{localStorage.setItem('guide.role',role)}catch(e){}draw()}
+ if(a==='pick'){gi=+b.dataset.i;si=0;draw();$('#gb').scrollTop=0}
+ if(a==='next'){si++;draw();$('#gb').scrollTop=0}
+ if(a==='prev'){si--;draw();$('#gb').scrollTop=0}
+ if(a==='list'){gi=null;draw()}});
+$('#gw').addEventListener('click',e=>{if(e.target.id==='gw'){$('#gw').classList.remove('on')}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#gw').classList.contains('on')){$('#gw').classList.remove('on');lastFocus&&lastFocus.focus()}});
+$('#big').addEventListener('change',e=>{$('#gr').classList.toggle('big',e.target.checked);try{localStorage.setItem('guide.big',e.target.checked?'1':'')}catch(x){}draw()});
+try{if(localStorage.getItem('guide.big')){$('#big').checked=true;$('#gr').classList.add('big')}}catch(x){}
+$('#furi').addEventListener('change',e=>{$('#gr').classList.toggle('nofuri',!e.target.checked)});
+window.addEventListener('resize',()=>{if($('#gw').classList.contains('on'))draw()});
+})();
+</script>
+</body>
+</html>
