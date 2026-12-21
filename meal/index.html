@@ -331,7 +331,7 @@ let HIDS=Object.keys(XL);
           URLは秘密ではありません。合言葉・PIN・鍵はここに書かないこと。 */
 const MEAL_V2=true;
 /* AI-OSに置いた岩久保専用版（No.020）。このURLは秘密ではありません。
-   データは、サーバー側で職員ID＋PIN（管理者は二段階認証も）を確かめてからしか返しません */
+   データは、サーバー側で職員ID＋PIN（管理者は二段階認証も）と「使える人の限定（ALLOW_IDS）」を確かめてからしか返しません */
 const MEAL_GAS_URL=(window.__MEAL_GAS_URL_TEST||'https://script.google.com/macros/s/AKfycbyJpfggraPHClj6ICxE1iHbr79PJHnhHL1zcF2KZLtn2n0ezmameRHidjO8Ez_QOld_Xg/exec');
 const ROW0=6;
 const short=v=>({'外泊初日':'外初','外泊中':'外中','外泊最終日':'外最','入院初日':'入初','入院中':'入中','入院最終日':'入最','体験初日':'体初','体験中':'体中','体験最終日':'体最','利用なし':'利なし','利用無し':'利無し'}[v]||v);
@@ -457,6 +457,11 @@ function gasSub(type,path,cb,err){const key=type+':'+path,id=++GAS.seq;const s=G
  if(type==='col'&&GAS.data['col:'+path])setTimeout(()=>{const c=s.cbs[id];if(c)c.cb(GAS.data['col:'+path])},0);
  gasPollSoon(50);return ()=>{delete s.cbs[id];if(!Object.keys(s.cbs).length)delete GAS.subs[key]}}
 const gsnap=(path,e)=>({id:path.split('/').pop(),exists:!!(e&&e.exists),data:()=>gclone(e.data),metadata:{fromCache:false}});
+/* No.021：月次表などの「読み込み中」が長いとき（サーバーの応答待ち）、10秒で案内と「もう一度読み込む」を出す */
+let LOAD_T0=0;
+function loadCard(){const now=Date.now();if(!LOAD_T0||now-LOAD_T0>120000){LOAD_T0=now;setTimeout(renderSoon,10500)}
+ const slow=now-LOAD_T0>10000;
+ return `<div class="card" role="status">読み込み中です…${slow?`<p class="mut" style="margin:8px 0 0">時間がかかっています。通信を確かめて、下のボタンを押してください。</p><button class="btn" data-act="reload" style="margin-top:8px">もう一度読み込む</button>`:''}</div>`}
 function gasPollSoon(ms){if(GAS.busy){GAS.again=true;return}clearTimeout(GAS.pt);GAS.pt=setTimeout(gasPoll,ms==null?300:ms)}
 async function gasPoll(){if(!GAS.tok)return;if(GAS.busy){GAS.again=true;return}GAS.busy=true;
  try{const subs=Object.values(GAS.subs),paths=[...new Set(subs.filter(s=>s.type==='doc').map(s=>s.path))],prefixes=[...new Set(subs.filter(s=>s.type==='col').map(s=>s.path+'/'))];
@@ -691,7 +696,7 @@ function vSheet(){
 function oldData(){try{if(localStorage.getItem('oliveDX.meal.migrated'))return null;const O=JSON.parse(localStorage.getItem(OLDK)||'null');if(!O||!O.rec)return null;const n=Object.values(O.rec).filter(o=>o&&(o.st||o.b||o.d)).length;return n?{rec:O.rec,n}:null}catch(e){return null}}
 function oldCard(){const O=oldData();return O?`<div class="card" style="border-color:var(--pri)"><b>この端末に、前の版で入力した記録が ${O.n} 件残っています。</b><p class="mut" style="font-size:14px;margin:4px 0 8px">共有保存へ移すと、空欄のマスにだけ入ります（入力済みのマスは変えません）。</p><div class="row"><button class="btn pri" type="button" data-act="oldmig">共有保存へ移す</button><button class="btn" type="button" data-act="oldskip">移さない</button></div></div>`:''}
 function vConn(){return `<div class="card" style="text-align:center;padding:30px"><h2>${DBST==='wait'?'共有保存に接続しています…':DBST==='slow'?'共有保存につながるまで時間がかかっています':'共有保存につながっていません'}</h2><p class="mut">${DBST==='none'?'Claudeにサインインした状態で開いてください。サインインしていないと入力も表示もできません（データ保護のため）。':'通信の状態を確かめて、しばらくお待ちください。'}</p></div>`}
-function vSetup(){return `<div class="card" style="text-align:center;padding:30px"><h2>${CFG_EMPTY?'まだ利用者が登録されていません':'読み込み中です…'}</h2>${CFG_EMPTY?'<p>「照合・確定」で調整給項目追加支援実績のExcelを開き、「このExcelの氏名で更新する」を押すと、氏名と列の並びが登録されます。</p><button class="btn pri" type="button" data-act="scr" data-v="check">照合・確定へ</button>':''}</div>`}
+function vSetup(){if(!CFG_EMPTY)return loadCard();return `<div class="card" style="text-align:center;padding:30px"><h2>${CFG_EMPTY?'まだ利用者が登録されていません':'読み込み中です…'}</h2>${CFG_EMPTY?'<p>「照合・確定」で調整給項目追加支援実績のExcelを開き、「このExcelの氏名で更新する」を押すと、氏名と列の並びが登録されます。</p><button class="btn pri" type="button" data-act="scr" data-v="check">照合・確定へ</button>':''}</div>`}
 /* ===== Excelへの貼り付け ===== */
 const XT={};
 function vCopy(h,M,c,stats){
@@ -1053,7 +1058,7 @@ function vFood(){
  const head=`<div class="card"><div class="row sp"><div class="row"><button class="btn" type="button" data-act="mon" data-v="-1">‹ 前月</button><h1>${ymJ(M)}　食材料費の収支</h1><button class="btn" type="button" data-act="mon" data-v="1" ${M>=ymOf(TODAY)?'disabled':''}>翌月 ›</button></div>
   <div class="rs hs">${HIDS.map(h=>`<button type="button" class="${S.fhome===h?'on':''}" data-act="fh" data-v="${h}">${XL[h].tab}</button>`).join('')}<button type="button" class="${all?'on':''}" data-act="fh" data-v="all">6ホーム</button></div></div>
   <p class="mut" style="font-size:14px;margin:8px 0 0">徴収額＝食事の「○」の数×単価（Excelと同じ計算）。支出＝食材の購入額。残った額は、利用者へ返すか、今後の食材料費に充てます。</p></div>`;
- if(!monthLoaded(M))return head+`<div class="card">読み込み中です…</div>`;
+ if(!monthLoaded(M))return head+loadCard();
  if(all){let T={i:0,s:0,b:0};
   const rows=HIDS.map(h=>{const f=foodCalc(h,M);T.i+=f.inc.total;T.s+=f.sp;T.b+=f.bal;
    const st=f.fs?(f.stale?'<span class="pill wa">確定後に変更あり</span>':`<span class="pill ok">確定（${esc(f.fs.mode)}）</span>`):'<span class="pill mu">未確定</span>';
@@ -1239,7 +1244,7 @@ function vNotice(){if(!monthLoaded(ymOf(TODAY)))return '';const n=noticeData(),t
 function homeResToday(h,d){const c=cfg(h);return c.slots.filter(Boolean).map(id=>S.res.find(r=>r.id===id)).filter(r=>r&&homeOn(r,d)===h)}
 function vDash(){
  const M=ymOf(TODAY),PM=ymAdd(M,-1);
- if(!monthLoaded(M))return `<div class="card">読み込み中です…</div>`;
+ if(!monthLoaded(M))return loadCard();
  let need=0,done=0,blankAll=0,lockN=0,balT=0,people=0;const todo=[];
  const rows=HIDS.map(h=>{const c=cfg(h),rs=homeResToday(h,TODAY);people+=rs.length;
   let n=0,dn=0;rs.forEach(r=>{const o=get(r.id,TODAY);['st','b','d'].forEach(f=>{n++;if(o[f])dn++})});need+=n;done+=dn;
@@ -1415,6 +1420,7 @@ const A={
   modal(`<h2>未入力のマスを埋めますか？</h2><p>アプリで空欄になっている ${ok.length}マスに、ポチパスの値を入れます。入力済みのマスは変えません。${locked.length?`確定済みの月の ${locked.length}マスは入れません。`:''}</p><div class="nav3"><button class="btn" type="button" data-act="close">やめる</button><button class="btn pri" type="button" data-act="yes">埋める</button></div>`)},
  wgo:()=>wxGo(),
  xlsave:()=>xlSave(),
+ reload:()=>{LOAD_T0=Date.now();if(typeof GASMODE!=='undefined'&&GASMODE)gasPollSoon(0);render();toast('もう一度読み込んでいます')},
  resm:d=>resMonthModal(S.home,+d.i),
  histall:()=>{S.histAll=true;S.histOpen=true;render()},
  ncopy:()=>{const t=noticeText(noticeData());(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('お知らせの文をコピーしました'),()=>toast('コピーできませんでした'))},
