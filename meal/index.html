@@ -628,7 +628,7 @@ function rHead(){
  $('#scr').innerHTML=NAV.map(([k,t,i,sh])=>`<button type="button" class="${S.scr===k?'on':''}" data-act="scr" data-v="${k}" ${S.scr===k?'aria-current="page"':''}>${svg(i)}<span class="ll">${t}</span><span class="sl">${sh}</span>${k==='today'&&NM>0?`<span class="nbadge" aria-label="昨夜の未入力 ${NM}マス">${NM>99?'99+':NM}</span>`:''}</button>`).join('');
  $('#tabs').style.display=S.scr==='check'||S.scr==='food'||S.scr==='dash'||!CFG_OK?'none':'';
  requestAnimationFrame(()=>{const on=$('#tabs button.on');if(on&&on.scrollIntoView)on.scrollIntoView({block:'nearest',inline:'nearest'});const t=$('.top');if(t)document.documentElement.style.setProperty('--hh',t.offsetHeight+'px')});
- $('#tabs').innerHTML=HIDS.map(h=>`<button type="button" class="${S.home===h&&!S.sum?'on':''}" data-act="sheet" data-v="${h}">${XL[h].tab}</button>`).join('')+(S.scr==='sheet'?`<button type="button" class="${S.sum?'on':''}" data-act="sheet" data-v="sum">6ホーム集計</button>`:'');
+ $('#tabs').innerHTML=HIDS.map(h=>`<button type="button" class="${S.home===h&&!S.sum?'on':''}" data-act="sheet" data-v="${h}">${XL[h].tab}</button>`).join('')+(S.scr==='sheet'&&HIDS.length>1?`<button type="button" class="${S.sum?'on':''}" data-act="sheet" data-v="sum">6ホーム集計</button>`:'');
 }
 function render(){
  const gw=$('.gw'),sl=gw?gw.scrollLeft:0,stp=gw?gw.scrollTop:0;
@@ -902,15 +902,17 @@ function wxPlan(wb,M){const n=dim(M),out=[];
  HIDS.forEach(h=>{const c=cfg(h),sheet=XL[h].tab+M.replace('-',''),sh=wb.Sheets[sheet];
   if(!sh){out.push({h,sheet,err:'シートが見つかりません'});return}
   const str=ref=>{const x=sh[ref];return x&&x.v!=null?String(x.v).trim():''};
-  const sc=cI(c.stay),mc=cI(c.meal),cells={},bad=[];let chg=0,erase=0,blank=0;
+  const sc=cI(c.stay),mc=cI(c.meal),cells={},bad=[],diff=[];let chg=0,erase=0,blank=0,keep=0;
   c.slots.forEach((rid,i)=>{let ex=str(cL(sc+i)+4);if(ex==='0')ex='';const ap=rName(rid)||'';
    if(!(ap===ex||(!ex&&(!rid||ap.startsWith('（氏名なし')))))bad.push(`${cL(sc+i)}4：Excel「${ex||'空欄'}」／アプリ「${ap||'空き'}」`);
    const z=colStats(h,M,c,i);
    for(let row=6;row<=36;row++){const k=row-6,inM=k<n;
-    [[sc+i,'st'],[mc+i*2,'b'],[mc+i*2+1,'d']].forEach(([col,f])=>{const ref=cL(col)+row,v=inM?(z[f][k]||''):'';cells[ref]=v;const e=str(ref);
-     if(e!==v){chg++;if(e)erase++}
+    [[sc+i,'st'],[mc+i*2,'b'],[mc+i*2+1,'d']].forEach(([col,f])=>{const ref=cL(col)+row,v=inM?(z[f][k]||''):'';const e=str(ref);
+     /* No.022：Excelに値が入っているマスは書き換えない（空欄のマスにだけ書く）。違いは一覧で知らせるだけ */
+     if(e){if(v&&e!==v)diff.push(`${cL(col)}${row}（${k+1}日 ${({st:'宿泊',b:'朝食',d:'夕食'})[f]}）：Excel「${e}」／アプリ「${v}」`);else if(!v&&inM&&rid)keep++}
+     else if(v){cells[ref]=v;chg++}
      if(inM&&rid&&!v&&`${M}-${pad(k+1)}`<=TODAY){const r=S.res.find(x=>x.id===rid);if(r&&homeOn(r,`${M}-${pad(k+1)}`)===h)blank++}})}});
-  out.push({h,sheet,cells,chg,erase,blank,bad,err:bad.length?'氏名か列の並びがExcelと違います':''})});
+  out.push({h,sheet,cells,chg,erase,blank,bad,diff,keep,err:bad.length?'氏名か列の並びがExcelと違います':''})});
  return out}
 async function readW(file){const m=$('#wmsg');if(m)m.textContent='読み込み中…';
  try{await loadX()}catch(e){if(m)m.textContent='読み込み用の部品を取得できませんでした。通信できる場所でもう一度お試しください。';return}
@@ -921,11 +923,11 @@ async function readW(file){const m=$('#wmsg');if(m)m.textContent='読み込み�
 function vWrite(){const M=S.month;let body='';
  if(WX&&WX.M===M){const P=wxPlan(WX.wb,M),ok=P.filter(p=>!p.err),tb=ok.reduce((a,p)=>a+p.blank,0);
   body=`<p class="mut" style="font-size:14px">開いたファイル：${esc(WX.file)}</p>
-  <div class="tw"><table class="t"><thead><tr><th>シート</th><th>結果</th><th class="n">書き換わるマス</th><th class="n">うちExcelの値が変わる</th><th class="n">アプリの未入力</th></tr></thead><tbody>
-  ${P.map(p=>`<tr><td>${esc(p.sheet)}</td><td>${p.err?`<span class="pill wa">書かない</span> ${esc(p.err)}${p.bad&&p.bad.length?`<br><span class="mut" style="font-size:12px">${p.bad.map(esc).join('<br>')}</span>`:''}`:'<span class="pill ok">書き込む</span>'}</td><td class="n">${p.err?'':p.chg}</td><td class="n">${p.err?'':p.erase}</td><td class="n">${p.err?'':p.blank}</td></tr>`).join('')}</tbody></table></div>
-  ${tb?`<div class="lock ng" style="margin-top:10px">今日までの分で、アプリに未入力のマスが ${tb}個あります。そのままだとExcelでも空欄になります。先に「ポチパスと突き合わせ」か月次実績表で埋めることをおすすめします。</div>`:''}
+  <div class="tw"><table class="t"><thead><tr><th>シート</th><th>結果</th><th class="n">空欄に書くマス</th><th class="n">Excelと違うマス（書かない）</th><th class="n">アプリの未入力</th></tr></thead><tbody>
+  ${P.map(p=>`<tr><td>${esc(p.sheet)}</td><td>${p.err?`<span class="pill wa">書かない</span> ${esc(p.err)}${p.bad&&p.bad.length?`<br><span class="mut" style="font-size:12px">${p.bad.map(esc).join('<br>')}</span>`:''}`:'<span class="pill ok">書き込む</span>'}</td><td class="n">${p.err?'':p.chg}</td><td class="n">${p.err?'':p.diff.length}</td><td class="n">${p.err?'':p.blank}</td></tr>${!p.err&&p.diff.length?`<tr><td colspan="5"><details><summary>${esc(XL[p.h].tab)}：Excelと違う ${p.diff.length}マスを見る（書き換えません。正しい方を確かめて手で直してください）</summary><ul class="dl" style="font-size:13px">${p.diff.slice(0,80).map(x=>`<li>${esc(x)}</li>`).join('')}${p.diff.length>80?`<li>ほか ${p.diff.length-80}マス</li>`:''}</ul></details></td></tr>`:''}`).join('')}</tbody></table></div>
+  ${tb?`<div class="lock ng" style="margin-top:10px">今日までの分で、アプリに未入力のマスが ${tb}個あります（Excelに値があるマスは、そのまま残します）。</div>`:''}
   <div class="row" style="margin-top:12px"><button class="btn pri" type="button" data-act="wgo" ${ok.length?'':'disabled'}>${svg(I.sheet)}${ok.length}ホーム分を書き込んだファイルを作る</button></div>
-  <p class="mut" style="font-size:13px;margin:8px 0 0">宿泊と食事のマス（6〜36行目）だけを書きます。氏名・単価・計算式・マクロ・本社シート・勤務時間には触りません。元のファイルは変わりません。</p>`}
+  <p class="mut" style="font-size:13px;margin:8px 0 0">宿泊と食事のマス（6〜36行目）のうち、<b>Excelが空欄のマスにだけ</b>書きます。Excelに入っている値は書き換えません。氏名・単価・計算式・マクロ・本社シート・勤務時間には触りません。元のファイルは変わりません。</p>`}
  return `<div class="card"><h2>${svg(I.sheet)} いつものExcelに自動で書き込む</h2>
   <p style="margin:6px 0 10px">${ymJ(M)}のシートが入ったExcelを開くと、アプリの宿泊・食事を書き込んだファイルを作ります。貼り付けの作業はいりません。</p>
   <label class="drop"><span class="big" style="color:var(--pri)">${svg(I.sheet)}書き込むExcelを開く</span><span class="mut" style="font-size:14px">.xlsm　${ymJ(M)}のシート（例：${esc(XL.nishikujo.tab+M.replace('-',''))}）が必要です</span><input type="file" id="wfile" accept=".xlsm,.xlsx,application/vnd.ms-excel.sheet.macroEnabled.12"></label>
