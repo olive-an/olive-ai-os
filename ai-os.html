@@ -1203,7 +1203,10 @@
   .scG{font-weight:800; color:var(--navy,#2f5f9e); margin:14px 0 4px; font-size:15px}
   .scRow{display:flex; gap:8px; align-items:center; justify-content:space-between; flex-wrap:wrap; padding:8px 10px; border:1px solid #dfe5ea; border-radius:10px; margin-top:6px; background:#fff}
   .scN{font-weight:700; font-size:14px; flex:1 1 260px} .scT{font-size:11px; color:#5b6670; border:1px solid #cfd6db; border-radius:6px; padding:0 5px; margin-left:4px; font-weight:600}
-  .scB{display:flex; gap:6px; flex-wrap:wrap} .scB .wpBtn{font-size:13px; padding:7px 10px; text-decoration:none}
+  .scB{display:flex; gap:6px; flex-wrap:wrap} .scB .wpBtn{font-size:13px; padding:7px 10px; text-decoration:none; display:inline-flex; align-items:center; justify-content:center}
+  #scCorpBtn{white-space:nowrap}
+  .scLive{flex:1 1 100%; min-width:0; max-width:100%; min-height:60px} .scLive iframe{width:100%; height:340px; border:1px solid #dfe5ea; border-radius:8px; background:#fff; display:block}
+  .scLive .scPrev{max-height:340px} .scWait{display:block; padding:12px; font-size:12px; color:#5b6670}
   .scCorp{display:flex; align-items:center; justify-content:space-between; gap:8px; padding:10px 12px; border:2px solid #e5b9b4; background:#fff6f5; border-radius:10px; margin:10px 0}
   .scCorp.ok{border-color:#9cc9a8; background:#f1f8f3}
   .scGrid{display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:8px}
@@ -8226,18 +8229,18 @@ function scRenderList(p){
   const row=it=>`<div class="scRow">
       <div class="scN">${scEsc(it.n)} <span class="scT">${scEsc(it.t)}</span>${SC_MAP[it.id]?'<span class="stBadge live">自動で記入できる</span>':''}</div>
       <div class="scB">
-        ${it.local||it.t==='Excel'?`<button class="wpBtn" data-sc-prev="${scEsc(it.id||'')}" data-sc-url="${scEsc(it.local||'')}" data-sc-name="${scEsc(it.n)}">👀 プレビュー</button>`:''}
+        ${it.local||it.t==='Excel'?`<button class="wpBtn" data-sc-prev="${scEsc(it.id||'')}" data-sc-url="${scEsc(it.local||'')}" data-sc-name="${scEsc(it.n)}">${it.local?'🔍 大きく見る・印刷':'📂 ダウンロードしたExcelを見る'}</button>`:''}
         ${SC_MAP[it.id]?`<button class="wpBtn primary" data-sc-fill="${it.id}">✏️ 記入する</button>`:''}
         ${it.open==='f12'?`<button class="wpBtn primary" onclick="document.getElementById('shinseiPanel').hidden=true; openF12Panel();">✏️ 付表12を編集</button>`:''}
         ${it.open==='kinmu'?`<button class="wpBtn primary" onclick="document.getElementById('shinseiPanel').hidden=true; openKinmuPanel();">✏️ 支援実績から自動作成</button>`:''}
         ${it.open==='kansa'?`<button class="wpBtn primary" onclick="document.getElementById('shinseiPanel').hidden=true; openKansaPanel();">✅ 当日準備チェック（51項目）</button>`:''}
         <a class="wpBtn" href="${scEsc(it.u)}" target="_blank" rel="noopener">⬇ 大阪市の公式</a>
-      </div></div>`;
+      </div>${it.t==='ページ'?'':`<div class="scLive" data-live-t="${scEsc(it.t)}" data-live-u="${scEsc(it.u)}" data-live-local="${scEsc(it.local||'')}"><span class="scWait">プレビューを読み込みます…</span></div>`}</div>`;
   p.innerHTML=`<div class="sheet" style="max-width:760px">
     <div class="sheetHead"><b>🏛 申請・届出・指導センター（大阪市）</b><span class="grow"></span>
       <button onclick="document.getElementById('shinseiPanel').hidden=true">✕</button></div>
     <div class="sheetBody">
-      <div class="wpNote">大阪市の様式を1か所にまとめました。<b>「自動で記入できる」</b>様式は、下の基本情報を入れて記入し、Excelで保存して印刷します。ほかの様式は「大阪市の公式」から最新版をダウンロードし、「プレビュー」でそのファイルを開いて中を確かめられます。様式は大阪市が随時新しくするため、提出の前に公式ページで最新か確かめてください。</div>
+      <div class="wpNote">大阪市の様式を1か所にまとめました。<b>「自動で記入できる」</b>様式は、下の基本情報を入れて記入し、Excelで保存して印刷します。下に中身が常に見えます（MicrosoftとGoogleの閲覧画面を使うものは、白紙様式のURLだけを渡します）。表示されないときは「大阪市の公式」から開いてください。様式は大阪市が随時新しくするため、提出の前に公式ページで最新か確かめてください。</div>
       <div class="scCorp ${ok?'ok':''}"><div><b>🏢 法人・事業所の基本情報</b>　${ok?`${scEsc(c.name)}（${scEsc(c.repName)}）`:'<span style="color:#b42318">まだ入っていません</span>'}</div>
         <button class="wpBtn ${ok?'':'primary'}" id="scCorpBtn">${ok?'直す':'入れる'}</button></div>
       ${SC_FORMS.map(g=>`<div class="scG">${scEsc(g.g)}</div>${g.items.map(row).join('')}`).join('')}
@@ -8246,6 +8249,32 @@ function scRenderList(p){
   p.querySelector('#scCorpBtn').onclick=()=>scCorpForm(p);
   p.querySelectorAll('[data-sc-prev]').forEach(b=>b.onclick=()=>scPreview(b.dataset.scUrl, b.dataset.scName));
   p.querySelectorAll('[data-sc-fill]').forEach(b=>b.onclick=()=>scFill(b.dataset.scFill));
+  scLiveWatch(p);
+}
+/* 常に見えるプレビュー：画面に近づいた様式から順に読み込む。
+   保管ずみの様式はアプリ内で表示。ほかは大阪市が公開している白紙様式のURLだけを、
+   Microsoft（Excel・Word）／Google（PDF）の閲覧画面に渡す。記入した内容は渡さない。 */
+function scViewerUrl(t,u){ return t==='PDF' ? 'https://docs.google.com/viewer?embedded=true&url='+encodeURIComponent(u)
+  : 'https://view.officeapps.live.com/op/embed.aspx?src='+encodeURIComponent(u); }
+function scSheetsHtml(buf, re){ const wb=XLSX.read(new Uint8Array(buf),{type:'array'});
+  const names=re?wb.SheetNames.filter(n=>re.test(n)).slice(0,1):wb.SheetNames.slice(0,1);
+  return names.map(n=>XLSX.utils.sheet_to_html(wb.Sheets[n],{editable:false,header:'',footer:''})).join(''); }
+async function scLiveLoad(el){
+  if(el.dataset.done) return; el.dataset.done='1';
+  if(el.dataset.liveLocal){
+    try{ for(let i=0;i<40&&typeof XLSX==='undefined';i++) await new Promise(z=>setTimeout(z,250));
+      const q=await fetch(el.dataset.liveLocal); if(!q.ok) throw 0;
+      el.innerHTML=`<div class="scPrev">${scSheetsHtml(await q.arrayBuffer())}</div>`; }
+    catch(e){ el.innerHTML='<span class="scWait">プレビューを表示できませんでした。「大阪市の公式」から開いてください。</span>'; }
+    return; }
+  const f=document.createElement('iframe'); f.title='様式のプレビュー'; f.referrerPolicy='no-referrer'; f.src=scViewerUrl(el.dataset.liveT, el.dataset.liveU);
+  el.innerHTML=''; el.appendChild(f);
+}
+function scLiveWatch(p){
+  const els=[...p.querySelectorAll('.scLive')];
+  if(typeof IntersectionObserver==='undefined'){ els.filter(e=>e.dataset.liveLocal).forEach(scLiveLoad); return; }
+  const ob=new IntersectionObserver(xs=>xs.forEach(x=>{ if(x.isIntersecting){ ob.unobserve(x.target); scLiveLoad(x.target); } }),{rootMargin:'300px'});
+  els.forEach(e=>ob.observe(e));
 }
 
 /* 基本情報の入力 */
@@ -8297,9 +8326,10 @@ function scFill(id){
   p.innerHTML=`<div class="sheet" style="max-width:760px"><div class="sheetHead"><b>✏️ ${scEsc(m.title)}</b><span class="grow"></span><button id="scBack">← 一覧へ</button></div>
    <div class="sheetBody">
     <label class="scL">どの事業所の書類ですか<select id="scHome">${SC_HOMES.map(h=>`<option>${h}</option>`).join('')}</select></label>
-    <label class="scL"><input type="checkbox" id="scDateOn" checked style="width:auto"> 日付に今日の日付を入れる</label>
+    <label class="scL" style="flex-direction:row; align-items:center"><input type="checkbox" id="scDateOn" checked style="width:auto; flex:0 0 auto"> 日付に今日の日付を入れる</label>
     <div class="wpNote">入れるのは、法人名・所在地・代表者・事業所の名称など<b>位置を確かめた欄だけ</b>です。変更の内容、生年月日、住所、チェック欄などは、保存したExcelに手で記入してください。</div>
-    <div id="scFillPrev"></div>
+    <div class="scG">👀 記入後のプレビュー</div><div id="scFillLive" class="scPrev"><span class="scWait">読み込み中…</span></div>
+    <details><summary class="scG" style="cursor:pointer">入れるマスの一覧</summary><div id="scFillPrev"></div></details>
     <button class="wpBtn primary" id="scGo">💾 記入したExcelを保存</button>
     <label class="wpBtn" style="display:inline-block;cursor:pointer">📂 手元の様式に記入する<input type="file" id="scOwn" accept=".xlsx,.xlsm" hidden></label>
     <p class="wpNote">「手元の様式に記入する」は、大阪市の公式から新しい版をダウンロードしたときに使います。見出しの位置が違うときは記入しません。</p>
@@ -8307,7 +8337,14 @@ function scFill(id){
   p.querySelector('#scBack').onclick=()=>scRenderList(p);
   const cellsNow=()=>{ const h=c.homes[p.querySelector('#scHome').value]||{}; const d=p.querySelector('#scDateOn').checked?scDate():{};
     const o=m.cells(c,h,d); Object.keys(o).forEach(k=>{ if(o[k]==null||o[k]==='') delete o[k]; }); return o; };
-  const showPrev=()=>{ const o=cellsNow(); p.querySelector('#scFillPrev').innerHTML=`<table class="scTbl"><tr><th>マス</th><th>入れる内容</th></tr>${Object.keys(o).map(k=>`<tr><td>${k}</td><td>${scEsc(o[k])}</td></tr>`).join('')}</table>`; };
+  let base=null, turn=0;
+  const live=async()=>{ const me=++turn, box=p.querySelector('#scFillLive');
+    try{ for(let i=0;i<40&&(typeof XLSX==='undefined'||typeof JSZip==='undefined');i++) await new Promise(z=>setTimeout(z,250));
+      if(!base){ const q=await fetch(it.local); if(!q.ok) throw 0; base=await q.arrayBuffer(); }
+      const h=scSheetsHtml(await scWriteCells(base, m.sheet, cellsNow()), m.sheet);
+      if(me===turn&&box) box.innerHTML=h; }
+    catch(e){ if(me===turn&&box) box.innerHTML='<span class="scWait">プレビューを表示できませんでした。</span>'; } };
+  const showPrev=()=>{ live(); const o=cellsNow(); p.querySelector('#scFillPrev').innerHTML=`<table class="scTbl"><tr><th>マス</th><th>入れる内容</th></tr>${Object.keys(o).map(k=>`<tr><td>${k}</td><td>${scEsc(o[k])}</td></tr>`).join('')}</table>`; };
   p.querySelector('#scHome').onchange=showPrev; p.querySelector('#scDateOn').onchange=showPrev; showPrev();
   const run=async buf=>{ try{
       const out=await scWriteCells(buf, m.sheet, cellsNow());
