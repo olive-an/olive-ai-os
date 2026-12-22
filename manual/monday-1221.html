@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>12月21日 PCでの設定手順｜おりーぶ庵</title><link rel="stylesheet" href="_style.css"></head>
+<body>
+<header><h1>12月21日（月）PCでの設定手順</h1><p>①〜⑫を上から順に。2026年12月20日版・No.016反映</p></header>
+<main>
+<p>今日は本番を変えません。セキュリティの確認と控えを最初に行い、そのあと新しい食事・宿泊サーバーを作って、架空のテスト職員で確かめます。職員への公開と今のデータの移行は、承認のあとに行います。</p>
+<div class="hint">合言葉・PIN・秘密の鍵・二段階認証のキーは、GitHub・チャット・このページのどこにも書かないでください。PINは本人に口頭で伝えます。</div>
+<p class="legend"><span class="tap" data-n="1" style="display:inline-block;padding:0 6px">赤い枠</span> は押す場所・貼り付ける場所です。数字は押す順番です。</p>
+<nav class="toc" aria-label="もくじ">
+<a href="#s1">① 緊急セキュリティ対応の確認</a>
+<a href="#s2">② データと証拠の控え</a>
+<a href="#s3">③ 認証情報を変える準備</a>
+<a href="#s4">④ シフトGASと名簿の合言葉の確認</a>
+<a href="#s5">⑤ 食事・宿泊のGASとスプレッドシートを設定</a>
+<a href="#s6">⑥ 架空データで認証・権限のテスト</a>
+<a href="#s7">⑦ 2台で同時入力のテスト</a>
+<a href="#s8">⑧ Excelとの照合</a>
+<a href="#s9">⑨ 控えと復元のテスト</a>
+<a href="#s10">⑩ iPhone・iPadのホーム画面に追加</a>
+<a href="#s11">⑪ 打刻管理の現行版の確認</a>
+<a href="#s12">⑫ 本番に反映してよいかの判断</a>
+<a href="#sY">追加の確認表（No.014：シフト・名簿・有給・打刻）</a>
+<a href="#sX">付録：決めていただくこと・承認のあとに行うこと</a>
+</nav>
+
+<!-- ① -->
+<section class="step" id="s1"><h2><span class="no">①</span>緊急セキュリティ対応の確認</h2>
+<dl class="kv"><dt>操作する画面</dt><dd>スマホかパソコンのブラウザで github.com（olive-an でログイン）</dd>
+<dt>対象</dt><dd>チャットの No.013 報告と、非公開の設計原本ドキュメント「緊急対応」タブに書いた3つのリポジトリ（このページには名前を書きません）</dd></dl>
+<ol class="how"><li>リポジトリを開き、名前の横に「Public」と出ているか見ます。</li>
+<li>先に②の控えを取ってから、Settings → 一番下の Danger Zone → Change visibility → Make private を押します。</li>
+<li>確認の画面でリポジトリ名を入力して確定します。</li></ol>
+<div class="mock pc"><div class="bar"><span>Settings ＞ General</span><span>▼</span></div>
+<div class="card" style="border-color:#e5a5a8"><b style="color:#b3261e">Danger Zone</b>
+<div class="row"><span>Change repository visibility<br><small>This repository is currently public.</small></span><span class="btn w sm tap" data-n="1">Change visibility</span></div>
+<div class="row"><span>　</span><span class="btn sm tap" data-n="2" style="background:#b3261e">Make private</span></div></div></div>
+<p class="cap">GitHubの設定画面（図）</p>
+<dl class="kv"><dt>完了条件</dt><dd>ログインしていない別のブラウザで開くと「404」になる。名前の横が「Private」になる。</dd>
+<dt>失敗したとき</dt><dd>Danger Zone が出ない：右上のメニューから「デスクトップ版」を表示する。それでも出ないときは、画面の写真（リポジトリ名が写っていてよい、個人情報は写さない）をClaudeに送る。</dd>
+<dt>元に戻す方法</dt><dd>同じ場所で Make public を押せば戻ります。ただし、個人情報を消すまでは戻さないでください。</dd></dl>
+<div class="hint">無料プランでは、非公開にしたリポジトリの画面（GitHub Pages）は表示されなくなります。その画面を業務で使っている場合は、元のExcelなどで運用し、Claudeに知らせてください。</div>
+</section>
+
+<!-- ② -->
+<section class="step" id="s2"><h2><span class="no">②</span>データと証拠の控え</h2>
+<dl class="kv"><dt>操作する画面</dt><dd>GitHub、AI-OS本番、食事・宿泊（Claude版）、Googleドライブ「AI-OS2026」</dd></dl>
+<ol class="how"><li>証拠：①の各リポジトリで Insights → Traffic を開き、画面を保存します（非公開にした後は見られない場合があります）。</li>
+<li>証拠：Code → Download ZIP で控えを保存し、Googleドライブ「AI-OS2026/控え（AI-OS・暗号化）」とは別の、自分だけのフォルダ（例：AI-OS2026/証拠_20261221）に入れます。共有はしません。</li>
+<li>AI-OS本番：「控え（バックアップ）」→「今すぐ控える」を押し、AI-OS2026/控え に入ったことを確かめます。</li>
+<li>食事・宿泊（Claude版）：右上「Excelで保存」で今月と先月を保存します。</li></ol>
+<div class="mock"><div class="bar"><span>Code ▼</span></div><div class="card"><div>Clone</div><div class="in">https://github.com/…</div><span class="btn w tap" data-n="1">Download ZIP</span></div></div>
+<p class="cap">GitHubの「Code」ボタンを押したところ（図）</p>
+<dl class="kv"><dt>完了条件</dt><dd>Googleドライブに、ZIP 3つ、Trafficの画面、AI-OSの控え、食事のExcel 2つがある。</dd>
+<dt>失敗したとき</dt><dd>スマホでZIPが保存できない：パソコンで行う。Trafficが見られない：見られなかったことを記録する。</dd>
+<dt>元に戻す方法</dt><dd>控えを取るだけなので、元に戻す操作はありません。</dd></dl>
+</section>
+
+<!-- ③ -->
+<section class="step" id="s3"><h2><span class="no">③</span>認証情報を変える準備（今日は変えません）</h2>
+<dl class="kv"><dt>操作する画面</dt><dd>紙かメモ（チャットには書かない）</dd></dl>
+<ol class="how"><li>変える対象を書き出します：名簿の合言葉、AI-OSの控えの合言葉、本部事務・管理者の合言葉。どれも、公開ファイルに書かれていたものは漏れたものとして扱い、使い続けません。</li>
+<li>それぞれ、変えると使えなくなる端末・人を書き出します（例：名簿を開く端末）。</li>
+<li>新しい合言葉は、英字と数字をまぜた12文字以上にします。</li></ol>
+<dl class="kv"><dt>完了条件</dt><dd>「何を・いつ・だれに知らせて変えるか」のメモができている。</dd>
+<dt>失敗したとき</dt><dd>どこで使っているか分からないものは「分からない」と書いてClaudeに伝える。</dd>
+<dt>元に戻す方法</dt><dd>準備だけなので、ありません。実際に変えるのは承認のあとです（名簿は④で同じと分かれば、すぐ変えます）。</dd></dl>
+</section>
+
+<!-- ④ -->
+<section class="step" id="s4"><h2><span class="no">④</span>シフトGASと名簿の合言葉の確認</h2>
+<dl class="kv"><dt>操作する画面</dt><dd>名簿・シフト希望それぞれのスプレッドシート →「拡張機能」→「Apps Script」</dd></dl>
+<ol class="how"><li>名簿：歯車「プロジェクトの設定」→「スクリプト プロパティ」の ROSTER_PASS を見ます。値は書き写しません。</li>
+<li>AI-OSの公開ファイルに書かれていた合言葉と同じなら、すぐに③で決めた新しい合言葉に書き換えて「スクリプト プロパティを保存」を押します。</li>
+<li>シフト希望：コードの doGet（全員分を返す）と削除の処理に、合言葉などの確認が入っているか見ます。入っていなくても今日は直しません（配布中のURLの確認が先です）。</li></ol>
+<div class="mock pc"><div class="bar"><span>Apps Script ＞ プロジェクトの設定</span><span class="tap" data-n="1">⚙</span></div>
+<div class="card"><b>スクリプト プロパティ</b>
+<div class="row"><span>ROSTER_PASS</span><span class="in tap" data-n="2" style="min-width:140px">••••••••</span></div>
+<span class="btn tap" data-n="3">スクリプト プロパティを保存</span></div></div>
+<p class="cap">左の歯車 → 下の方の「スクリプト プロパティ」（図）</p>
+<dl class="kv"><dt>完了条件</dt><dd>名簿：「同じだった（変えた）」か「ちがった」が分かる。シフト：「確認あり／なし」が分かる。結果だけをClaudeに伝える。</dd>
+<dt>失敗したとき</dt><dd>ROSTER_PASS が無い：名前がちがうか、別のスプレッドシートです。画面の写真（値は写さない）を送る。</dd>
+<dt>元に戻す方法</dt><dd>新しい合言葉で名簿が開けなくなった端末は、名簿の画面で新しい合言葉を入れ直します。</dd></dl>
+</section>
+
+<!-- ⑤ -->
+<section class="step" id="s5"><h2><span class="no">⑤</span>食事・宿泊のGASとスプレッドシートを設定</h2>
+<dl class="kv"><dt>操作する画面</dt><dd>Googleドライブ「AI-OS2026」、新しいスプレッドシート、Apps Script、GitHub（olive-an/olive-shokuji-jisseki、ブランチ claude/meal-finish-1219、gas/Code.gs）</dd></dl>
+<h3>5-1 スプレッドシートを作る</h3>
+<ol class="how"><li>AI-OS2026 で「＋新規」→「Googleスプレッドシート」→「空白」。名前を <b>食事実績サーバー</b> にします。「共有」は押しません。</li></ol>
+<h3>5-2 GASを貼り付ける</h3>
+<ol class="how"><li>「拡張機能」→「Apps Script」。プロジェクト名を <b>食事実績サーバー</b> にします。</li>
+<li>「コード.gs」の中身を全部消し（Ctrl＋A → Delete）、GitHubの gas/Code.gs を「Raw」で開いて全部コピーし、貼り付けて保存（フロッピーの絵）します。</li>
+<li>歯車「プロジェクトの設定」→ タイムゾーンが <b>(GMT+09:00) 日本標準時</b> か確かめます。</li></ol>
+<div class="mock pc"><div class="bar"><span>Apps Script　食事実績サーバー</span><span class="btn sm tap" data-n="4" style="margin:0">デプロイ ▼</span></div>
+<div class="card"><div class="row"><span class="tap" data-n="2">💾</span><span class="in tap" data-n="3">setup ▼</span><span class="btn sm w" style="margin:0">▶ 実行</span></div>
+<div class="in tap" data-n="1" style="height:60px">ここに Code.gs を全部貼り付ける</div></div></div>
+<p class="cap">Apps Scriptの画面（図）：1 貼り付け → 2 保存 → 3 setup を選んで実行 → 4 デプロイ</p>
+<h3>5-3 セットアップ</h3>
+<ol class="how"><li>関数の欄で <b>setup</b> を選び「実行」。承認画面は「権限を確認」→ 自分 →「詳細」→「食事実績サーバー（安全ではないページ）に移動」→「許可」。</li>
+<li>スプレッドシートを再読み込みすると、メニュー「食事実績サーバー」とシート「職員」「データ」「操作記録」ができます。</li></ol>
+<h3>5-4 テスト職員を登録</h3>
+<table class="tbl"><tr><th>職員ID</th><th>氏名</th><th>権限</th><th>担当ホーム</th><th>PINハッシュ</th><th>有効</th></tr>
+<tr><td>TEST01</td><td>テスト一般</td><td>一般職員</td><td>西九条</td><td>（空ける）</td><td>TRUE</td></tr>
+<tr><td>TEST02</td><td>テスト管理者</td><td>ホーム管理者</td><td>九条</td><td>（空ける）</td><td>TRUE</td></tr>
+<tr><td>TEST03</td><td>テスト本部</td><td>本部事務</td><td>（空ける＝全ホーム）</td><td>（空ける）</td><td>TRUE</td></tr>
+<tr><td>TEST04</td><td>テストシステム</td><td>システム管理者</td><td><b>全</b></td><td>（空ける）</td><td>TRUE</td></tr>
+<tr><td>TEST05</td><td>テスト限定管理</td><td>システム管理者</td><td>西九条</td><td>（空ける）</td><td>TRUE</td></tr></table>
+<ul class="how"><li>システム管理者も、担当ホーム欄に書いたホームしか見られません。全部見る人だけ「全」と書きます。空欄の人はログインできません。</li>
+<li>本部事務は、空欄なら全ホーム、書けばそのホームだけです。</li></ul>
+<h3>5-5 PINと二段階認証</h3>
+<ol class="how"><li>メニュー「食事実績サーバー」→「② 職員のPINを設定する」で、5人分のPIN（6〜8けた）を入れます。</li>
+<li>メニュー「⑤ システム管理者の二段階認証を設定する」→ TEST04 を入力 → 表示されたキーを、スマホの認証アプリ（Google 認証システム など）の「セットアップキーを入力」に入れます（種類は時間ベース）→ OK → アプリの6けたを入力。TEST05 も同じようにします。</li>
+<li>キーは写真に撮らない・チャットに送らないでください。</li></ol>
+<div class="mock pc"><div class="bar"><span>食事実績サーバー ▼</span></div>
+<div class="card menu"><div>① セットアップ（初回だけ）</div><div class="tap" data-n="1">② 職員のPINを設定する</div><div>③ その人のログインを今すぐ無効にする</div><div>④ テスト用の架空データを入れる</div><div class="tap" data-n="2">⑤ システム管理者の二段階認証を設定する</div><div>⑥ 今すぐ控え（バックアップ）を作る</div><div>⑦ 毎日の自動控えをオンにする</div><div>⑧ 控えから戻す（復元）</div></div></div>
+<p class="cap">スプレッドシートの上のメニュー（図）</p>
+<h3>5-6 ウェブアプリとして公開</h3>
+<ol class="how"><li>Apps Script の「デプロイ」→「新しいデプロイ」→ 歯車 →「ウェブアプリ」。実行：<b>自分</b>、アクセス：<b>全員</b> →「デプロイ」。</li>
+<li>表示された「ウェブアプリのURL」（最後が /exec）をチャットでClaudeに送ります（URLは秘密ではありません。PINは送りません）。</li>
+<li>メニュー「④ テスト用の架空データを入れる」で、6ホームの架空の利用者を入れます。</li></ol>
+<dl class="kv"><dt>完了条件</dt><dd>シート4つとメニューがある。5人分の「PINハッシュ」に長い英数字が入っている。/exec のURLをClaudeに送った。</dd>
+<dt>失敗したとき</dt><dd>メニューが出ない：スプレッドシートを再読み込み。「SETUP」と出る：5-3 をもう一度。二段階認証で「コードが合いません」：スマホの時刻が自動設定になっているか確かめ、最新の6けたを入れる。</dd>
+<dt>元に戻す方法</dt><dd>このスプレッドシートは試験用です。うまくいかなければ、ゴミ箱に入れて5-1からやり直せます。本番には影響しません。</dd></dl>
+</section>
+
+<!-- ⑥ -->
+<section class="step" id="s6"><h2><span class="no">⑥</span>架空データで認証・権限のテスト</h2>
+<dl class="kv"><dt>操作する画面</dt><dd>Claudeが用意するテスト用ページ（食事・宿泊）と試作版ポータル</dd></dl>
+<div class="mock"><div class="bar"><span>食事・宿泊実績管理</span></div><div class="card">
+<div class="lab">職員ID</div><div class="in tap" data-n="1">TEST04</div><div class="lab">PIN（数字）</div><div class="in tap" data-n="2">••••••</div>
+<div class="lab">確認コード（認証アプリの6けた）</div><div class="in tap" data-n="3">管理者のときだけ出ます</div><span class="btn tap" data-n="4">ログイン</span></div></div>
+<p class="cap">ログイン画面（図）。管理者は、PINのあとに確認コードの欄が出ます</p>
+<table class="tbl"><tr><th>□</th><th>する事</th><th>こうなればOK</th></tr>
+<tr><td>□</td><td>TEST01 でログイン</td><td>右上「テスト一般（一般職員・①西九条）」、タブは西九条だけ、「照合・確定」は出ない</td></tr>
+<tr><td>□</td><td>PINをわざと間違える</td><td>「職員IDかPINがちがいます」。5回で15分ロック</td></tr>
+<tr><td>□</td><td>ボタンで宿泊○</td><td>「保存済み」、シート「操作記録」にテスト一般の名前</td></tr>
+<tr><td>□</td><td>外泊中・外泊初日を押す</td><td>食事は自動で入らず「候補」、初日は「要確認」</td></tr>
+<tr><td>□</td><td>TEST02（ホーム管理者）</td><td>九条だけ、9日前も直せる</td></tr>
+<tr><td>□</td><td>TEST03（本部事務）</td><td>6ホームと「照合・確定」</td></tr>
+<tr><td>□</td><td>TEST04（管理者・全）</td><td>PINのあと確認コードを聞かれる。正しいコードで6ホーム、「データの移行」欄が出る</td></tr>
+<tr><td>□</td><td>TEST04 で同じコードをもう一度</td><td>「確認コードがちがいます」（使い回し不可）</td></tr>
+<tr><td>□</td><td>TEST05（管理者・西九条）</td><td>西九条だけ。「データの移行」欄は出ない</td></tr>
+<tr><td>□</td><td>ログアウト／30分そのまま</td><td>ログイン画面に戻り、前の画面が消える</td></tr>
+<tr><td>□</td><td>メニュー③で TEST01 を無効に</td><td>TEST01 の画面は次の操作でログイン画面へ</td></tr>
+<tr><td>□</td><td>ポータル「🔑 権限」→ 職員IDでログイン（TEST03）</td><td>「本部事務」の画面になる。TEST04 は確認コードの欄が出る</td></tr></table>
+<dl class="kv"><dt>完了条件</dt><dd>上の表がすべてOK。</dd>
+<dt>失敗したとき</dt><dd>「サーバーにつながりません」：/exec のURLが正しいか、デプロイのアクセスが「全員」か。「担当ホームが登録されていません」：職員シートの担当ホームを入れる。ちがう結果になった行は、番号と画面の写真（PINは写さない）をClaudeに送る。</dd>
+<dt>元に戻す方法</dt><dd>テストのデータは「データ」シートの行を消せば消えます（試験用シート）。</dd></dl>
+</section>
+
+<!-- ⑦ -->
+<section class="step" id="s7"><h2><span class="no">⑦</span>2台で同時入力のテスト</h2>
+<dl class="kv"><dt>操作する画面</dt><dd>パソコンとスマホ（またはタブレット）の2台で、同じホームのテスト用ページ</dd></dl>
+<ol class="how"><li>2台とも TEST01 でログインし、同じ日の<b>別の利用者</b>を同時に押す → 両方「保存済み」、少し待つと相手の入力も見える。</li>
+<li>同じ人の<b>別の欄</b>（夕食と宿泊）を2台で押す → 両方残る。</li>
+<li>同じ人の<b>同じ欄</b>を続けて押す → あとの端末に「ほかの端末で先に入力されています」。「ほかの端末の入力を残す」「この端末の入力で上書きする」を1回ずつ試す。</li>
+<li>スマホを機内モードにして1つ押す →「保存できていません」。戻すと自動で「保存済み」。</li></ol>
+<div class="mock"><div class="card"><b>ほかの端末で先に入力されています</b><div class="mut">サーバー：○　この端末：×</div>
+<span class="btn w tap" data-n="1">ほかの端末の入力を残す</span><span class="btn tap" data-n="2">この端末の入力で上書きする</span></div></div>
+<p class="cap">同じ欄を2台で入力したときの確認画面（図）</p>
+<dl class="kv"><dt>完了条件</dt><dd>4つとも書いたとおりになり、「操作記録」に両方の端末の操作が残る。</dd>
+<dt>失敗したとき</dt><dd>相手の入力が見えない：20秒ほど待つか、開き直す。それでも見えなければClaudeに連絡。</dd>
+<dt>元に戻す方法</dt><dd>テストの入力は、ボタンで消すか「データ」シートの行を消します。</dd></dl>
+</section>
+
+<!-- ⑧ -->
+<section class="step" id="s8"><h2><span class="no">⑧</span>Excelとの照合</h2>
+<dl class="kv"><dt>操作する画面</dt><dd>テスト用ページ（TEST03 本部事務）と、今の本番（Claude版の食事・宿泊）</dd></dl>
+<ol class="how"><li>テスト用ページの右上 <span class="tap" data-n="1" style="display:inline-block;padding:0 4px">Excelで保存</span> を押し、「食事宿泊実績_年月.xlsx」がダウンロードされ、6ホームのシートが入っていることを確かめます（職員版でもファイル保存が動くかの確認）。</li>
+<li>「照合・確定」画面の「いつものExcelと照合・確定」は、本物の調整給Excel（利用者の氏名入り）と突き合わせる機能です。テスト用ページの利用者は架空なので、ここでは突き合わせません。</li>
+<li>照合のしくみ自体は、今の本番（Claude版）で11月分を照合したときと同じです。新しいサーバーでの照合は、承認のあと西九条の並行運用で、今のExcelと毎日見比べて確かめます。</li></ol>
+<div class="hint">本物の調整給Excelをテスト用ページに読み込まないでください。単価と差異（付録）は原本確認まで変えません。</div>
+<dl class="kv"><dt>完了条件</dt><dd>テスト用ページからExcelファイルが保存でき、開くと6ホームのシートがある。</dd>
+<dt>失敗したとき</dt><dd>「部品を取得できませんでした」：通信できる場所で開き直す。保存されない：ブラウザのダウンロードの許可を確かめる。</dd>
+<dt>元に戻す方法</dt><dd>保存するだけなので、データは変わりません。</dd></dl>
+</section>
+
+<!-- ⑨ -->
+<section class="step" id="s9"><h2><span class="no">⑨</span>控えと復元のテスト</h2>
+<dl class="kv"><dt>操作する画面</dt><dd>食事実績サーバーのスプレッドシートのメニュー</dd></dl>
+<ol class="how"><li>（任意）Apps Script の歯車 →「スクリプト プロパティ」に BACKUP_FOLDER_ID を追加し、値に Googleドライブ「AI-OS2026/バックアップ」のフォルダID（フォルダURLの最後の英数字）を入れます。入れなければマイドライブ直下に入ります。</li>
+<li>メニュー「⑥ 今すぐ控え（バックアップ）を作る」→「控えを作りました：食事実績_控え_日時」と出る。</li>
+<li>テスト用ページで1つ入力を変えます。</li>
+<li>メニュー「⑧ 控えから戻す」→ 控えのスプレッドシートのURLを貼り付け →「はい」。</li>
+<li>テスト用ページを開き直し、さきほどの変更が消えて控えの時点に戻ったことを確かめます。</li>
+<li>メニュー「⑦ 毎日の自動控えをオンにする」を押します（深夜3時ごろ。古い控えは自動で消しません）。</li></ol>
+<div class="mock pc"><div class="bar"><span>控えから戻す</span></div><div class="card"><div>戻したい控えのURL（食事実績_控え_…）を貼り付けてください</div>
+<div class="in tap" data-n="1">https://docs.google.com/spreadsheets/d/…</div><div class="row"><span class="btn sm w" style="margin:0">キャンセル</span><span class="btn sm tap" data-n="2" style="margin:0">OK</span></div></div></div>
+<p class="cap">メニュー⑧の画面（図）。戻す前の状態も、別の控えに自動で残ります</p>
+<dl class="kv"><dt>完了条件</dt><dd>控えが2つ以上（作った控え＋戻す前の控え）でき、データが控えの時点に戻る。「操作記録」に backup と restore が残る。</dd>
+<dt>失敗したとき</dt><dd>「このファイルは食事実績の控えではありません」：名前が「食事実績_控え_」で始まるファイルのURLを使う。</dd>
+<dt>元に戻す方法</dt><dd>戻す前の控え（メニュー⑧の結果に名前が出ます）から、もう一度メニュー⑧で戻します。スプレッドシートの「ファイル」→「変更履歴」でも戻せます。</dd></dl>
+<div class="hint">控えには「データ」と「操作記録」だけが入り、「職員」シート（PINのハッシュ）は入りません。</div>
+</section>
+
+<!-- ⑩ -->
+<section class="step" id="s10"><h2><span class="no">⑩</span>iPhone・iPadのホーム画面に追加</h2>
+<dl class="kv"><dt>操作する画面</dt><dd>iPhone・iPad の Safari、Android の Chrome</dd></dl>
+<ol class="how"><li>iPhone・iPad：テスト用ページを開き、共有ボタン（□に↑）→「ホーム画面に追加」→ 名前「食事・宿泊」を確かめて「追加」。</li>
+<li>Android：右上「︙」→「ホーム画面に追加」または「アプリをインストール」。</li>
+<li>試作版ポータル（AI-OS）も同じように追加します。</li>
+<li>アイコンから開いてログイン画面が出るか。AI-OSのアイコンでログインしたあと、食事のアイコンでもログイン済みになるかを確かめ、結果を記録します。</li></ol>
+<div class="mock"><div class="card" style="text-align:center"><div class="grid"><div class="tile">コピー</div><div class="tile tap" data-n="1">＋ ホーム画面に追加</div><div class="tile">ブックマーク</div></div></div></div>
+<p class="cap">Safari の共有メニュー（図）</p>
+<dl class="kv"><dt>完了条件</dt><dd>緑の「食」アイコンができ、開くとログイン画面が出る。ログインが引き継がれたか「はい／いいえ」が分かる。</dd>
+<dt>失敗したとき</dt><dd>iPhoneでは、ホーム画面のアイコンごとにログインが分かれる場合があります（仕様）。その場合は、AI-OSのアイコン1つから各アプリを開く方法を代わりにします。</dd>
+<dt>元に戻す方法</dt><dd>アイコンを長押し →「ブックマークを削除」または「Appを削除」。</dd></dl>
+</section>
+
+<!-- ⑪ -->
+<section class="step" id="s11"><h2><span class="no">⑪</span>打刻管理の現行版の確認</h2>
+<dl class="kv"><dt>操作する画面</dt><dd>打刻の画面、「おりーぶ庵_打刻管理_Ver1」「Ver2」のスプレッドシート</dd></dl>
+<ol class="how"><li>打刻の画面の下にある版の表示を見ます（12/16b なら最新）。</li>
+<li>Ver1・Ver2 それぞれ「拡張機能」→「Apps Script」→「デプロイ」→「デプロイを管理」で、/exec のURLの末尾の数文字を見比べ、打刻の画面が使っている方を確かめます。</li>
+<li>Ver1 の「打刻」シートに12/17以降の記録があるか見ます（中身は送らず「ある／ない」だけ）。</li>
+<li>「初期PIN配布」シートが残っています。配布が終わっていれば削除するかを決めます。</li></ol>
+<dl class="kv"><dt>完了条件</dt><dd>「使っているのは Ver1／Ver2」「12/17以降の記録 ある／ない」が分かる。</dd>
+<dt>失敗したとき</dt><dd>どちらのURLとも合わない：画面の写真（URL全体は写さなくてよい）をClaudeに送る。</dd>
+<dt>元に戻す方法</dt><dd>見るだけなので、ありません。勤務時間・休憩の設定は変えません。</dd></dl>
+</section>
+
+<!-- ⑫ -->
+<section class="step" id="s12"><h2><span class="no">⑫</span>本番に反映してよいかの判断</h2>
+<table class="tbl"><tr><th>□</th><th>条件（No.013 の完成判定）</th><th>確かめた手順</th></tr>
+<tr><td>□</td><td>実環境で正常に動く</td><td>⑤⑥</td></tr>
+<tr><td>□</td><td>データが正しく保存される</td><td>⑥⑦</td></tr>
+<tr><td>□</td><td>認証と権限確認が機能する（二段階認証を含む）</td><td>⑥</td></tr>
+<tr><td>□</td><td>スマホ・タブレット・PCで使える</td><td>⑦⑩</td></tr>
+<tr><td>□</td><td>控えと復元ができる</td><td>⑨</td></tr>
+<tr><td>□</td><td>操作マニュアルがある</td><td>このページ・取扱説明書</td></tr>
+<tr><td>□</td><td>既存機能への悪影響がない（本番はまだ変えていない）</td><td>—</td></tr>
+<tr><td>□</td><td>岩久保さんの実務確認と承認</td><td>—</td></tr></table>
+<p>全部に□が入ったら、次は西九条ホームでの並行運用（今の方法と新しい方法を両方使う）を検討します。1つでも欠けたら、本番には反映しません。</p>
+<div class="hint">チャットに送るのは、結果（OK／NGと番号）と /exec のURLだけです。PIN・合言葉・キーは送りません。</div>
+</section>
+
+<!-- 追加の確認表 -->
+<section class="step" id="sY"><h2><span class="no">＋</span>追加の確認表（No.014）</h2>
+<p>①〜⑫が終わって、時間があれば行います。どれも「見るだけ」で、本番は変えません。結果だけをClaudeに伝えてください（PIN・合言葉・個人情報は送らない）。</p>
+<table class="tbl"><tr><th>□</th><th>アプリ</th><th>見るところ</th><th>伝えること</th></tr>
+<tr><td>□</td><td>シフト希望</td><td>シフト希望のスプレッドシート →「拡張機能」→「Apps Script」→「デプロイ」→「デプロイを管理」。並んでいるデプロイの数と、それぞれのURLの最後の4文字</td><td>デプロイの数と、配布中の画面が使っているもの（Claudeが末尾4文字で照合します）。9/28より前の古いデプロイが残っているか</td></tr>
+<tr><td>□</td><td>シフト希望</td><td>職員に配っているURL（LINEなどで送ったもの）</td><td>olive-an.github.io/olive-anshift/ と同じか</td></tr>
+<tr><td>□</td><td>シフト希望</td><td>同じ Apps Script の画面で、左の「コード.gs」などを全部選んでコピーし、メモ帳などに貼って保存</td><td>そのファイルをClaudeに渡す（無権限の読み取りを止める暫定措置の案を、この本物のコードを元に作るため。個人情報は含まない）</td></tr>
+<tr><td>□</td><td>従業員名簿</td><td>名簿の「No.」の列</td><td>この番号を、ログインの職員IDとして使ってよいか（はい／いいえ）</td></tr>
+<tr><td>□</td><td>有給</td><td>就業規則の有給の章</td><td>残りを使う順番（古い付与から使うか）が書いてあるか、何と書いてあるか</td></tr>
+<tr><td>□</td><td>有給</td><td>Googleドライブの「有休管理簿」という名前のファイル（4つある）</td><td>どれが正しい版か（中身は送らない）</td></tr>
+<tr><td>□</td><td>打刻</td><td>「おりーぶ庵_打刻管理_Ver1」の「設定」シート</td><td>日勤・夜勤・直行直帰・通常の休憩分、休憩控除の最低勤務分、打刻の有効時間の数字</td></tr>
+<tr><td>□</td><td>打刻</td><td>「おりーぶ庵_打刻管理_Ver2」→「拡張機能」→「Apps Script」</td><td>コードがあるか。あれば、そのまま「コード.gs」をファイルに保存してClaudeに渡す（個人情報は含まない）</td></tr>
+<tr><td>□</td><td>共通認証</td><td>⑤-5 で PIN を設定したとき、「設定しました」が出るまでの時間</td><td>だいたい何秒か（PINを安全に保存する計算の重さを確かめます）</td></tr></table>
+<dl class="kv"><dt>失敗したとき</dt><dd>分からない項目は「分からない」と伝えてください。推測で埋めません。</dd>
+<dt>元に戻す方法</dt><dd>見るだけなので、ありません。</dd></dl>
+</section>
+
+<!-- 付録 -->
+<section class="step" id="sX"><h2><span class="no">付</span>決めていただくこと・承認のあとに行うこと</h2>
+<h3>決めていただくこと</h3>
+<ol class="how"><li>食事単価：西九条の1名分（L39・M39）と春日出の1名分（V39・W39・V40・W40 が空欄）を原本と見比べ、正しい単価を決める。決まるまでアプリの単価は変えません。</li>
+<li>春日出の1名分（基本は朝食なし）の12/1〜14の朝食を直すか。</li>
+<li>①で非公開にした画面を業務で使っていたか（使っていたら代わりの運用）。</li>
+<li>本物のシステム管理者を誰にするか、担当ホームを「全」にするか。</li></ol>
+<h3>承認のあとに行うこと（月曜日はまだしません）</h3>
+<ol class="how"><li>置き場所：No.013 のとおり、画面は GitHub Pages、データと認証は GAS とスプレッドシート。</li>
+<li>今のデータの移行：本物のシステム管理者（担当ホーム「全」・二段階認証あり）でログインし、ダッシュボードの「データの移行」から読み込みます。既にあるデータは上書きしません。</li>
+<li>本物の職員を登録し、PINを1人ずつ設定します。テスト職員は「有効」を FALSE にします。</li>
+<li>西九条ホームでの並行運用を始めます。</li></ol>
+<h3>困ったときの戻し方</h3>
+<ol class="how"><li>職員が入力できない：今までどおり、Claudeの中の食事・宿泊実績管理（本番）で入力します。本番は変えていません。</li>
+<li>GASを直したら動かない：「デプロイ」→「デプロイを管理」→ 鉛筆 → 前のバージョンを選んで「デプロイ」。URLは変わりません。</li>
+<li>PINを知られた・端末をなくした：メニュー③で無効にし、②で新しいPINに。管理者のスマホをなくしたときは、メニュー⑤で二段階認証を設定し直します（古いログインは無効になります）。</li>
+<li>全員をすぐ止めたい：「デプロイを管理」→ そのデプロイを「アーカイブ」。データはスプレッドシートに残ります。</li></ol>
+</section>
+</main>
+</body></html>
