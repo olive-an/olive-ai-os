@@ -1198,6 +1198,18 @@
   .instCard .s{ font-size:13px }
   .instCard .s small{ display:none }
   .instCard .b button{ min-height:36px }
+
+  /* 申請・届出センター */
+  .scG{font-weight:800; color:var(--navy,#2f5f9e); margin:14px 0 4px; font-size:15px}
+  .scRow{display:flex; gap:8px; align-items:center; justify-content:space-between; flex-wrap:wrap; padding:8px 10px; border:1px solid #dfe5ea; border-radius:10px; margin-top:6px; background:#fff}
+  .scN{font-weight:700; font-size:14px; flex:1 1 260px} .scT{font-size:11px; color:#5b6670; border:1px solid #cfd6db; border-radius:6px; padding:0 5px; margin-left:4px; font-weight:600}
+  .scB{display:flex; gap:6px; flex-wrap:wrap} .scB .wpBtn{font-size:13px; padding:7px 10px; text-decoration:none}
+  .scCorp{display:flex; align-items:center; justify-content:space-between; gap:8px; padding:10px 12px; border:2px solid #e5b9b4; background:#fff6f5; border-radius:10px; margin:10px 0}
+  .scCorp.ok{border-color:#9cc9a8; background:#f1f8f3}
+  .scGrid{display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:8px}
+  .scL{display:flex; flex-direction:column; gap:3px; font-size:13px; font-weight:700; margin:6px 0} .scL input,.scL select{font-size:15px; padding:8px; border:1px solid #cfd6db; border-radius:8px; font-weight:400}
+  .scTbl{border-collapse:collapse; margin:10px 0; font-size:13px} .scTbl td,.scTbl th{border:1px solid #dfe5ea; padding:4px 8px; text-align:left}
+  .scPrev{overflow:auto; max-height:60vh; border:1px solid #dfe5ea; border-radius:8px; background:#fff} .scPrev table{border-collapse:collapse; font-size:11px} .scPrev td{border:1px solid #eef1f4; padding:2px 4px; white-space:nowrap}
 </style>
 
 <header>
@@ -8084,6 +8096,9 @@ function openGyouseiMenu(){
         <button class="wpBtn primary" style="width:100%; text-align:left; padding:12px; margin-top:8px" onclick="document.getElementById('gyouseiPanel').hidden=true; openF12Panel();">
           🏢 付表12（GH指定記載事項）<br><small style="font-weight:400">読み込み・編集・書き出し（書式完全保持）</small>
         </button>
+        <button class="wpBtn primary" style="width:100%; text-align:left; padding:12px; margin-top:8px" onclick="document.getElementById('gyouseiPanel').hidden=true; openShinseiCenter();">
+          🏛 申請・届出センター（大阪市の様式）<br><small style="font-weight:400">指定申請・変更届・付表・添付書類・介給届など一式。基本情報を一度入れて記入→Excel保存→印刷</small>
+        </button>
         <button class="wpBtn primary" style="width:100%; text-align:left; padding:12px; margin-top:8px" onclick="document.getElementById('gyouseiPanel').hidden=true; openOsakaDocsMenu();">
           📚 届出・監査 書類/様式（大阪市）<br><small style="font-weight:400">変更届の様式一式・運営指導(監査)の事前提出資料へのリンク集</small>
         </button>
@@ -8092,6 +8107,233 @@ function openGyouseiMenu(){
     document.body.appendChild(p);
   }
   p.hidden=false;
+}
+
+
+/* ===================================================================
+   申請・届出センター（No.023 2026-12-22）
+   大阪市「障がい福祉サービス事業者等の申請・届出」ページの様式を
+   1か所にまとめ、プレビュー → 記入 → Excelで保存 → 印刷まで進める。
+   ・法人名や所在地など何度も書く項目は「法人・事業所の基本情報」に一度だけ入れ、
+     記入できる様式（位置を確かめたものだけ）に自動で入れます。
+   ・基本情報はこの端末の中だけに保存します（コードやGitHubには書きません）。
+   ・Excelは JSZip で該当セルの値だけを書き換えます（罫線・結合・書式・数式に触れない）。
+   ・入力位置を確かめていない様式は、自動では書きません（プレビューと公式リンクのみ）。
+   =================================================================== */
+const SC_KEY = 'aiosCorpV1';
+const SC_HOMES = ['西九条','九条','酉島','新郡山','春日出','出来島'];
+const SC_CITY = 'https://www.city.osaka.lg.jp/fukushi/cmsfiles/contents/0000601/601784/';
+function scLoad(){ try{ return JSON.parse(localStorage.getItem(SC_KEY))||{}; }catch(e){ return {}; } }
+function scSave(o){ try{ localStorage.setItem(SC_KEY, JSON.stringify(o)); }catch(e){} }
+function scEsc(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+/* 様式の一覧（大阪市の様式ページ 0000601784 ほか。共同生活援助で使うもの・共通のもの） */
+const SC_FORMS = [
+  {g:'手引き・記入例', items:[
+    {n:'指定申請の手引き（障がい福祉サービス）', t:'PDF', u:'https://www.city.osaka.lg.jp/fukushi/cmsfiles/contents/0000601/601804/tebiki-shaR81.pdf'},
+    {n:'各様式の留意事項（記入例）', t:'Excel', u:'https://www.city.osaka.lg.jp/fukushi/cmsfiles/contents/0000601/601804/siteiryuuijikou(2023).xlsx'},
+    {n:'内容変更の手続き（共同生活援助・指定後の注意事項）', t:'PDF', u:'https://www.city.osaka.lg.jp/fukushi/cmsfiles/contents/0000603/603735/8gh20260406.pdf'},
+    {n:'行政オンラインシステムを使った届出の方法', t:'PDF', u:'https://www.city.osaka.lg.jp/fukushi/cmsfiles/contents/0000601/601773/todokedehouhou2.pdf'},
+    {n:'提出書類一覧表（各事業）', t:'ページ', u:'https://www.city.osaka.lg.jp/fukushi/page/0000602658.html'},
+    {n:'運営規程（各事業）', t:'ページ', u:'https://www.city.osaka.lg.jp/fukushi/page/0000601821.html'}
+  ]},
+  {g:'1 指定申請・開始届', items:[
+    {id:'y1', n:'指定／指定変更申請書（様式第1号）', t:'Excel', u:SC_CITY+'youshiki1gou.xlsx', local:'docs/shinsei-yoshiki1gou.xlsx'},
+    {n:'開始届（様式第5号）', t:'Excel', u:SC_CITY+'youshiki5gou.xls'}
+  ]},
+  {g:'2 変更届', items:[
+    {id:'y2', n:'変更届出書（様式第2号）', t:'Excel', u:SC_CITY+'youshiki2gou.xlsx', local:'docs/henko-yoshiki2gou.xlsx'}
+  ]},
+  {g:'3 付表（指定に係る記載事項）', items:[
+    {n:'付表12 共同生活援助（グループホーム）', t:'Excel', u:SC_CITY+'huhyou12.xlsx', open:'f12'}
+  ]},
+  {g:'4 添付書類', items:[
+    ['第1号 勤務体制及び勤務形態一覧表','tenpu01kinnmukeitaiitirannhyou.xlsx'],['第2号 組織体制図','tenpu02sosikitaiseizu.xlsx'],
+    ['第3号 管理者等の経歴書','tenpu03keirekisyo(2024).xlsx'],['第4号 実務経験証明書','tenpu04zitumukeikennsyoumeisyo.xlsx'],
+    ['第5号 研修受講等誓約書','tenpu05kennsyuuzyukouseiyakusyo.xlsx'],['第6号 平面図','tenpu06heimennzu.xlsx'],
+    ['第7号 居室面積等一覧表','tenpu07kyositumennsekitouitirannhyou.xlsx'],['第8号 設備・備品等一覧表','tenpu08setubibihinntouitirannhyou.xlsx'],
+    ['第9号 苦情を処理するために講ずる措置の概要','tenpu09kuzyousyorigaiyou.xlsx'],['第10号 協力医療機関等との契約の内容','tenpu10kyouryokuiryoukikan.xlsx'],
+    ['第12号 法第36条第3号各号に該当しない旨の誓約書','tenpu12syagaitousinaimunenoseiyakusyo.xlsx'],['第14号 主たる対象者を特定する理由','tenpu14syutarutaisyousyawotokuteisururiyuu.xlsx'],
+    ['第15号 事業計画書','tenpu15zigyoukeikakusyo.xlsx'],['第16号 収支予算書','tenpu16syuusiyosannsyo.xlsx'],
+    ['第17号 時間外・緊急時の連絡対応体制の概要','tenpu17kinnkyuuzirennrakutaisei.xlsx'],['第18号 障害者支援施設等との連携体制','tenpu18.xlsx'],
+    ['第19号 GHにおける居宅介護の外部委託状況','tenpu19kyotakugaibuitaku.xlsx'],['第21-1号 採光換気証明書','tenpu21-1saikoukannkisyoumeisyo.xlsx'],
+    ['第21-2号 採光換気計算書','tenpu21-2saikoukannkisyoumeisyo.xlsx'],['第23号 支援プログラムの公表状況に関する届出書','program.xlsx']
+  ].map(([n,f])=>({n, t:'Excel', u:SC_CITY+f})).concat([{n:'第22号 情報公表用 法人メールアドレスの登録', t:'Word', u:SC_CITY+'wamnet-mail0.docx'}])},
+  {g:'5 介給届・体制状況一覧表', items:[
+    {id:'kk', n:'介護給付費等の算定に係る届出書（介給届）', t:'Excel', u:SC_CITY+'kaikyuutodoke1.xlsx', local:'docs/kaikyu-todoke.xlsx'},
+    {n:'体制状況一覧表（令和8年6月から）', t:'Excel', u:SC_CITY+'R8shataiseijoukyouitiran.xlsx'},
+    {n:'体制状況一覧表（令和7年4月から）', t:'Excel', u:SC_CITY+'R7-4shataiseijoukyouitiran.xlsx'}
+  ]},
+  {g:'6 加算の届出（介給別紙など）', items:[
+    {n:'介給別紙（指定障がい福祉サービス事業）', t:'Excel', u:SC_CITY+'R8sha_kaikyuubessi20260703.xlsx'},
+    {n:'介給届の提出に関する誓約書', t:'Word', u:SC_CITY+'seiyakusyo.docx'}
+  ]},
+  {g:'7 処遇改善加算', items:[
+    {n:'別紙様式2（令和8年度 処遇改善計画書）', t:'Excel', u:SC_CITY+'r80407keikakusho.xlsx'},
+    {n:'【記載例】別紙様式2（令和8年度 処遇改善計画書）', t:'Excel', u:SC_CITY+'r80407keikakushokinyuurei.xlsx'},
+    {n:'別紙様式4（変更届出書）', t:'Excel', u:SC_CITY+'r8bessiyoushiki4.xlsx'},
+    {n:'別紙様式5（特別な事情に係る届出書）', t:'Excel', u:SC_CITY+'r8bessiyoushiki5.xlsx'},
+    {n:'体制状況一覧表（処遇用）', t:'Excel', u:SC_CITY+'R8-4sha(syoguu)taiseijoukyouitiran.xlsx'},
+    {n:'処遇改善 実績報告書（令和6年度実績報告用）', t:'Excel', u:SC_CITY+'05jissekihoukoku2.xlsx'}
+  ]},
+  {g:'9 運営指導（指導・監査）の書類', items:[
+    {n:'（別紙）事前提出資料一覧', t:'PDF', u:'https://www.city.osaka.lg.jp/fukushi/cmsfiles/contents/0000604/604361/sinnbessi1.pdf'},
+    {n:'（様式1）事前提出資料の提出物確認表', t:'Excel', u:'https://www.city.osaka.lg.jp/fukushi/cmsfiles/contents/0000604/604361/sinnyousiki1.xlsx', local:'docs/kansa-yoshiki1-kakuninhyo.xlsx'},
+    {n:'【記入例】（様式1）提出物確認表', t:'PDF', u:'https://www.city.osaka.lg.jp/fukushi/cmsfiles/contents/0000604/604361/kyuurei1.pdf'},
+    {n:'（様式2）勤務予定・実績一覧表', t:'Excel', u:'https://www.city.osaka.lg.jp/fukushi/cmsfiles/contents/0000604/604361/form2.xlsx', local:'docs/kansa-yoshiki2-kinmu.xlsx', open:'kinmu'},
+    {n:'【記入例】（様式2）勤務予定・実績一覧表', t:'PDF', u:'https://www.city.osaka.lg.jp/fukushi/cmsfiles/contents/0000604/604361/exform2.pdf'},
+    {n:'（様式4）平均利用者数調べ（共同生活援助）', t:'Excel', u:'https://www.city.osaka.lg.jp/fukushi/cmsfiles/contents/0000604/604361/form4-5.xlsx', local:'docs/kansa-yoshiki4-gh.xlsx'},
+    {n:'（別紙2）当日準備書類一覧', t:'PDF', u:'https://www.city.osaka.lg.jp/fukushi/cmsfiles/contents/0000604/604364/toujitubessi2.pdf', open:'kansa'},
+    {n:'運営指導 事前提出資料のページ', t:'ページ', u:'https://www.city.osaka.lg.jp/fukushi/page/0000604361.html'},
+    {n:'運営指導 当日の準備のページ', t:'ページ', u:'https://www.city.osaka.lg.jp/fukushi/page/0000604364.html'}
+  ]},
+  {g:'8 業務管理体制・廃止など', items:[
+    {n:'業務管理体制の届出書（新規・業管第1-1号）', t:'Word', u:SC_CITY+'gyoukan1-1.doc'},
+    {n:'業務管理体制の届出書（変更・業管第2-1号）', t:'Word', u:SC_CITY+'gyoukan2-1.doc'},
+    {n:'廃止・休止・再開・辞退の手続き', t:'ページ', u:'https://www.city.osaka.lg.jp/fukushi/page/0000603870.html'},
+    {n:'指定更新（6年ごと）の手続き', t:'ページ', u:'https://www.city.osaka.lg.jp/fukushi/page/0000603858.html'}
+  ]}
+];
+
+/* 自動で記入する位置（様式の見出しと結合セルを確かめたものだけ） */
+const SC_MAP = {
+  y1: { sheet:/指定申請書/, title:'指定／指定変更申請書（様式第1号）', cells:(c,h,d)=>({
+      K6:d.y, P6:d.m, S6:d.d, K8:c.addr, K9:c.name, K10:sc2(c.repTitle,c.repName),
+      D15:c.kana, D16:c.name, F21:c.mail, E23:c.repTitle, H23:c.repKana, H24:c.repName,
+      D28:h.kana, D29:h.name }) },
+  y2: { sheet:/変更届出書/, title:'変更届出書（様式第2号）', cells:(c,h,d)=>({
+      Z6:d.y, AE6:d.m, AH6:d.d, W8:c.addr, W9:c.name, Z10:c.repName,
+      W22:h.name, W24:h.addr, T27:'共同生活援助' }) },
+  kk: { sheet:/届出書/, title:'介給届', cells:(c,h,d)=>Object.assign({
+      V7:c.addr, V9:c.name, V11:sc2(c.repTitle,c.repName), J16:h.kana, G17:h.name, K18:h.zip },
+      scNoCells(h.no)) }
+};
+function sc2(a,b){ return [a,b].filter(Boolean).join('　'); }
+/* 介給届の事業所番号：先頭の「２」「７」は印刷済み。残り8けたを K,M,O,Q,S,U,W,Y 列へ */
+function scNoCells(no){ const s=String(no||'').replace(/\D/g,''); if(s.length!==10||!/^27/.test(s)) return {};
+  const cols=['K','M','O','Q','S','U','W','Y'], o={}; s.slice(2).split('').forEach((ch,i)=>o[cols[i]+'15']=ch); return o; }
+function scDate(){ const t=new Date(); return { y:'令和'+(t.getFullYear()-2018), m:String(t.getMonth()+1), d:String(t.getDate()) }; }
+
+function openShinseiCenter(){
+  let p=document.getElementById('shinseiPanel');
+  if(!p){ p=document.createElement('div'); p.className='modal'; p.id='shinseiPanel';
+    p.addEventListener('click',ev=>{ if(ev.target.id==='shinseiPanel') p.hidden=true; });
+    document.body.appendChild(p); }
+  scRenderList(p); p.hidden=false;
+}
+function scRenderList(p){
+  const c=scLoad(), ok=c.name&&c.addr&&c.repName;
+  const row=it=>`<div class="scRow">
+      <div class="scN">${scEsc(it.n)} <span class="scT">${scEsc(it.t)}</span>${SC_MAP[it.id]?'<span class="stBadge live">自動で記入できる</span>':''}</div>
+      <div class="scB">
+        ${it.local||it.t==='Excel'?`<button class="wpBtn" data-sc-prev="${scEsc(it.id||'')}" data-sc-url="${scEsc(it.local||'')}" data-sc-name="${scEsc(it.n)}">👀 プレビュー</button>`:''}
+        ${SC_MAP[it.id]?`<button class="wpBtn primary" data-sc-fill="${it.id}">✏️ 記入する</button>`:''}
+        ${it.open==='f12'?`<button class="wpBtn primary" onclick="document.getElementById('shinseiPanel').hidden=true; openF12Panel();">✏️ 付表12を編集</button>`:''}
+        ${it.open==='kinmu'?`<button class="wpBtn primary" onclick="document.getElementById('shinseiPanel').hidden=true; openKinmuPanel();">✏️ 支援実績から自動作成</button>`:''}
+        ${it.open==='kansa'?`<button class="wpBtn primary" onclick="document.getElementById('shinseiPanel').hidden=true; openKansaPanel();">✅ 当日準備チェック（51項目）</button>`:''}
+        <a class="wpBtn" href="${scEsc(it.u)}" target="_blank" rel="noopener">⬇ 大阪市の公式</a>
+      </div></div>`;
+  p.innerHTML=`<div class="sheet" style="max-width:760px">
+    <div class="sheetHead"><b>🏛 申請・届出・指導センター（大阪市）</b><span class="grow"></span>
+      <button onclick="document.getElementById('shinseiPanel').hidden=true">✕</button></div>
+    <div class="sheetBody">
+      <div class="wpNote">大阪市の様式を1か所にまとめました。<b>「自動で記入できる」</b>様式は、下の基本情報を入れて記入し、Excelで保存して印刷します。ほかの様式は「大阪市の公式」から最新版をダウンロードし、「プレビュー」でそのファイルを開いて中を確かめられます。様式は大阪市が随時新しくするため、提出の前に公式ページで最新か確かめてください。</div>
+      <div class="scCorp ${ok?'ok':''}"><div><b>🏢 法人・事業所の基本情報</b>　${ok?`${scEsc(c.name)}（${scEsc(c.repName)}）`:'<span style="color:#b42318">まだ入っていません</span>'}</div>
+        <button class="wpBtn ${ok?'':'primary'}" id="scCorpBtn">${ok?'直す':'入れる'}</button></div>
+      ${SC_FORMS.map(g=>`<div class="scG">${scEsc(g.g)}</div>${g.items.map(row).join('')}`).join('')}
+      <p class="wpNote" style="margin-top:12px">出典：<a href="https://www.city.osaka.lg.jp/fukushi/page/0000601773.html" target="_blank" rel="noopener">大阪市 障がい福祉サービス事業者等の申請・届出</a>、<a href="https://www.city.osaka.lg.jp/fukushi/page/0000601784.html" target="_blank" rel="noopener">様式（申請・届出書類）等</a>（2026-12-22 確認）</p>
+    </div></div>`;
+  p.querySelector('#scCorpBtn').onclick=()=>scCorpForm(p);
+  p.querySelectorAll('[data-sc-prev]').forEach(b=>b.onclick=()=>scPreview(b.dataset.scUrl, b.dataset.scName));
+  p.querySelectorAll('[data-sc-fill]').forEach(b=>b.onclick=()=>scFill(b.dataset.scFill));
+}
+
+/* 基本情報の入力 */
+const SC_CORP_F=[['name','法人名'],['kana','法人名のフリガナ'],['zip','法人の郵便番号'],['addr','主たる事務所の所在地'],['tel','電話番号'],['mail','メールアドレス'],['repTitle','代表者の職名（例：代表取締役）'],['repName','代表者の氏名'],['repKana','代表者氏名のフリガナ']];
+const SC_HOME_F=[['name','事業所の名称'],['kana','フリガナ'],['no','事業所番号（10けた）'],['zip','郵便番号'],['addr','所在地'],['tel','電話番号']];
+function scCorpForm(p){
+  const c=scLoad(); c.homes=c.homes||{};
+  const inp=(k,l,v,pre)=>`<label class="scL">${scEsc(l)}<input data-k="${pre}${k}" value="${scEsc(v||'')}" autocomplete="off"></label>`;
+  p.innerHTML=`<div class="sheet" style="max-width:760px"><div class="sheetHead"><b>🏢 法人・事業所の基本情報</b><span class="grow"></span>
+      <button id="scBack">← 一覧へ</button></div><div class="sheetBody">
+    <div class="wpNote">ここに入れた内容は<b>この端末の中だけ</b>に保存します（コードやGitHubには書きません）。代表者の生年月日・住所は、様式に手で書いてください。</div>
+    <div class="scGrid">${SC_CORP_F.map(([k,l])=>inp(k,l,c[k],'')).join('')}</div>
+    ${SC_HOMES.map((h,i)=>`<details ${i===0?'open':''}><summary class="scG" style="cursor:pointer">事業所：${h}ホーム</summary><div class="scGrid">${SC_HOME_F.map(([k,l])=>inp(k,l,(c.homes[h]||{})[k],'h|'+h+'|')).join('')}</div></details>`).join('')}
+    <div style="margin-top:12px"><button class="wpBtn primary" id="scSaveCorp">💾 保存する</button> <span id="scMsg" class="wpNote" style="display:inline"></span></div>
+  </div></div>`;
+  p.querySelector('#scBack').onclick=()=>scRenderList(p);
+  p.querySelector('#scSaveCorp').onclick=()=>{ const o=scLoad(); o.homes=o.homes||{};
+    p.querySelectorAll('input[data-k]').forEach(x=>{ const k=x.dataset.k, v=x.value.trim();
+      if(k.startsWith('h|')){ const [,h,f]=k.split('|'); (o.homes[h]=o.homes[h]||{})[f]=v; } else o[k]=v; });
+    scSave(o); p.querySelector('#scMsg').textContent='保存しました'; setTimeout(()=>scRenderList(p),500); };
+}
+
+/* プレビュー（SheetJSで表として表示。印刷もできる） */
+async function scPreview(url, name, buf){
+  const p=document.getElementById('shinseiPanel');
+  if(!buf && !url){ const f=await scPick(); if(!f) return; buf=await f.arrayBuffer(); name=f.name; }
+  if(!buf){ try{ const r=await fetch(url); if(!r.ok) throw 0; buf=await r.arrayBuffer(); }catch(e){ alert('様式を読み込めませんでした。'); return; } }
+  if(typeof XLSX==='undefined'){ alert('Excelを読む部品を読み込み中です。少し待ってからもう一度押してください。'); return; }
+  let html='';
+  try{ const wb=XLSX.read(new Uint8Array(buf),{type:'array'});
+    html=wb.SheetNames.slice(0,3).map(sn=>`<h4 style="margin:10px 0 4px">${scEsc(sn)}</h4><div class="scPrev">${XLSX.utils.sheet_to_html(wb.Sheets[sn],{editable:false,header:'',footer:''})}</div>`).join('');
+  }catch(e){ alert('このファイルはプレビューできませんでした（Word・古い形式など）。大阪市の公式からダウンロードして開いてください。'); return; }
+  p.innerHTML=`<div class="sheet" style="max-width:980px"><div class="sheetHead"><b>👀 ${scEsc(name)}</b><span class="grow"></span>
+      <button class="wpBtn" id="scPrint">🖨 この表を印刷</button> <button id="scBack">← 一覧へ</button></div>
+    <div class="sheetBody"><div class="wpNote">中身を確かめるための表示です。線や文字の位置は実際の様式と違います。<b>提出用の印刷は、Excelで開いて</b>行ってください（A4の設定が入っています）。</div><div id="scPrevArea">${html}</div></div></div>`;
+  p.querySelector('#scBack').onclick=()=>scRenderList(p);
+  p.querySelector('#scPrint').onclick=()=>scPrintEl(p.querySelector('#scPrevArea'));
+}
+function scPick(){ return new Promise(res=>{ const i=document.createElement('input'); i.type='file'; i.accept='.xlsx,.xlsm,.xls';
+  i.onchange=()=>res(i.files[0]||null); i.click(); }); }
+function scPrintEl(el){ const t=document.createElement('div'); t.className='aiosPrintArea'; t.id='scTmpPrint'; t.innerHTML=el.innerHTML; document.body.appendChild(t);
+  const clean=()=>{ t.remove(); window.removeEventListener('afterprint',clean); }; window.addEventListener('afterprint',clean); setTimeout(()=>window.print(),60); }
+
+/* 記入：基本情報＋選んだ事業所を、様式のセルにだけ書き込む */
+function scFill(id){
+  const m=SC_MAP[id], c=scLoad(), p=document.getElementById('shinseiPanel'); c.homes=c.homes||{};
+  if(!(c.name&&c.addr&&c.repName)){ alert('先に「法人・事業所の基本情報」を入れてください。'); scCorpForm(p); return; }
+  const it=SC_FORMS.flatMap(g=>g.items).find(x=>x.id===id);
+  p.innerHTML=`<div class="sheet" style="max-width:760px"><div class="sheetHead"><b>✏️ ${scEsc(m.title)}</b><span class="grow"></span><button id="scBack">← 一覧へ</button></div>
+   <div class="sheetBody">
+    <label class="scL">どの事業所の書類ですか<select id="scHome">${SC_HOMES.map(h=>`<option>${h}</option>`).join('')}</select></label>
+    <label class="scL"><input type="checkbox" id="scDateOn" checked style="width:auto"> 日付に今日の日付を入れる</label>
+    <div class="wpNote">入れるのは、法人名・所在地・代表者・事業所の名称など<b>位置を確かめた欄だけ</b>です。変更の内容、生年月日、住所、チェック欄などは、保存したExcelに手で記入してください。</div>
+    <div id="scFillPrev"></div>
+    <button class="wpBtn primary" id="scGo">💾 記入したExcelを保存</button>
+    <label class="wpBtn" style="display:inline-block;cursor:pointer">📂 手元の様式に記入する<input type="file" id="scOwn" accept=".xlsx,.xlsm" hidden></label>
+    <p class="wpNote">「手元の様式に記入する」は、大阪市の公式から新しい版をダウンロードしたときに使います。見出しの位置が違うときは記入しません。</p>
+   </div></div>`;
+  p.querySelector('#scBack').onclick=()=>scRenderList(p);
+  const cellsNow=()=>{ const h=c.homes[p.querySelector('#scHome').value]||{}; const d=p.querySelector('#scDateOn').checked?scDate():{};
+    const o=m.cells(c,h,d); Object.keys(o).forEach(k=>{ if(o[k]==null||o[k]==='') delete o[k]; }); return o; };
+  const showPrev=()=>{ const o=cellsNow(); p.querySelector('#scFillPrev').innerHTML=`<table class="scTbl"><tr><th>マス</th><th>入れる内容</th></tr>${Object.keys(o).map(k=>`<tr><td>${k}</td><td>${scEsc(o[k])}</td></tr>`).join('')}</table>`; };
+  p.querySelector('#scHome').onchange=showPrev; p.querySelector('#scDateOn').onchange=showPrev; showPrev();
+  const run=async buf=>{ try{
+      const out=await scWriteCells(buf, m.sheet, cellsNow());
+      const name=`${m.title}_${p.querySelector('#scHome').value}_${new Date().toISOString().slice(0,10)}.xlsx`;
+      const blob=new Blob([out],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+      if(typeof saveToFolder==='function'){ try{ if(await saveToFolder(name, blob)) { banner('💾 保存しました：'+name); scPreview(null, name+'（記入後）', out); return; } }catch(e){} }
+      const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href); a.remove();},1500);
+      scPreview(null, name+'（記入後）', out);
+    }catch(e){ alert(e.message||'記入できませんでした'); } };
+  p.querySelector('#scGo').onclick=async()=>{ try{ const r=await fetch(it.local); if(!r.ok) throw 0; run(await r.arrayBuffer()); }catch(e){ alert('様式を読み込めませんでした。「手元の様式に記入する」を使ってください。'); } };
+  p.querySelector('#scOwn').onchange=async ev=>{ const f=ev.target.files[0]; if(f) run(await f.arrayBuffer()); };
+}
+/* 指定したシートの指定セルだけを書き換える（見出しの位置が違えば止める） */
+async function scWriteCells(buf, sheetRe, cells){
+  if(typeof JSZip==='undefined') throw new Error('部品を読み込み中です。少し待ってからもう一度押してください。');
+  const zip=await JSZip.loadAsync(buf);
+  const wb=await zip.file('xl/workbook.xml').async('string'), rels=await zip.file('xl/_rels/workbook.xml.rels').async('string');
+  const sh=[...wb.matchAll(/<sheet\b[^>]*?\sname="([^"]+)"[^>]*?\sr:id="(rId\d+)"/g)].find(x=>sheetRe.test(x[1].replace(/&amp;/g,'&')));
+  if(!sh) throw new Error('この様式には、記入するシートが見つかりません（様式が新しくなった可能性があります）。');
+  const rel=[...rels.matchAll(/<Relationship\b[^>]*>/g)].map(x=>x[0]).find(t=>t.includes('Id="'+sh[2]+'"'));
+  const target=(/Target="([^"]+)"/.exec(rel)||[])[1]; const path=target.startsWith('/')?target.slice(1):'xl/'+target.replace(/^\.\//,'');
+  let xml=await zip.file(path).async('string'); let n=0;
+  Object.keys(cells).forEach(ref=>{ const before=xml; xml=hkXmlCell(xml, ref, String(cells[ref]), false); if(xml!==before) n++; });
+  if(!n) throw new Error('記入できる欄が見つかりませんでした（様式の形が違います）。');
+  zip.file(path, xml);
+  return await zip.generateAsync({type:'uint8array', compression:'DEFLATE'});
 }
 
 /* ---- 行政AI：届出・監査 様式（大阪市 Word/Excel）→ 記入して印刷 ---- */
