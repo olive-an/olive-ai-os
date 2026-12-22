@@ -1174,6 +1174,30 @@
     grid-auto-rows:1fr; gap:2px; padding:5px; box-sizing:border-box }
   .bizBtn .bi.fold i{ background:var(--navy); border-radius:3px; font-style:normal; font-size:9px; line-height:1;
     display:flex; align-items:center; justify-content:center; overflow:hidden }
+
+  /* ===== No.022 見やすさの改善（試作 n21） =====
+     ・タイルに説明を1行（2行まで）
+     ・スマホは2列、タブは折り返して全部見える
+     ・一般職員には件数カードと通知の数字を出さない（本物のデータにつながるまで）
+     ・アプリの案内は小さく1行に */
+  .bizBtn .bd{ display:-webkit-box !important; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;
+    font-size:12.5px; font-weight:500; color:var(--sub); line-height:1.35; margin-top:4px; white-space:normal; text-align:center }
+  .bizBtn.soon .bd{ color:#6B7280 }
+  @media(max-width:700px){
+    .bizGrid{ grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; padding:12px }
+    .bizBtn{ min-height:118px }
+    .bizBtn .bn{ font-size:16px }
+    .bizBtn .bd{ display:-webkit-box !important; font-size:12.5px }
+    .bizPanel .bizTabs{ flex-wrap:wrap !important; overflow-x:visible !important; scroll-snap-type:none }
+    .bizPanel .bizTabs button{ font-size:14px; padding:10px 12px }
+  }
+  @media(max-width:380px){ .bizBtn .bn{ font-size:15px } }
+  body[data-role="一般職員"] #statRow{ display:none }
+  body[data-role="一般職員"] #nBadge{ display:none !important }
+  .instCard{ padding:8px 12px !important }
+  .instCard .s{ font-size:13px }
+  .instCard .s small{ display:none }
+  .instCard .b button{ min-height:36px }
 </style>
 
 <header>
@@ -6417,7 +6441,7 @@ function openCalPanel(){
 /* この画面の版（直したときに書きかえます）
    ★iPad・携帯のブラウザは古い画面をしまいこむことがあるので、
      「🔄 最新にする」でキャッシュを通さずに読み直せるようにしています。 */
-const AIOS_VER = '試作 2026-12-21n20';
+const AIOS_VER = '試作 2026-12-22n21';
 // ホーム画面のアイコンから開いているか（＝アプリとして使っているか）
 const aiosApp = ()=> (window.matchMedia && matchMedia('(display-mode: standalone)').matches)
                    || navigator.standalone === true;
@@ -8327,12 +8351,13 @@ function bizRender(hit){
   const soonN = HOME_ALL.filter(i=>!i.fn && aiosCanSee(i)).length;
   const roleNote=document.getElementById('bizRole');
   if(roleNote){ const r=aiosRole(), canN=HOME_ALL.filter(i=>i.fn&&aiosCanSee(i)).length;
-    roleNote.innerHTML=`いまの権限：<b>${r}</b>（使える業務 ${canN}）　${({'一般職員':'日々の業務だけを表示しています','本部事務':'人事・行政・監査なども表示しています','管理者':'すべての業務を表示しています'})[r]||''}　<button type="button" class="bizRoleBtn" onclick="openRolePanel()">権限を切り替える</button>`; }
+    roleNote.innerHTML=`いまの権限：<b>${r}</b>（使える業務 ${canN}）　${({'一般職員':'日々の業務だけを表示しています','本部事務':'人事・行政・監査なども表示しています','管理者':'すべての業務を表示しています'})[r]||''}${r==='一般職員'?'':'　<button type="button" class="bizRoleBtn" onclick="openRolePanel()">権限を切り替える</button>'}`;
+    document.body.dataset.role=r; }
   grid.innerHTML = (items.length ? items.map(i=>
     `<button class="bizBtn${i.fn?'':' soon'}${homeCur===i.k?' cur':''}" ${i.fn?`data-open="${i.k}"`:'disabled aria-disabled="true"'} title="${hkEsc(i.d)}">
       ${i.k==='車両' ? `<span class="bi fold" aria-hidden="true">${['📋','🔧','📝','🖼','📅'].map(e=>`<i>${e}</i>`).join('')}</span>`
         : `<span class="bi" style="background:${i.fn?aiTileBg(i.k):'#cfd6db'}">${aiTileHtml(i.k,'')}</span>`}
-      <span class="bn">${i.tn||i.n}${i.st==='live'?'<span class="stBadge live">稼働中</span>':i.st==='trial'?'<span class="stBadge">試験運用</span>':i.st==='dev'?'<span class="stBadge dev">開発中</span>':i.st==='unknown'?'<span class="stBadge gray">運用状況未確認</span>':''}${i.own?'<span class="stBadge own">岩久保専用</span>':''}<span class="bd">${hkEsc(i.d)}</span></span>
+      <span class="bn">${i.tn||i.n}${i.st==='live'?'<span class="stBadge live">稼働中</span>':i.st==='trial'?'<span class="stBadge">試験運用</span>':i.st==='dev'?'<span class="stBadge dev">開発中</span>':i.st==='unknown'?'<span class="stBadge gray">運用状況未確認</span>':''}${i.own?'<span class="stBadge own">岩久保専用</span>':''}<span class="bd">${hkEsc(bizShort(i.d))}</span></span>
       <span class="bg">${i.fn?'›':'準備中'}</span></button>`).join('')
     : '<div class="bizEmpty">見つかりませんでした。</div>')
     + (bizTab==='ぜんぶ'||!soonN ? ''
@@ -8591,6 +8616,8 @@ function aiosStatRender(today){
 }
 
 /* ── 右側：本日の勤怠（準備中） ── */
+/* No.022：タイルの説明は短く（最初の「、」「・」まで、16文字まで） */
+function bizShort(d){ d=String(d||''); const m=d.split(/[、。（(]/)[0]; return m.length>16? m.slice(0,15)+'…' : m; }
 function aiosKintaiRender(){
   const el=document.getElementById('kintaiCard'); if(!el) return;
   const now=new Date();
