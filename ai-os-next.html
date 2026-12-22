@@ -1771,9 +1771,6 @@ const PLANS = [
   {key:['監査','点検','運営指導'], title:'自己点検を実施中…', icon:'✅',
    output:'自己点検チェックリスト', outNote:'監査AI・行政AI・文書AI 連携',
    flow:['監査', '行政', '文書']},
-  {key:['個別支援計画','支援計画'], title:'個別支援計画書を作成中…', icon:'📘',
-   output:'個別支援計画書', outNote:'看護AI・ホーム管理AI・文書AI 連携', real:'keikaku',
-   flow:['ホーム', '看護', '文書']},
   {key:['付表12','付表１２','記載事項'], title:'付表12を作成中…', icon:'🏢',
    output:'付表12（GH指定記載事項）', outNote:'行政AI・ホーム管理AI・文書AI 連携', real:'f12',
    flow:['行政', 'ホーム', '文書']},
@@ -1835,7 +1832,6 @@ for(const z of ZONES){
 const STAFF_OPEN = {
   gyousei:{ fn:()=>openGyouseiMenu(),  say:'行政手続きですね、お任せください！',     title:'変更届・付表12を作成する' },
   shift:  { fn:()=>openShiftPanel(),   say:'シフト集計ですね、お任せください！',     title:'シフトを集計する' },
-  keikaku:{ fn:()=>openKeikakuPanel(), say:'個別支援計画書ですね、お任せください！', title:'個別支援計画書を作成する' },
   kansa:  { fn:()=>openKansaMenu(),    say:'監査まわりですね、お任せください！', title:'運営指導チェック・勤務形態一覧表' },
   riyou:  { fn:()=>openRiyouPanel(),   say:'利用者さんの受給者証ですね！', title:'受給者証データを調べる' },
   sharyou:{ fn:()=>openSharyouApp(), say:'車両の管理ですね、お任せください！', title:'車両台帳・車検/保険の期限' },
@@ -8212,7 +8208,6 @@ const HOME_MENU = [
   ]},
   {g:'運営・監査管理', items:[
     {k:'監査',   n:'監査',       d:'運営指導チェック・勤務形態一覧表', fn:()=>openKansaMenu(), lv:'honbu'},
-    {k:'ホーム', n:'ホーム管理',   d:'ホームごとの利用者・個別支援計画',  fn:()=>openKeikakuPanel(), lv:'all'},
     {k:'看護',   n:'看護',       d:'健康記録・受診予定（準備中）', lv:'all'},
   ]},
   {g:'マニュアル', items:[
