@@ -13,6 +13,7 @@
 -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
 <title>おりーぶ庵 AI-OS</title>
 <!-- アプリアイコン（パソコンのタブ／スマホのホーム画面） -->
 <link rel="icon" href="./favicon.ico" sizes="any">
@@ -799,6 +800,25 @@
   .bizBtn.soon .bi{opacity:.45}
   .bizBtn.soon .bd{color:#9aa5ad}
   .bizBtn.soon .bg{color:#9aa5ad; font-size:12px}
+  .stBadge{display:inline-block; margin-left:6px; padding:0 6px; border:1px solid #b8860b; border-radius:4px; font-size:11px; font-weight:700; color:#8a5a00; background:#fff7e0; vertical-align:2px; line-height:1.6}
+  .stBadge.gray{border-color:#8a96a3; color:#4a5560; background:#eef1f4}
+  .stBadge.live{border-color:#3b7a4b; color:#245c33; background:#eaf5ec}
+  .stBadge.dev{border-color:#6b5fb5; color:#43398a; background:#efedfb}
+  .stBadge.own{border-color:#a3473a; color:#7d2f24; background:#fcecea}
+  #bizRole{font-size:13px; color:var(--sub); margin:0 0 8px; line-height:1.7}
+  #bizRole b{color:var(--ink)}
+  .bizRoleBtn{margin-left:4px; padding:2px 10px; min-height:32px; border:1px solid var(--line-s); border-radius:6px; background:#fff; color:var(--navy); font-size:13px; font-weight:700; cursor:pointer}
+  .manRow{border:1px solid var(--line-s); border-radius:10px; padding:11px 13px; margin-bottom:9px; background:#fff}
+  .manRow b{font-size:var(--fs-base); color:var(--ink)}
+  .manRow p{margin:3px 0 8px; font-size:var(--fs-sub); color:var(--sub)}
+  .manRow.soon{background:#f4f5f7}
+  @media (max-width:600px){
+    .bizPanel .bizTabs{flex-wrap:nowrap; overflow-x:auto; -webkit-overflow-scrolling:touch; scrollbar-width:none; scroll-snap-type:x proximity}
+    .bizPanel .bizTabs::-webkit-scrollbar{display:none}
+    .bizPanel .bizTabs button{flex:0 0 auto; white-space:nowrap; font-size:14px; padding:11px 13px; min-height:44px; scroll-snap-align:start}
+    .bizTabsWrap{position:relative}
+    .bizTabsWrap::after{content:''; position:absolute; top:0; right:0; bottom:1px; width:22px; pointer-events:none; background:linear-gradient(90deg,rgba(255,255,255,0),#fff)}
+  }
   .bizEmpty{grid-column:1/-1; font-size:12.5px; color:var(--sub); padding:6px 2px}
   @media(max-width:700px){
     .bizGrid{gap:8px; padding:10px}
@@ -993,6 +1013,10 @@
     header .tiles button{ min-height:44px; padding:0 10px; font-size:15px }
     .sheetBody{ padding:12px }
   }
+  @media(max-width:560px){
+    /* 法人名を優先して出すため、ボタンの文字は省きます */
+    header #aiosNoti .btxt, header #uBtn .btxt{ display:none }
+  }
   @media(max-width:460px){
     /* ヘッダーは一行のまま。システム名が途中で切れないよう字とボタンを詰めます */
     header{ padding:8px 10px; gap:6px }
@@ -1010,19 +1034,187 @@
     header .logo{ font-size:17px }
   }
 
+  /* ===========================================================
+     法人システム版（試作）：青緑の配色と、トップ画面の3段組み
+     ・既存の決まりはそのまま。色と並べ方だけを変えています
+     =========================================================== */
+  :root{
+    --bg:#F4F7FA; --paper:#FFFFFF; --ink:#111827; --sub:#475569;
+    --title:#076E74; --head-bg:#DCEEEF;
+    --navy:#087C83; --navy-l:#087C83; --navy-p:#DCEEEF; --navy-p2:#C9E6E8;
+    --olive:#087C83; --olive-d:#076E74; --olive-l:#DCEEEF; --sea:#087C83;
+    --line:#D5DEE8; --line-s:#AEBDCD;
+    --st-over:#B42318; --st-wait:#92400E; --st-done:#176B55;
+  }
+  /* ヘッダー（濃い青緑・白文字） */
+  header{ background:#087C83; border-bottom:0 }
+  header .logo{ color:#fff }
+  header .logo:hover, header .logo:active{ background:rgba(255,255,255,.14) }
+  header .tag{ background:rgba(255,255,255,.2); color:#fff }
+  header .tiles button{ color:#fff; background:transparent; border:1px solid rgba(255,255,255,.65) }
+  header .tiles button:hover{ background:rgba(255,255,255,.16) }
+  header .tiles button:focus-visible{ outline:3px solid #fff; outline-offset:2px }
+  .nBadge[hidden]{ display:none }
+  .nBadge{ display:inline-block; min-width:20px; margin-left:5px; padding:0 5px;
+    background:#fff; color:#B42318; border-radius:999px; font-size:12px; font-weight:800; line-height:19px }
+  /* 利用者メニュー（ヘッダー右） */
+  .uWrap{ position:relative }
+  .uDrop{ position:absolute; right:0; top:calc(100% + 6px); z-index:60;
+    background:#fff; border:1px solid var(--line-s); border-radius:10px; min-width:230px;
+    box-shadow:0 10px 26px rgba(16,32,48,.18); padding:6px; display:flex; flex-direction:column; gap:3px }
+  .uDrop .uHead{ font-size:13px; color:var(--sub); padding:7px 10px 8px; border-bottom:1px solid var(--line) }
+  .uDrop .uHead b{ color:var(--title) }
+  .uDrop[hidden]{ display:none }
+  header .tiles .uDrop button{ all:unset; cursor:pointer; padding:11px 10px; border-radius:8px;
+    font-size:var(--fs-sub); color:var(--ink); min-height:44px; box-sizing:border-box; display:flex; align-items:center }
+  header .tiles .uDrop button:hover{ background:var(--head-bg) }
+  header .tiles .uDrop button:focus-visible{ outline:3px solid var(--navy); outline-offset:-2px }
+
+  /* 中央・右側の2列（パソコンのみ） */
+  .colwrap{ display:grid; grid-template-columns:1fr; gap:16px; align-items:start }
+  @media(min-width:1040px){ .colwrap{ grid-template-columns:minmax(0,1fr) 300px } }
+  .colmain{ min-width:0 }
+  .colside{ min-width:0 }
+
+  /* 中央上部：対応待ち件数 */
+  .statRow{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin:0 0 18px }
+  .statCard{ all:unset; box-sizing:border-box; cursor:pointer; display:block;
+    background:var(--paper); border:1px solid var(--line-s); border-left:6px solid var(--navy);
+    border-radius:10px; padding:12px 14px; min-height:86px }
+  .statCard:hover{ background:var(--head-bg) }
+  .statCard:focus-visible{ outline:3px solid var(--navy); outline-offset:2px }
+  .statCard .sv{ display:block; font-size:28px; font-weight:800; color:var(--ink); line-height:1.2 }
+  .statCard .sl{ display:block; font-size:var(--fs-sub); font-weight:700; color:var(--sub); margin-top:2px }
+  .statCard .sn{ display:block; font-size:13px; color:var(--sub); margin-top:3px }
+  .statCard.lv-red{ border-left-color:var(--st-over) } .statCard.lv-red .sv{ color:var(--st-over) }
+  .statCard.lv-orange{ border-left-color:var(--st-wait) } .statCard.lv-orange .sv{ color:var(--st-wait) }
+  .statCard.lv-green{ border-left-color:var(--st-done) }
+
+  /* 右側のカード */
+  .sideCard{ background:var(--paper); border:1px solid var(--line); border-radius:10px;
+    padding:12px 14px; margin:0 0 14px }
+  .sideCard h3{ font-size:var(--fs-base); font-weight:800; color:var(--title); margin:0 0 9px }
+  .sideCard .soon{ background:#F3F4F6; border:1px dashed #9CA3AF; border-radius:8px;
+    padding:10px; font-size:13.5px; color:#4B5563 }
+  .todoRow{ display:flex; gap:8px; align-items:flex-start; padding:8px 0; border-top:1px solid var(--line) }
+  .todoRow:first-of-type{ border-top:0 }
+  .todoRow input[type=checkbox]{ width:20px; height:20px; margin-top:2px; flex:0 0 20px; accent-color:var(--navy) }
+  .todoRow span{ flex:1 1 auto; min-width:0; font-size:var(--fs-sub); color:var(--ink); word-break:break-word }
+  .todoRow.done span{ color:var(--sub); text-decoration:line-through }
+  .todoRow button{ all:unset; cursor:pointer; color:var(--sub); font-size:16px; padding:0 4px; min-height:32px }
+  .todoAdd{ display:flex; gap:6px; margin-top:9px }
+  .todoAdd input{ flex:1 1 auto; min-width:0; border:1px solid var(--line-s); border-radius:8px;
+    padding:9px; font-size:16px; min-height:44px; box-sizing:border-box }
+  .todoAdd button{ all:unset; cursor:pointer; background:var(--navy); color:#fff; font-weight:700;
+    border-radius:8px; padding:0 14px; min-height:44px; display:flex; align-items:center; font-size:var(--fs-sub) }
+  /* 法人のお知らせ */
+  .osItem{ background:var(--paper); border:1px solid var(--line); border-left:5px solid var(--navy);
+    border-radius:10px; padding:11px 14px; margin:0 0 9px }
+  .osItem .od{ font-size:13px; color:var(--sub); font-weight:700 }
+  .osItem .ot{ font-size:var(--fs-base); color:var(--ink); margin-top:2px }
+  .osEdit{ display:flex; gap:6px; margin-top:4px; flex-wrap:wrap }
+  .osEdit input{ flex:1 1 200px; min-width:0; border:1px solid var(--line-s); border-radius:8px;
+    padding:9px; font-size:16px; min-height:44px; box-sizing:border-box }
+  .osEdit button{ all:unset; cursor:pointer; background:var(--navy); color:#fff; font-weight:700;
+    border-radius:8px; padding:0 14px; min-height:44px; display:flex; align-items:center; font-size:var(--fs-sub) }
+  .tShort{ display:none }
+  @media(max-width:700px){
+    .tLong{ display:none } .tShort{ display:inline }
+    .statRow{ gap:8px; margin-bottom:14px }
+    .statCard{ padding:10px; min-height:78px; border-left-width:5px }
+    .statCard .sv{ font-size:22px }
+    .statCard .sn{ display:none }
+    .colwrap{ gap:14px }
+  }
+  @media(max-width:380px){
+    .statCard{ padding:8px } .statCard .sv{ font-size:20px }
+    .statCard .sl{ font-size:13px }
+  }
+
+  /* ===========================================================
+     ランチャー型の業務メニュー（アイコンを上、名前を下に置いたタイル）
+     ・説明文はタイルには出さず、長押し／マウスを重ねると出ます
+     =========================================================== */
+  .bizGrid{ display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); grid-auto-rows:1fr; gap:12px; padding:16px }
+  @media(max-width:1180px){ .bizGrid{ grid-template-columns:repeat(4,minmax(0,1fr)) } }
+  .bizBtn{ display:flex; flex-direction:column; align-items:center; justify-content:center;
+    text-align:center; min-height:122px; padding:16px 8px 13px; gap:11px;
+    background:#fff; border:1px solid var(--line-s); border-radius:14px; box-shadow:none }
+  .bizBtn:hover{ background:var(--head-bg); border-color:var(--navy) }
+  .bizBtn.cur{ border:2px solid var(--navy); box-shadow:none }
+  .bizBtn .bi{ width:54px; height:54px; flex:0 0 auto; border-radius:15px; margin:0 }
+  .bizBtn .bi svg{ width:36px; height:36px }
+  .bizBtn .bn{ display:block; font-size:var(--fs-sub); font-weight:700; color:var(--ink);
+    line-height:1.35; min-width:0; width:100%; overflow-wrap:anywhere }
+  .bizBtn .bd{ display:none }
+  .bizBtn .bg{ display:none }
+  /* 準備中：点線・灰色・「準備中」の札 */
+  .bizBtn.soon{ background:#F3F4F6; border:1px dashed #9CA3AF; cursor:not-allowed }
+  .bizBtn.soon .bn{ color:#4B5563 }
+  .bizBtn.soon .bg{ display:block; font-size:12px; font-weight:800; color:#374151;
+    background:#E5E7EB; border-radius:999px; padding:1px 9px; margin-top:-4px }
+  @media(max-width:700px){
+    .bizGrid{ grid-template-columns:repeat(3,minmax(0,1fr)); gap:9px; padding:12px }
+    .bizBtn{ min-height:108px; padding:13px 4px 11px; gap:9px; border-radius:13px }
+    .bizBtn .bi{ width:48px; height:48px; flex:0 0 auto; border-radius:13px }
+    .bizBtn .bi svg{ width:32px; height:32px }
+    .bizBtn .bn{ font-size:15px }
+    .bizBtn .bd{ display:none }
+  }
+  @media(max-width:380px){
+    .bizGrid{ gap:7px; padding:10px }
+    .bizBtn{ min-height:100px; padding:11px 3px 10px; gap:8px }
+    .bizBtn .bi{ width:44px; height:44px; flex:0 0 auto }
+    .bizBtn .bi svg{ width:30px; height:30px }
+    .bizBtn .bn{ font-size:14px }
+  }
+
   /* ランチャー・メニューの「車両」はフォルダーの形 */
   .bizBtn .bi.fold{ background:var(--head-bg) !important; display:grid !important; grid-template-columns:repeat(3,1fr);
     grid-auto-rows:1fr; gap:2px; padding:5px; box-sizing:border-box }
   .bizBtn .bi.fold i{ background:var(--navy); border-radius:3px; font-style:normal; font-size:9px; line-height:1;
     display:flex; align-items:center; justify-content:center; overflow:hidden }
+
+  /* ===== No.022 見やすさの改善（試作 n21） =====
+     ・タイルに説明を1行（2行まで）
+     ・スマホは2列、タブは折り返して全部見える
+     ・一般職員には件数カードと通知の数字を出さない（本物のデータにつながるまで）
+     ・アプリの案内は小さく1行に */
+  .bizBtn .bd{ display:-webkit-box !important; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;
+    font-size:12.5px; font-weight:500; color:var(--sub); line-height:1.35; margin-top:4px; white-space:normal; text-align:center }
+  .bizBtn.soon .bd{ color:#6B7280 }
+  @media(max-width:700px){
+    .bizGrid{ grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; padding:12px }
+    .bizBtn{ min-height:118px }
+    .bizBtn .bn{ font-size:16px }
+    .bizBtn .bd{ display:-webkit-box !important; font-size:12.5px }
+    .bizPanel .bizTabs{ flex-wrap:wrap !important; overflow-x:visible !important; scroll-snap-type:none }
+    .bizPanel .bizTabs button{ font-size:14px; padding:10px 12px }
+  }
+  @media(max-width:380px){ .bizBtn .bn{ font-size:15px } }
+  body[data-role="一般職員"] #statRow{ display:none }
+  body[data-role="一般職員"] #nBadge{ display:none !important }
+  .instCard{ padding:8px 12px !important }
+  .instCard .s{ font-size:13px }
+  .instCard .s small{ display:none }
+  .instCard .b button{ min-height:36px }
 </style>
 
 <header>
-  <span class="logo" id="homeLink" role="button" tabindex="0" title="トップ（ホーム）にもどる"><img src="logo.png" alt="おりーぶ庵" style="height:32px;vertical-align:middle;margin-right:8px;background:#fff;border-radius:7px;padding:2px 5px">おりーぶ庵 AI-OS</span>
+  <span class="logo" id="homeLink" role="button" tabindex="0" title="トップ（ホーム）にもどる"><img src="logo.png" alt="おりーぶ庵" style="height:32px;vertical-align:middle;margin-right:8px;background:#fff;border-radius:7px;padding:2px 5px">おりーぶ庵株式会社</span>
   <span class="tag" id="aiosVerTag">－</span>
   <div class="tiles">
-    <button id="aiosUpd" title="画面を最新のものに入れ替えます（入れた情報は消えません）">🔄 <span class="btxt">更新</span></button>
-    <button id="histBtn" title="これまでの作業の履歴を月ごとに見る">📜 <span class="btxt">履歴</span></button>
+    <button id="aiosNoti" title="対応が必要なもの">🔔 <span class="btxt">通知</span><span class="nBadge" id="nBadge" hidden>0</span></button>
+    <div class="uWrap">
+      <button id="uBtn" title="メニュー" aria-expanded="false">👤 <span class="btxt">岩久保さん</span> ▾</button>
+      <div class="uDrop" id="uDrop" hidden>
+        <div class="uHead">権限：<b id="uRole">一般職員</b></div>
+        <button id="aiosUpd" title="画面を最新のものに入れ替えます（入れた情報は消えません）">🔄 更新（最新にする）</button>
+        <button id="histBtn" title="これまでの作業の履歴を月ごとに見る">📜 これまでの履歴</button>
+        <button id="uRoleBtn" title="権限を切り替える">🔑 権限を切り替える</button>
+        <button id="uManBtn" title="使い方（マニュアル）を見る">📘 使い方（マニュアル）</button>
+      </div>
+    </div>
   </div>
 </header>
 
@@ -1050,21 +1242,39 @@
         </div>
         <div class="listinner">
           <div id="instBox"></div>
+          <div class="colwrap">
+            <div class="colmain">
 
-          <!-- 業務メニュー（大きなボタンで選ぶ） -->
-          <div class="bizPanel">
-            <div class="bizHead">業務メニュー</div>
-            <div class="bizTabs" id="bizTabs"></div>
-            <div class="bizGrid" id="bizGrid"></div>
+              <!-- 中央上部：対応待ち件数・期限の近い業務 -->
+              <div class="statRow" id="statRow"></div>
+
+              <!-- 業務メニュー（大きなボタンで選ぶ） -->
+              <div class="bizPanel">
+                <div class="bizHead">業務メニュー</div>
+                <div class="bizTabsWrap"><div class="bizTabs" id="bizTabs" role="tablist" aria-label="業務の分類（横にスクロールできます）"></div></div>
+                <div id="bizRole" role="note"></div>
+                <div class="bizGrid" id="bizGrid"></div>
+              </div>
+
+              <h2 class="hd">今日みておきたいこと</h2>
+              <p class="hdsub">期限が近いもの・まだ手がついていないものを、上から順に出します。</p>
+              <div id="todayList"></div>
+              <h2 class="hd" style="margin-top:22px">さいきん使ったもの</h2>
+              <div id="recentList"></div>
+              <h2 class="hd" style="margin-top:22px">📥 完成トレイ</h2>
+              <div class="tray" id="tray"><div style="font-size:12px;color:var(--sub)">まだ成果物はありません</div></div>
+
+              <!-- 下部：法人のお知らせ -->
+              <h2 class="hd" style="margin-top:22px">📢 法人のお知らせ</h2>
+              <div id="osBox"></div>
+            </div>
+
+            <!-- 右側：本日の勤怠・やることリスト -->
+            <aside class="colside">
+              <div class="sideCard" id="kintaiCard"></div>
+              <div class="sideCard" id="todoCard"></div>
+            </aside>
           </div>
-
-          <h2 class="hd">今日みておきたいこと</h2>
-          <p class="hdsub">期限が近いもの・まだ手がついていないものを、上から順に出します。</p>
-          <div id="todayList"></div>
-          <h2 class="hd" style="margin-top:22px">さいきん使ったもの</h2>
-          <div id="recentList"></div>
-          <h2 class="hd" style="margin-top:22px">📥 完成トレイ</h2>
-          <div class="tray" id="tray"><div style="font-size:12px;color:var(--sub)">まだ成果物はありません</div></div>
         </div>
       </main>
       <div id="legacyStage" hidden></div>
@@ -1398,6 +1608,10 @@ const AI_ICON = (()=>{
     <circle cx="33" cy="31" r="8.5" fill="none" stroke="${W}" stroke-width="3.2"/>
     <path d="M39 37l5 5" stroke="${W}" stroke-width="3.6"/>`)},
   /* --- 人と時間（緑） --- */
+  勤怠: { bg:'#087C83', svg:S(`
+    <circle cx="24" cy="26" r="15" fill="${W}"/>
+    <path d="M24 17v9l6 4" stroke="#4B5563" stroke-width="3.4"/>
+    <path d="M19 6h10" stroke="${W}" stroke-width="3.4"/>`)},
   シフト: { bg:'#2e7d46', svg:S(`
     ${paper(8,10,32,30,4)}
     <path d="M8 18h32" stroke="#d3e3d6" stroke-width="2.4"/>
@@ -1460,6 +1674,26 @@ const AI_ICON = (()=>{
     <path d="M5 36h38l-3 4H8z" fill="${W}"/>
     <circle cx="24" cy="21" r="4.4" fill="none" stroke="#9fd0ef" stroke-width="2.6"/>
     <path d="M24 13.5v2M24 26.5v2M31 21h-2M19 21h-2" stroke="#9fd0ef" stroke-width="2.4"/>`)},
+  食事: { bg:'#b5651d', svg:S(`
+    <path d="M7 24h34a17 15 0 01-34 0z" fill="${W}"/>
+    <path d="M14 40h20" stroke="${W}" stroke-width="3.2"/>
+    <path d="M17 18c0-3 2-3 2-6M24 18c0-3 2-3 2-6M31 18c0-3 2-3 2-6" stroke="${G}" stroke-width="2.6"/>
+    <path d="M15 29h18" stroke="#e7a23c" stroke-width="2.6"/>`)},
+  名刺: { bg:'#3d5a80', svg:S(`
+    <rect x="5" y="12" width="38" height="25" rx="3" fill="${W}"/>
+    <circle cx="15" cy="23" r="4.4" fill="#3d5a80"/>
+    <path d="M9 32c0-3.4 2.7-5.4 6-5.4s6 2 6 5.4" fill="#3d5a80"/>
+    ${line(25,20,38)}${line(25,26,36)}${line(25,32,33)}`)},
+  マニュアル: { bg:'#22406b', svg:S(`
+    ${paper(9,7,30,34,3)}
+    <path d="M24 7v34" stroke="#9fb4c9" stroke-width="2.2"/>
+    ${line(13,16,21)}${line(13,22,21)}${line(13,28,21)}${line(27,16,35)}${line(27,22,35)}`)},
+  工程: { bg:'#5b7f2a', svg:S(`
+    ${paper(8,10,32,30,4)}
+    <path d="M8 18h32" stroke="#d3e3d6" stroke-width="2.4"/>
+    <path d="M16 6v8M32 6v8" stroke="${W}" stroke-width="3.4"/>
+    <path d="M15 27h8M15 33h12" stroke="#9fb4c9" stroke-width="2.6"/>
+    <path d="M33 37c-4-2-5-6-3-10 3 1 5 4 3 10z" fill="#7fc98e"/>`)},
   /* --- 施設（ゾーン） --- */
   ポチパス: { bg:'#8a6636', svg:S(`
     <path d="M13 13c-4 0-6 5-5 11 .7 4.3 2.6 7 4.5 8z" fill="#e8d4b4"/>
@@ -1531,7 +1765,7 @@ const STAFF = [
   {id:'経理',   name:'経理AI',      face:'💰',   x:85, y:42, lines:['数字を集計します','売上と経費を照合中','収支が出ました']},
   {id:'人事',   name:'人事AI',      face:'🤝',   x:85, y:68, open:'jinji', lines:['職員情報を確認します','資格・研修を照合','契約書式を用意しました']},
   {id:'工房',   name:'工房AI',      face:'🛠️',  x:30, y:86, open:'koubou', lines:['受注と納品を確認','工賃を計算します','作業実績まとめました']},
-  {id:'ホーム', name:'ホーム管理AI', face:'🏠',   x:50, y:89, open:'keikaku', lines:['各ホームの空室を確認','西九条・九条…集計中','入居状況を更新しました']},
+  {id:'ホーム', name:'ホーム管理AI', face:'🏠',   x:50, y:89, lines:['各ホームの空室を確認','西九条・九条…集計中','入居状況を更新しました']},
   {id:'利用者', name:'利用者AI',     face:'📇',   x:65, y:16, open:'riyou', lines:['受給者証を確認します','入居状況を照会中','利用者情報をお出しします']},
   {id:'車両',   name:'車両AI',       face:'🚗',   x:35, y:16, open:'sharyou', lines:['車検の期限を確認します','保険の満了日をチェック中','車両台帳を更新しました']},
   {id:'看護',   name:'看護AI',      face:'🩺',   x:70, y:86, lines:['健康記録を確認します','受診予定を反映','看護記録OKです']},
@@ -1561,9 +1795,6 @@ const PLANS = [
   {key:['監査','点検','運営指導'], title:'自己点検を実施中…', icon:'✅',
    output:'自己点検チェックリスト', outNote:'監査AI・行政AI・文書AI 連携',
    flow:['監査', '行政', '文書']},
-  {key:['個別支援計画','支援計画'], title:'個別支援計画書を作成中…', icon:'📘',
-   output:'個別支援計画書', outNote:'看護AI・ホーム管理AI・文書AI 連携', real:'keikaku',
-   flow:['ホーム', '看護', '文書']},
   {key:['付表12','付表１２','記載事項'], title:'付表12を作成中…', icon:'🏢',
    output:'付表12（GH指定記載事項）', outNote:'行政AI・ホーム管理AI・文書AI 連携', real:'f12',
    flow:['行政', 'ホーム', '文書']},
@@ -1625,7 +1856,6 @@ for(const z of ZONES){
 const STAFF_OPEN = {
   gyousei:{ fn:()=>openGyouseiMenu(),  say:'行政手続きですね、お任せください！',     title:'変更届・付表12を作成する' },
   shift:  { fn:()=>openShiftPanel(),   say:'シフト集計ですね、お任せください！',     title:'シフトを集計する' },
-  keikaku:{ fn:()=>openKeikakuPanel(), say:'個別支援計画書ですね、お任せください！', title:'個別支援計画書を作成する' },
   kansa:  { fn:()=>openKansaMenu(),    say:'監査まわりですね、お任せください！', title:'運営指導チェック・勤務形態一覧表' },
   riyou:  { fn:()=>openRiyouPanel(),   say:'利用者さんの受給者証ですね！', title:'受給者証データを調べる' },
   sharyou:{ fn:()=>openSharyouApp(), say:'車両の管理ですね、お任せください！', title:'車両台帳・車検/保険の期限' },
@@ -6211,7 +6441,7 @@ function openCalPanel(){
 /* この画面の版（直したときに書きかえます）
    ★iPad・携帯のブラウザは古い画面をしまいこむことがあるので、
      「🔄 最新にする」でキャッシュを通さずに読み直せるようにしています。 */
-const AIOS_VER = '2026-12-15a';
+const AIOS_VER = '2026-12-22 本番';
 // ホーム画面のアイコンから開いているか（＝アプリとして使っているか）
 const aiosApp = ()=> (window.matchMedia && matchMedia('(display-mode: standalone)').matches)
                    || navigator.standalone === true;
@@ -6884,7 +7114,7 @@ const DESIGN_SECS = [
   ['kimegoto', '④ 決めごと・ルール',
 `・Excelや行政様式は、元のファイルを直接書きかえる。罫線・結合・列幅・数式・印刷設定は変えない。
 ・利用者・職員の個人情報は、公開されるファイルに入れない。
-・従業員と受給者証は合言葉で暗号化し、端末の中だけに置く（合言葉そのものは、この画面にもコードにも書かない）。
+・従業員と受給者証は合言葉で暗号化し、端末の中だけに置く（合言葉はここに書かず、管理者が別に保管する）。
 ・写真・PDFの添付も暗号化して端末の中だけ。持ち出しファイルには暗号のまま入れる。
 ・Googleドライブは個人アカウントで使う。共有しない／2段階認証／端末ロック／不要なら消す。
 ・🗄控えは暗号化ずみなので、ドライブに置いてよい。`],
@@ -6925,7 +7155,7 @@ function designNowHtml(){
     ${row('端末の中に保存するもの',
       '従業員（合言葉つき）／受給者証（合言葉つき）／写真・PDFの添付（暗号化）／'
       +'車両・議事録・予定・この開発設計・作業履歴・設定')}
-    ${row('合言葉', '従業員・受給者証は合言葉で暗号化（合言葉は書かない） ／ 車両・議事録・カレンダー・開発設計はなし')}
+    ${row('合言葉', '従業員・受給者証はあり（値は画面やコードに書かない）／車両・議事録・カレンダー・開発設計はなし')}
   </table>`;
 }
 let designEdit = null;      // いま直している項目
@@ -7972,38 +8202,55 @@ async function printRinen(){
    期限は、いま読める範囲で本当の数字を出します（合言葉が要るものは開いたときに出ます）。
    ========================================================================= */
 const HOME_MENU = [
-  {g:'手続き', items:[
-    {k:'行政',   n:'行政',       d:'変更届・付表12をつくる',          fn:()=>openGyouseiMenu()},
-    {k:'監査',   n:'監査',       d:'運営指導チェック・勤務形態一覧表', fn:()=>openKansaMenu()},
-    {k:'文書',   n:'文書',       d:'書類の体裁を整える'},
+  {g:'勤怠管理', items:[
+    {k:'勤怠',   n:'勤怠管理',    tn:'打刻', st:'trial', d:'出退勤の打刻（別のアプリがひらきます）。集計・有給はまだです', fn:()=>openExtApp(KINTAI_APP_URL,'olive-attendance'), lv:'all'},
   ]},
-  {g:'労務・経理', items:[
-    {k:'シフト', n:'シフト',      d:'シフト希望の集計・Excel反映',     fn:()=>openShiftPanel()},
-    {k:'人事',   n:'人事・労務',   d:'従業員名簿アプリをひらく',         fn:()=>openRosterApp()},
-    {k:'経理',   n:'経理',       d:'売上と経費の集計'},
-    {k:'請求',   n:'請求',       d:'国保連の請求データ'},
-    {k:'車両',   n:'車両管理',    d:'台帳・点検・写真・期限',     fn:()=>openSharyouApp()},
-    {k:'会社',   n:'会社書類',    d:'履歴事項全部証明書・決算書のPDF',  fn:()=>openKaishaPanel()},
+  {g:'実績管理', items:[
+    {k:'食事',   n:'食事・宿泊実績', st:'trial', own:true, d:'宿泊・朝食・夕食の記録、ポチパス照合、Excel書き込み。職員IDとPIN（管理者は認証アプリの6けたも）で開きます', fn:()=>openExtApp(MEAL_OWNER_URL,'olive-meal'), lv:'admin'},
   ]},
-  {g:'利用者・ホーム', items:[
-    {k:'利用者', n:'利用者',      d:'受給者証の照会と期限',            fn:()=>openRiyouPanel()},
-    {k:'ホーム', n:'ホーム管理',   d:'ホームごとの利用者・個別支援計画',  fn:()=>openKeikakuPanel()},
-    {k:'会議室', n:'会議室・議事録', d:'議事録の保管・検索・要約',        fn:()=>openGijiPanel()},
-    {k:'看護',   n:'看護',       d:'健康記録・受診予定'},
-    {k:'写真',   n:'写真',       d:'受給者証・資格証を撮ってパソコンへ渡す', fn:()=>openPhotoPanel()},
+  {g:'シフト管理', items:[
+    {k:'シフト', n:'シフト',      st:'live', d:'シフト希望の集計・Excel反映',     fn:()=>openShiftPanel(), lv:'all'},
   ]},
-  {g:'そのほか', items:[
-    {k:'工房',     n:'工房',     d:'工房のアプリ・共有フォルダ',       fn:()=>openKoubouPanel()},
-    {k:'ポチパス', n:'ポチパス',    d:'ポチパスを開く・連携',            fn:()=>openPochiPanel()},
-    {k:'控え',     n:'控え（バックアップ）', d:'ぜんぶまとめて保存・もどす',  fn:()=>openBackupPanel()},
-    {k:'書類棚',   n:'書類棚',      d:'理念手帳など保管した書類',         fn:()=>openShelfPanel()},
-    {k:'プリンター', n:'プリンター', d:'印刷メニュー',                   fn:()=>openPrinterPanel()},
-    {k:'設計',     n:'開発設計',     d:'このAI-OSの中身・決めごと・これから', fn:()=>openDesignPanel()},
-    {k:'DX',       n:'DX',      d:'自動化のしくみ'},
+  {g:'書類管理', items:[
+    {k:'会社',   n:'会社書類',    d:'履歴事項全部証明書・決算書のPDF',  fn:()=>openKaishaPanel(), lv:'honbu'},
+    {k:'書類棚', n:'書類棚',      d:'理念手帳など保管した書類',         fn:()=>openShelfPanel(), lv:'all'},
+    {k:'会議室', n:'会議室・議事録', tn:'議事録', d:'議事録の保管・検索・要約',        fn:()=>openGijiPanel(), lv:'all'},
+    {k:'写真',   n:'写真',       d:'受給者証・資格証を撮ってパソコンへ渡す', fn:()=>openPhotoPanel(), lv:'all'},
+    {k:'プリンター', n:'プリンター', d:'印刷メニュー',                   fn:()=>openPrinterPanel(), lv:'all'},
+    {k:'名刺',   n:'名刺管理',    st:'unknown', d:'名刺を撮影して読み取り・一覧にする', fn:()=>openExtApp(MEISHI_APP_URL,'olive-meishi'), lv:'honbu'},
+    {k:'文書',   n:'文書',       d:'書類の体裁を整える（準備中）', lv:'all'},
+  ]},
+  {g:'期限管理', items:[
+    {k:'利用者', n:'利用者',      d:'受給者証の照会と期限',            fn:()=>openRiyouPanel(), lv:'all'},
+    {k:'車両',   n:'車両管理',    st:'live', d:'台帳・点検・写真・期限',     fn:()=>openSharyouApp(), lv:'honbu'},
+  ]},
+  {g:'職員管理', items:[
+    {k:'人事',   n:'人事・労務',   st:'live', d:'従業員名簿アプリをひらく',         fn:()=>openRosterApp(), lv:'honbu'},
+  ]},
+  {g:'申請・届出', items:[
+    {k:'行政',   n:'行政',       d:'変更届・付表12をつくる',          fn:()=>openGyouseiMenu(), lv:'honbu'},
+  ]},
+  {g:'運営・監査管理', items:[
+    {k:'監査',   n:'監査',       d:'運営指導チェック・勤務形態一覧表', fn:()=>openKansaMenu(), lv:'honbu'},
+    {k:'看護',   n:'看護',       d:'健康記録・受診予定（準備中）', lv:'all'},
+  ]},
+  {g:'マニュアル', items:[
+    {k:'マニュアル', n:'マニュアル', tn:'使い方', d:'各アプリの使い方・取扱説明書', fn:()=>openManualPanel(), lv:'all'},
+  ]},
+  {g:'法人設定', items:[
+    {k:'控え',   n:'控え（バックアップ）', tn:'バックアップ', d:'ぜんぶまとめて保存・もどす',  fn:()=>openBackupPanel(), lv:'admin'},
+    {k:'工房',   n:'工房',       d:'工房のアプリ・共有フォルダ',       fn:()=>openKoubouPanel(), lv:'all'},
+    {k:'工程',   n:'工房 作業スケジュール', tn:'工房の工程', d:'にんにく作業の工程カレンダー', fn:()=>openExtApp(KOUTEI_APP_URL,'olive-koutei'), lv:'all'},
+    {k:'ポチパス', n:'ポチパス',    d:'ポチパスを開く・連携',            fn:()=>openPochiPanel(), lv:'honbu'},
+    {k:'設計',   n:'開発設計',     d:'このAI-OSの中身・決めごと・これから', fn:()=>openDesignPanel(), lv:'admin'},
+    {k:'経理',   n:'経理',       d:'売上と経費の集計（準備中）', lv:'honbu'},
+    {k:'請求',   n:'請求',       d:'国保連の請求データ（準備中）', lv:'honbu'},
+    {k:'DX',     n:'DX',       d:'自動化のしくみ（準備中）', lv:'admin'},
   ]},
 ];
+
 // よく使うもの（はじめに出すタブ）
-const HOME_FAV = ['シフト','人事','利用者','ホーム','写真','車両'];
+const HOME_FAV = ['食事','勤怠','シフト','人事','利用者','ホーム','車両','工程','マニュアル'];
 const HOME_ALL = HOME_MENU.reduce((a,g)=>a.concat(g.items.map(i=>Object.assign({g:g.g}, i))), []);
 const homeItem = k => HOME_ALL.find(i=>i.k===k);
 
@@ -8016,6 +8263,7 @@ function homePush(k){
 }
 function homeOpen(k){
   const it=homeItem(k); if(!it) return;
+  if(!aiosCanSee(it)){ banner(`${it.n} は、いまの権限（${aiosRole()}）では開けません`); return; }
   if(!it.fn){ banner(`${it.n} はまだ準備中です`); return; }
   homeCur=k; homePush(k); it.fn(); homeRender();
   setTimeout(()=>{ if(window.aiosPanelSync) window.aiosPanelSync(); }, 40);
@@ -8083,27 +8331,38 @@ let bizTab = 'よく使う';
 function bizRender(hit){
   const tabs=document.getElementById('bizTabs'), grid=document.getElementById('bizGrid');
   if(!tabs || !grid) return;
-  const names=['よく使う', ...HOME_MENU.map(g=>g.g), 'ぜんぶ'];
+  const names=['よく使う', ...HOME_MENU.filter(g=>g.items.some(i=>aiosCanSee(i))).map(g=>g.g), 'ぜんぶ'];
+  if(!names.includes(bizTab)) bizTab='よく使う';
+  const short={'マニュアル':'使い方','実績管理':'実績','勤怠管理':'勤怠','シフト管理':'シフト','書類管理':'書類','期限管理':'期限',
+               '職員管理':'職員','申請・届出':'申請','運営・監査管理':'監査','法人設定':'設定'};
   tabs.innerHTML = names.map(n=>
-    `<button data-biz="${n}" class="${bizTab===n?'on':''}">${n}</button>`).join('');
+    `<button data-biz="${n}" class="${bizTab===n?'on':''}">` +
+    (short[n] ? `<span class="tLong">${n}</span><span class="tShort">${short[n]}</span>` : n) +
+    `</button>`).join('');
   tabs.querySelectorAll('[data-biz]').forEach(b=>b.addEventListener('click', ()=>{
     bizTab=b.dataset.biz; homeRender(); }));
+  const onT=tabs.querySelector('button.on'); if(onT && tabs.scrollWidth>tabs.clientWidth){ tabs.scrollLeft=Math.max(0,onT.offsetLeft-tabs.clientWidth/2+onT.offsetWidth/2); }
   // 使える画面だけを出します（まだの画面は「ぜんぶ」のときだけ出します）
-  const items = HOME_ALL.filter(i=>(
+  const items = HOME_ALL.filter(i=> aiosCanSee(i) && (
       bizTab==='ぜんぶ' ? true :
       bizTab==='よく使う' ? HOME_FAV.includes(i.k) : i.g===bizTab)
     && (bizTab==='ぜんぶ' || i.fn) && hit(i))
     .sort((a,b)=> bizTab==='よく使う' ? HOME_FAV.indexOf(a.k)-HOME_FAV.indexOf(b.k) : 0);
-  const soonN = HOME_ALL.filter(i=>!i.fn).length;
+  const soonN = HOME_ALL.filter(i=>!i.fn && aiosCanSee(i)).length;
+  const roleNote=document.getElementById('bizRole');
+  if(roleNote){ const r=aiosRole(), canN=HOME_ALL.filter(i=>i.fn&&aiosCanSee(i)).length;
+    if(!aiosRoleLimitOn()){ roleNote.innerHTML='すべての業務を表示しています（権限ごとの出し分けは、権限確認のしくみを設置したあとに始めます）'; document.body.dataset.role='all'; } else {
+    roleNote.innerHTML=`いまの権限：<b>${r}</b>（使える業務 ${canN}）　${({'一般職員':'日々の業務だけを表示しています','本部事務':'人事・行政・監査なども表示しています','管理者':'すべての業務を表示しています'})[r]||''}${r==='一般職員'?'':'　<button type="button" class="bizRoleBtn" onclick="openRolePanel()">権限を切り替える</button>'}`;
+    document.body.dataset.role = aiosRoleLimitOn() ? r : 'all'; } }
   grid.innerHTML = (items.length ? items.map(i=>
     `<button class="bizBtn${i.fn?'':' soon'}${homeCur===i.k?' cur':''}" ${i.fn?`data-open="${i.k}"`:'disabled aria-disabled="true"'} title="${hkEsc(i.d)}">
       ${i.k==='車両' ? `<span class="bi fold" aria-hidden="true">${['📋','🔧','📝','🖼','📅'].map(e=>`<i>${e}</i>`).join('')}</span>`
         : `<span class="bi" style="background:${i.fn?aiTileBg(i.k):'#cfd6db'}">${aiTileHtml(i.k,'')}</span>`}
-      <span class="bn">${i.n}<span class="bd">${hkEsc(i.d)}</span></span>
+      <span class="bn">${i.tn||i.n}${i.st==='live'?'<span class="stBadge live">稼働中</span>':i.st==='trial'?'<span class="stBadge">試験運用</span>':i.st==='dev'?'<span class="stBadge dev">開発中</span>':i.st==='unknown'?'<span class="stBadge gray">運用状況未確認</span>':''}${i.own?'<span class="stBadge own">岩久保専用</span>':''}<span class="bd">${hkEsc(bizShort(i.d))}</span></span>
       <span class="bg">${i.fn?'›':'準備中'}</span></button>`).join('')
     : '<div class="bizEmpty">見つかりませんでした。</div>')
     + (bizTab==='ぜんぶ'||!soonN ? ''
-       : `<div class="bizEmpty">※ 準備中の${soonN}つ（文書・看護・請求・経理・DX）は、「ぜんぶ」でご覧になれます。</div>`);
+       : `<div class="bizEmpty">※ 準備中の${soonN}つ（${HOME_ALL.filter(i=>!i.fn && aiosCanSee(i)).map(i=>i.n).join('・')}）は、「ぜんぶ」でご覧になれます。</div>`);
 }
 function homeRender(){
   if(!document.getElementById('bizGrid')) return;
@@ -8112,12 +8371,15 @@ function homeRender(){
   bizRender(hit);
 
   const today = homeToday().filter(x=>{ const i=homeItem(x.k)||{};
+    if(!aiosCanSee(i)) return false;
     return !homeQ || (x.t+x.s+(x.sub||'')+i.n).toLowerCase().includes(homeQ.toLowerCase()); });
   document.getElementById('todayList').innerHTML =
     today.length ? today.map(homeRowHtml).join('')
                  : '<div class="hempty">いまのところ、急ぎのものはありません。</div>';
 
-  const rec = homeRecent().map(homeItem).filter(Boolean).filter(hit);
+  try{ aiosTopRender(today); }catch(e){}
+
+  const rec = homeRecent().map(homeItem).filter(Boolean).filter(aiosCanSee).filter(hit);
   document.getElementById('recentList').innerHTML =
     rec.length ? rec.map(i=>`<div class="hrow" data-open="${i.k}">
         <span class="hnd" style="background:${aiTileBg(i.k)}">${aiTileHtml(i.k,'')}</span>
@@ -8318,6 +8580,495 @@ function openHistPanel(){
 
 /* 起動したことは記録しません（作業の履歴だけを残します）*/
 
+/* =========================================================================
+   ▼▼▼ 法人システム版（試作）：トップ画面の上部・右側・お知らせ ▼▼▼
+   ・既存の保存のしくみ・画面はそのまま。ここは「見せ方」だけです
+   ・やることリストとお知らせは、この端末のブラウザに保存します
+   ========================================================================= */
+/* 読み込みの順番の都合で、保存キーは関数で返します（constだと最初の描画に間に合いません） */
+function TODO_KEY(){ return 'aiosTodoV1'; }
+function OS_KEY(){ return 'aiosOshiraseV1'; }
+function aiosJGet(k,d){ try{ const v=JSON.parse(localStorage.getItem(k)||'null'); return v===null?d:v; }catch(e){ return d; } }
+function aiosJSet(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+
+/* ── 中央上部：対応待ち件数・期限の近い業務 ── */
+function aiosStatRender(today){
+  const el=document.getElementById('statRow'); if(!el) return;
+  const red   = today.filter(x=>homeLvText(x)==='期限超過').length;
+  const orange= today.filter(x=>x.lv==='orange' || (x.lv==='red' && homeLvText(x)!=='期限超過')).length;
+  const wait  = red+orange;
+  const near  = today.find(x=>x.lv==='red') || today.find(x=>x.lv==='orange');
+  const cards = [
+    {lv: red?'lv-red':'', v:red, l:'期限超過', n:red?'すぐに対応してください':'ありません'},
+    {lv: orange?'lv-orange':'', v:orange, l:'期限間近・確認待ち', n:orange?'期限が近づいています':'ありません'},
+    {lv:'lv-green', v:today.length, l:'今日みておきたいこと', n:near?near.t:'急ぎはありません'},
+  ];
+  el.innerHTML = cards.map(c=>
+    `<button class="statCard ${c.lv}" data-go="todayList">
+       <span class="sv">${c.v}<span style="font-size:15px; font-weight:700"> 件</span></span>
+       <span class="sl">${c.l}</span><span class="sn">${hkEsc(c.n)}</span></button>`).join('');
+  el.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>{
+    const t=document.getElementById('todayList');
+    if(t) t.scrollIntoView({behavior:'smooth', block:'center'});
+  }));
+  const bd=document.getElementById('nBadge');
+  if(bd){ bd.textContent=wait; bd.hidden = !wait; }
+  try{ ntBadge(); }catch(e){}
+}
+
+/* ── 右側：本日の勤怠（準備中） ── */
+/* No.022：タイルの説明は短く（最初の「、」「・」まで、16文字まで） */
+function bizShort(d){ d=String(d||''); const m=d.split(/[、。（(]/)[0]; return m.length>16? m.slice(0,15)+'…' : m; }
+function aiosKintaiRender(){
+  const el=document.getElementById('kintaiCard'); if(!el) return;
+  const now=new Date();
+  const w=['日','月','火','水','木','金','土'][now.getDay()];
+  el.innerHTML = `<h3>⏱ 本日の勤怠</h3>
+    <div style="font-size:var(--fs-sub); color:var(--sub); margin-bottom:8px">
+      ${now.getMonth()+1}月${now.getDate()}日（${w}）</div>
+    <div class="soon">出退勤の打刻は<b>打刻管理アプリ</b>で行います（試験運用中）。<br>
+      集計・有給との連携は準備中です。</div>
+    <button type="button" class="wpBtn" style="margin-top:8px; width:100%" onclick="openExtApp(KINTAI_APP_URL,'olive-attendance')">⏱ 打刻管理アプリをひらく</button>`;
+}
+
+/* ── 右側：やることリスト ── */
+function aiosTodoRender(){
+  const el=document.getElementById('todoCard'); if(!el) return;
+  const list=aiosJGet(TODO_KEY(),[]);
+  const rows = list.length
+    ? list.map((t,i)=>`<label class="todoRow ${t.done?'done':''}">
+        <input type="checkbox" data-td="${i}" ${t.done?'checked':''}>
+        <span>${hkEsc(t.t)}</span>
+        <button type="button" data-tdel="${i}" title="消す" aria-label="消す">✕</button></label>`).join('')
+    : `<div style="font-size:var(--fs-sub); color:var(--sub)">まだありません。下に書いて「＋」を押してください。</div>`;
+  el.innerHTML = `<h3>✅ やることリスト</h3>${rows}
+    <div class="todoAdd">
+      <input id="todoIn" placeholder="やることを書く" autocomplete="off" aria-label="やること">
+      <button type="button" id="todoAdd" aria-label="追加">＋</button></div>`;
+  el.querySelectorAll('[data-td]').forEach(c=>c.addEventListener('change',()=>{
+    const l=aiosJGet(TODO_KEY(),[]); const i=+c.dataset.td;
+    if(l[i]){ l[i].done=c.checked; aiosJSet(TODO_KEY(),l); aiosTodoRender(); }
+  }));
+  el.querySelectorAll('[data-tdel]').forEach(b=>b.addEventListener('click',ev=>{
+    ev.preventDefault();
+    const l=aiosJGet(TODO_KEY(),[]); l.splice(+b.dataset.tdel,1); aiosJSet(TODO_KEY(),l); aiosTodoRender();
+  }));
+  const add=()=>{ const inp=document.getElementById('todoIn'); const v=(inp.value||'').trim();
+    if(!v) return; const l=aiosJGet(TODO_KEY(),[]); l.push({t:v,done:false}); aiosJSet(TODO_KEY(),l); aiosTodoRender(); };
+  const ab=document.getElementById('todoAdd'); if(ab) ab.addEventListener('click',add);
+  const ti=document.getElementById('todoIn');
+  if(ti) ti.addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); add(); } });
+}
+
+/* ── 下部：法人のお知らせ ── */
+function aiosOsRender(){
+  const el=document.getElementById('osBox'); if(!el) return;
+  const list=aiosJGet(OS_KEY(),[]);
+  const rows = list.length
+    ? list.map((o,i)=>`<div class="osItem"><div class="od">${hkEsc(o.d)}
+         <button type="button" data-odel="${i}" style="all:unset;cursor:pointer;color:var(--sub);float:right;padding:0 6px;min-height:32px" title="消す" aria-label="消す">✕</button></div>
+         <div class="ot">${hkEsc(o.t)}</div></div>`).join('')
+    : `<div class="hempty">まだありません。下に書いて「出す」を押すと、このトップに出ます。</div>`;
+  el.innerHTML = rows + `<div class="osEdit">
+      <input id="osIn" placeholder="お知らせを書く（例：11/25 全体会議は14時からです）" autocomplete="off" aria-label="お知らせ">
+      <button type="button" id="osAdd">出す</button></div>`;
+  el.querySelectorAll('[data-odel]').forEach(b=>b.addEventListener('click',()=>{
+    const l=aiosJGet(OS_KEY(),[]); l.splice(+b.dataset.odel,1); aiosJSet(OS_KEY(),l); aiosOsRender();
+  }));
+  const add=()=>{ const inp=document.getElementById('osIn'); const v=(inp.value||'').trim(); if(!v) return;
+    const n=new Date(), d=`${n.getFullYear()}/${n.getMonth()+1}/${n.getDate()}`;
+    const l=aiosJGet(OS_KEY(),[]); l.unshift({d,t:v}); aiosJSet(OS_KEY(),l.slice(0,20)); aiosOsRender(); };
+  const ab=document.getElementById('osAdd'); if(ab) ab.addEventListener('click',add);
+  const oi=document.getElementById('osIn');
+  if(oi) oi.addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); add(); } });
+}
+
+function aiosTopRender(today){
+  aiosStatRender(today||[]);
+  aiosKintaiRender();
+  aiosTodoRender();
+  aiosOsRender();
+}
+
+/* ── ヘッダーの利用者メニュー・通知 ── */
+(()=>{
+  const btn=document.getElementById('uBtn'), drop=document.getElementById('uDrop');
+  if(btn && drop){
+    const close=()=>{ drop.hidden=true; btn.setAttribute('aria-expanded','false'); };
+    btn.addEventListener('click',e=>{ e.stopPropagation();
+      drop.hidden=!drop.hidden; btn.setAttribute('aria-expanded', String(!drop.hidden)); });
+    document.addEventListener('click',e=>{ if(!drop.hidden && !drop.contains(e.target)) close(); });
+    document.addEventListener('keydown',e=>{ if(e.key==='Escape') close(); });
+  }
+  const rb=document.getElementById('uRoleBtn');
+  if(rb) rb.addEventListener('click',()=>{ if(drop) drop.hidden=true; openRolePanel(); });
+  const mb=document.getElementById('uManBtn');
+  if(mb) mb.addEventListener('click',()=>{ if(drop) drop.hidden=true; openManualPanel(); });
+  try{ aiosRoleBadge(); }catch(e){}
+  const nb=document.getElementById('aiosNoti');
+  if(nb) nb.addEventListener('click',()=>{
+    try{ openNoticeCenter(); return; }catch(e){}
+    const t=document.getElementById('todayList');
+    if(t) t.scrollIntoView({behavior:'smooth', block:'center'});
+  });
+})();
+/* ▲▲▲ 法人システム版（試作）ここまで ▲▲▲ */
+/* =========================================================================
+   ▼▼▼ 共通通知センター（試作 No.005 2026-12-19） ▼▼▼
+   ・通知は1つの形にそろえます：通知ID／種別／対象ホーム／対象者・担当者／発生日時／
+     対応期限／重要度／未読・既読／未対応・対応中・完了／関連アプリ
+   ・データにつながっていない種別は「未接続」と表示し、数字を作りません。
+   ・既読や対応状況は、いまはこの端末にだけ保存します（サーバー保存は今後）。
+   ・メール・LINEは「文を作って確認するところ」まで。送信はしません（ボタンは無効）。
+   ========================================================================= */
+var NT_KEY='aiosNoticeV1', NT_DEMO=false, NT_TAB='list', NT_SEL=null, NT_CH='mail';
+/* 毎月の定例業務（業務工程の期限）。日付は「その月の何日まで」 */
+var NT_ROUTINE=[[1,'月初の書類整理'],[10,'代理受領書などの郵送'],[16,'電気料金の確認・利用者請求書の作成'],[20,'利用者請求書の発送'],[24,'給与明細のメール送信'],[0,'月末書類の印刷準備']];
+function NT_TYPES(){ return [
+  {t:'meal_miss',       n:'食事・宿泊実績の未入力', k:'食事',  conn:false, why:'食事アプリのサーバー（GAS）が未設置です。設置後、サーバーの「通知」から受け取ります（受け口は作成ずみ）'},
+  {t:'meal_unconfirmed',n:'前月実績の未確定',       k:'食事',  conn:false, why:'同上（受け口は作成ずみ）'},
+  {t:'excel_diff',      n:'Excel照合の相違',        k:'食事',  conn:false, why:'照合の結果は、いま食事アプリの画面の中だけにあります'},
+  {t:'dakoku_miss',     n:'勤怠の打刻漏れ',         k:'勤怠',  conn:false, why:'打刻管理システムのサーバーに、通知用の受け口があるか未確認です'},
+  {t:'kintai_fix',      n:'勤怠修正申請',           k:'勤怠',  conn:false, why:'修正申請の仕組みが未確認です'},
+  {t:'yukyu',           n:'有給申請',               k:'人事',  conn:false, why:'有給申請の仕組みが未確認です'},
+  {t:'juku_limit',      n:'受給者証の有効期限',     k:'利用者',conn:!!(typeof riyouData!=='undefined'&&riyouData), why:'利用者データを合言葉で開いたときだけ確認できます（この端末の中だけ）'},
+  {t:'training',        n:'研修期限',               k:'人事',  conn:false, why:'研修の記録の置き場がありません'},
+  {t:'gyosei',          n:'行政提出期限',           k:'行政',  conn:false, why:'提出期限の一覧がありません'},
+  {t:'process',         n:'業務工程の期限',         k:'工程',  conn:true,  why:'', src:'毎月の定例業務（この画面に登録した6件）'},
+  {t:'vehicle',         n:'車両の期限（追加）',     k:'車両',  conn:true,  why:'', src:'車両管理のデータ'}
+]; }
+function ntLoad(){ try{ return JSON.parse(localStorage.getItem(NT_KEY)||'null')||{st:{},log:[]}; }catch(e){ return {st:{},log:[]}; } }
+function ntSave(s){ try{ localStorage.setItem(NT_KEY, JSON.stringify(s)); }catch(e){} }
+function ntYmd(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function ntDays(ymd){ if(!ymd) return null; const t=new Date(ntYmd(new Date())+'T00:00:00'), d=new Date(String(ymd).slice(0,10)+'T00:00:00'); return isNaN(d)?null:Math.round((d-t)/86400000); }
+function ntMk(o){ const id=[o.type,o.home||'',o.target||'',o.due||''].join('|'); return Object.assign({id, at:new Date().toLocaleString('ja-JP'), read:false, state:'未対応'}, o); }
+/* 通知を集める（つながっている所だけ本物。デモは【架空】と明記） */
+function ntCollect(){
+  const out=[], T=new Date();
+  // 業務工程：今日から3日以内の定例業務と、今日までの未完了
+  NT_ROUTINE.forEach(([d,n])=>{
+    const last=new Date(T.getFullYear(),T.getMonth()+1,0).getDate(), day=d||last;
+    const due=ntYmd(new Date(T.getFullYear(),T.getMonth(),day)), left=ntDays(due);
+    if(left!==null && left<=3 && left>=-5) out.push(ntMk({type:'process', home:'本社', target:n, due, level:left<0?'高':left<=1?'中':'低', app:'工程', sub:left<0?`${-left}日過ぎています`:left===0?'今日まで':`あと${left}日`}));
+  });
+  // 車両
+  try{ const W=shaWarn(); (shaRead()||[]).forEach(v=>shaLimitsFor(v).forEach(([key,label])=>{
+      const ymd=shaLimitDate(v,key), d=shaDays(ymd); if(d===null||d>W[key]) return;
+      out.push(ntMk({type:'vehicle', home:'本社', target:(v.name||v.no||'車両')+'の'+label, due:ymd, level:d<0?'高':d<=30?'中':'低', app:'車両', sub:d<0?`${-d}日超過`:`あと${d}日`})); })); }catch(e){}
+  // 受給者証（開いているときだけ）
+  try{ if(typeof riyouData!=='undefined' && riyouData) riyouData.forEach(u=>{ const d=shaDays(u.limTo); if(d===null||d>60) return;
+      out.push(ntMk({type:'juku_limit', home:u.home||'', target:u.name, due:u.limTo, level:d<0?'高':d<=30?'中':'低', app:'利用者', sub:d<0?`${-d}日超過`:`あと${d}日`})); }); }catch(e){}
+  if(NT_DEMO){
+    const h=['西九条','九条','酉島','新郡山','春日出','出来島'], dd=n=>ntYmd(new Date(T.getTime()+n*86400000));
+    [['meal_miss',h[0],'テスト利用者A（夕食・宿泊）',dd(0),'高','食事'],['meal_unconfirmed',h[1],'前月の実績',dd(5),'中','食事'],['excel_diff',h[4],'単価欄が空欄 2件',dd(3),'中','食事'],
+     ['dakoku_miss',h[2],'テスト職員B（退勤）',dd(1),'中','勤怠'],['kintai_fix',h[3],'テスト職員C',dd(2),'低','勤怠'],['yukyu',h[5],'テスト職員D（1日）',dd(4),'低','人事'],
+     ['training','本社','虐待防止研修 テスト職員E',dd(14),'低','人事'],['gyosei','本社','変更届（テスト）',dd(7),'中','行政']]
+      .forEach(([type,home,target,due,level,app])=>out.push(ntMk({type,home,target:'【架空】'+target,due,level,app,demo:true})));
+  }
+  const s=ntLoad(); out.forEach(n=>{ const x=s.st[n.id]; if(x){ n.read=!!x.read; n.state=x.state||'未対応'; } });
+  const lv={'高':0,'中':1,'低':2}, stv={'未対応':0,'対応中':1,'完了':2};
+  return out.sort((a,b)=>stv[a.state]-stv[b.state]||lv[a.level]-lv[b.level]||String(a.due).localeCompare(String(b.due)));
+}
+function ntSet(id, patch){ const s=ntLoad(); s.st[id]=Object.assign({read:false,state:'未対応'}, s.st[id]||{}, patch); ntSave(s); }
+function ntBadge(){ try{ const n=ntCollect().filter(x=>!x.demo&&!x.read&&x.state!=='完了').length; const bd=document.getElementById('nBadge'); if(bd){ bd.textContent=n; bd.hidden=!n; } }catch(e){} }
+function ntTypeName(t){ const x=NT_TYPES().find(y=>y.t===t); return x?x.n:t; }
+function ntLink(n){ return 'https://olive-an.github.io/olive-ai-os/ai-os.html#'+encodeURIComponent(n.app||''); }
+/* 通知文（メールは詳しく、LINEは利用者名を出さない） */
+function ntText(n, ch){
+  if(ch==='line') return `【おりーぶ庵】${ntTypeName(n.type)}\n${n.home||''}：対応期限 ${n.due||'—'}（重要度 ${n.level}）\nくわしくはAI-OSで確認してください。\n${ntLink(n)}`;
+  return { subject:`【おりーぶ庵】${ntTypeName(n.type)}：${n.home||''}（期限 ${n.due||'—'}）`,
+    body:`ご担当者さま\n\nAI-OSからのお知らせです。\n\n種別：${ntTypeName(n.type)}\n対象ホーム：${n.home||'—'}\n対象：${n.target||'—'}\n対応期限：${n.due||'—'}\n重要度：${n.level}\n状況：${n.state}\n\n確認・対応はこちら：${ntLink(n)}\n\n※このメールはAI-OSから自動で作られました。返信は届きません。` };
+}
+function ntDest(n, ch){ // 宛先は未設定。デモのときだけ架空の宛先
+  if(!n.demo) return [];
+  return ch==='line' ? [{name:'【架空】'+(n.home||'本社')+' 世話人グループ', to:'LINEグループ（未設定）'}]
+                     : [{name:'【架空】'+(n.home||'本社')+' ホーム管理者', to:'test-manager@example.invalid'}];
+}
+function ntDupKey(n, ch){ return n.id+'|'+ch; }
+function ntHtml(){
+  const L=ntCollect(), T=NT_TYPES();
+  const tabs=[['list','通知一覧'],['conn','接続状況'],['send','メール・LINE'],['log','送信履歴']].map(([k,l])=>`<button type="button" data-nt="${k}" class="${NT_TAB===k?'on':''}">${l}</button>`).join('');
+  let body='';
+  if(NT_TAB==='list'){
+    body=`<label class="ntDemo"><input type="checkbox" id="ntDemo" ${NT_DEMO?'checked':''}> 架空のサンプルも表示する（画面の確認用）</label>`
+     + (L.length? L.map(n=>`<button type="button" class="ntRow ${n.read?'':'unread'} st-${n.state}" data-ntid="${hkEsc(n.id)}">
+        <span class="ntLv lv${n.level}">${n.level}</span><span class="ntMain"><b>${hkEsc(ntTypeName(n.type))}</b>${n.read?'':'<i class="ntNew">未読</i>'}<br>
+        <small>${hkEsc(n.home||'')}　${hkEsc(n.target||'')}　期限 ${hkEsc(n.due||'—')}${n.sub?'（'+hkEsc(n.sub)+'）':''}</small></span><span class="ntSt">${n.state}</span></button>`).join('')
+       : '<div class="hempty">いま、通知はありません。</div>')
+     + `<div class="wpNote">未接続の種別（${T.filter(t=>!t.conn).length}件）は、数字を出していません。「接続状況」をご覧ください。既読・対応状況はこの端末にだけ保存しています。</div>`;
+    if(NT_SEL){ const n=L.find(x=>x.id===NT_SEL); if(n) body=`<div class="ntDet"><button type="button" class="wpBtn" data-ntback>‹ 一覧へ</button>
+      <table class="ntTbl">${[['通知ID',n.id],['通知種別',ntTypeName(n.type)],['対象ホーム',n.home||'—'],['対象者・担当者',n.target||'—'],['発生日時',n.at],['対応期限',n.due||'—'],['重要度',n.level],['未読・既読',n.read?'既読':'未読'],['対応状況',n.state],['関連アプリ',(homeItem(n.app)||{}).n||n.app]].map(([a,b])=>`<tr><th>${a}</th><td>${hkEsc(String(b))}</td></tr>`).join('')}</table>
+      <div class="ntBtns">${['未対応','対応中','完了'].map(s=>`<button type="button" class="wpBtn ${n.state===s?'primary':''}" data-ntst="${s}">${s}</button>`).join('')}
+      <button type="button" class="wpBtn" data-ntopen="${hkEsc(n.app)}">関連アプリを開く</button><button type="button" class="wpBtn" data-ntmsg>通知文を作る</button></div></div>`; }
+  }else if(NT_TAB==='conn'){
+    body=`<table class="ntTbl"><tr><th>種別</th><th>状態</th><th>理由・データ元</th></tr>${T.map(t=>`<tr><td>${t.n}</td><td>${t.conn?'<span class="stTag st-green">接続</span>':'<span class="stTag st-gray">未接続</span>'}</td><td>${hkEsc(t.conn?(t.src||'この端末のデータ'):t.why)}</td></tr>`).join('')}</table>
+      <div class="wpNote">「接続」でも、この端末で開いているデータだけを見ています。全職員で同じ通知を見るには、各アプリのサーバーから通知を集める仕組みが必要です（月曜日以降）。</div>`;
+  }else if(NT_TAB==='send'){
+    const n=L.find(x=>x.id===NT_SEL)||L[0];
+    if(!n) body='<div class="hempty">通知がありません。「通知一覧」で架空のサンプルを表示すると、プレビューを確かめられます。</div>';
+    else{
+      const dest=ntDest(n,NT_CH), s=ntLoad(), dup=s.log.find(x=>x.key===ntDupKey(n,NT_CH)&&Date.now()-x.t<86400000);
+      const tx=ntText(n,NT_CH), txt=NT_CH==='line'?tx:`件名：${tx.subject}\n\n${tx.body}`;
+      body=`<div class="ntBtns">${[['mail','メール'],['line','LINE']].map(([k,l])=>`<button type="button" class="wpBtn ${NT_CH===k?'primary':''}" data-ntch="${k}">${l}</button>`).join('')}</div>
+       <p class="ntSmall">対象の通知：<b>${hkEsc(ntTypeName(n.type))}</b>（${hkEsc(n.home||'')} ${hkEsc(n.target||'')}）　<button type="button" class="wpBtn" data-nt="list">別の通知を選ぶ</button></p>
+       <h4>① 宛先の確認</h4>${dest.length?`<ul>${dest.map(d=>`<li>${hkEsc(d.name)}　${hkEsc(d.to)}</li>`).join('')}</ul>`:'<p class="ntWarn">宛先が登録されていません（月曜日に設定します）。宛先がないので送れません。</p>'}
+       <h4>② 本文の確認</h4><pre class="ntPre">${hkEsc(txt)}</pre>
+       ${NT_CH==='line'?'<p class="ntSmall">LINEには利用者・職員の名前を書きません（誤送信のとき個人情報が出ないように）。</p>':''}
+       <h4>③ 送る前の確認</h4>
+       <label class="ntChk"><input type="checkbox" class="ntc"> 宛先が正しい（ホーム・担当者）</label>
+       <label class="ntChk"><input type="checkbox" class="ntc"> 本文の内容と期限が正しい</label>
+       <label class="ntChk"><input type="checkbox" class="ntc"> 個人情報が必要以上に入っていない</label>
+       ${dup?`<p class="ntWarn">同じ通知を24時間以内に記録ずみです（${hkEsc(dup.when)}）。二重送信を防ぐため、記録できません。</p>`:''}
+       <div class="ntBtns"><button type="button" class="wpBtn primary" id="ntRec" disabled data-dup="${dup?1:0}">プレビューとして記録</button>
+       <button type="button" class="wpBtn" disabled title="今回は送信しません">送信する（未設定・今回は送りません）</button></div>`;
+    }
+  }else{
+    const s=ntLoad();
+    body=`<table class="ntTbl"><tr><th>日時</th><th>通知</th><th>方法</th><th>宛先</th><th>状態</th></tr>${s.log.length?s.log.slice().reverse().map(x=>`<tr><td>${hkEsc(x.when)}</td><td>${hkEsc(x.type)}</td><td>${x.ch==='line'?'LINE':'メール'}</td><td>${hkEsc(x.to)}</td><td>${hkEsc(x.state)}</td></tr>`).join(''):'<tr><td colspan="5">まだありません</td></tr>'}</table>
+     <div class="wpNote">送信履歴の設計：送信ID／通知ID／種別／宛先／送信方法／本文の要約／確認した人／状態（プレビューのみ・送信待ち・送信ずみ・失敗）／日時／重複防止キー（通知ID＋送信方法）。本番ではサーバー（GASのシート「送信履歴」）に残し、同じキーは24時間送らない仕組みにします。</div>`;
+  }
+  return `<div class="ntTabs">${tabs}</div><div class="ntBody">${body}</div>`;
+}
+function openNoticeCenter(){
+  let p=document.getElementById('noticePanel');
+  if(!p){
+    p=document.createElement('div'); p.className='modal'; p.id='noticePanel';
+    p.innerHTML=`<div class="sheet" style="max-width:720px"><div class="sheetHead"><b>🔔 通知センター（試作）</b><span class="grow"></span>
+      <button type="button" data-ntclose aria-label="閉じる">✕</button></div><div class="sheetBody" id="noticeBody"></div></div>`;
+    p.addEventListener('click',ev=>{
+      const t=ev.target;
+      if(t.id==='noticePanel'||t.closest('[data-ntclose]')){ p.hidden=true; ntBadge(); return; }
+      const b=t.closest('button,input'); if(!b) return;
+      if(b.dataset.nt){ NT_TAB=b.dataset.nt; if(NT_TAB==='list') NT_SEL=null; }
+      else if(b.dataset.ntid){ NT_SEL=b.dataset.ntid; ntSet(NT_SEL,{read:true}); }
+      else if('ntback' in b.dataset){ NT_SEL=null; }
+      else if(b.dataset.ntst){ ntSet(NT_SEL,{read:true,state:b.dataset.ntst}); }
+      else if(b.dataset.ntopen){ p.hidden=true; homeOpen(b.dataset.ntopen); return; }
+      else if('ntmsg' in b.dataset){ NT_TAB='send'; }
+      else if(b.dataset.ntch){ NT_CH=b.dataset.ntch; }
+      else if(b.id==='ntDemo'){ NT_DEMO=b.checked; NT_SEL=null; }
+      else if(b.classList.contains('ntc')){ const all=[...p.querySelectorAll('.ntc')].every(x=>x.checked), r=document.getElementById('ntRec'); if(r) r.disabled=!all||r.dataset.dup==='1'; return; }
+      else if(b.id==='ntRec'){ const L=ntCollect(), n=L.find(x=>x.id===NT_SEL)||L[0]; if(!n) return; const s=ntLoad(), d=ntDest(n,NT_CH);
+        s.log.push({t:Date.now(), when:new Date().toLocaleString('ja-JP'), key:ntDupKey(n,NT_CH), type:ntTypeName(n.type), ch:NT_CH, to:d.map(x=>x.name).join('、')||'（宛先なし）', state:'プレビューのみ（未送信）'}); ntSave(s); NT_TAB='log'; }
+      else return;
+      document.getElementById('noticeBody').innerHTML=ntHtml(); ntBadge();
+    });
+    document.body.appendChild(p);
+  }
+  document.getElementById('noticeBody').innerHTML=ntHtml(); p.hidden=false;
+}
+(function(){ const css=document.createElement('style'); css.textContent=`
+ .ntTabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:12px}.ntTabs button{flex:0 0 auto;min-height:40px;padding:6px 14px;border:1px solid #cfd8e3;border-radius:999px;background:#fff;font:inherit;font-weight:700;cursor:pointer}.ntTabs button.on{background:#1f5fbf;color:#fff;border-color:#1f5fbf}
+ .ntRow{display:flex;gap:10px;align-items:center;width:100%;text-align:left;padding:10px 12px;margin-bottom:8px;border:1px solid #dfe5ee;border-radius:12px;background:#fff;font:inherit;cursor:pointer}.ntRow.unread{border-left:5px solid #1f5fbf}.ntRow.st-完了{opacity:.6}
+ .ntMain{flex:1;min-width:0}.ntMain small{color:#5a6577}.ntNew{font-style:normal;font-size:12px;color:#1f5fbf;margin-left:6px;font-weight:700}.ntSt{font-size:13px;font-weight:700;white-space:nowrap}
+ .ntLv{flex:0 0 auto;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#fff}.ntLv.lv高{background:#c62828}.ntLv.lv中{background:#ef8a00}.ntLv.lv低{background:#7b8794}
+ .ntTbl{width:100%;border-collapse:collapse;font-size:14px;margin-bottom:10px}.ntTbl th,.ntTbl td{border:1px solid #e1e6ee;padding:6px 8px;text-align:left;vertical-align:top}.ntTbl th{background:#f4f7fb;white-space:nowrap}
+ .ntBtns{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.ntPre{white-space:pre-wrap;background:#f7f9fc;border:1px solid #e1e6ee;border-radius:10px;padding:10px;font:inherit;font-size:14px}
+ .ntWarn{color:#b3261e;font-weight:700}.ntSmall{font-size:13px;color:#5a6577}.ntChk{display:flex;gap:8px;align-items:center;min-height:40px;font-size:15px}.ntChk input{width:22px;height:22px}.ntDemo{display:flex;gap:8px;align-items:center;margin-bottom:10px;font-size:14px}
+ #noticePanel h4{margin:14px 0 6px}`; document.head.appendChild(css);
+ const go=()=>{ try{ ntBadge(); }catch(e){} }; if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',()=>setTimeout(go,300)); else setTimeout(go,300);
+ setInterval(go, 60000);
+})();
+/* ▲▲▲ 共通通知センター ここまで ▲▲▲ */
+
+
+/* =========================================================================
+   ▼▼▼ 権限（一般職員／本部事務／管理者） 2026-12-19 作り直し ▼▼▼
+   ・合言葉の確認は、サーバー（GAS）だけで行います。このファイルにも端末にも、
+     合言葉は保存しません。
+   ・はじめて開いた端末・確認していない端末は、いつも「一般職員」です。
+     （以前の「最初の人が管理者になる」「最初に入れた合言葉が登録される」は廃止）
+   ・サーバーが返す「署名つきの許可証」（期限8時間）を、この端末に覚えます。
+     期限が切れたら一般職員に戻ります。
+   ・この出し分けは画面だけのものです。個人情報は、各アプリのGASが
+     それぞれの合言葉で守っています（画面の権限では守れません）。
+   ・サーバーのURLが未設定のあいだは、本部事務・管理者には切り替えられません（安全側）。
+   ========================================================================= */
+/* 権限確認用GAS（auth-gas/Code.gs）をウェブアプリとして公開したURL（…/exec）。
+   URLは秘密ではありませんが、合言葉やキーはここに書かないこと。 */
+var AIOS_AUTH_URL = '';  // var：ファイルの前の方から呼ばれても止まらないように
+function ROLE_KEY(){ return 'aiosRoleV1'; }            // 旧（読みません。互換のため名前だけ残す）
+function ROLE_LOCK(r){ return 'aiosRoleLockV1:' + r; } // 旧（読みません）
+var AUTH_KEY = 'aiosAuthV2';                          // サーバーの許可証 {role, exp, sig}
+function ROLE_LIST(){ return [
+  {r:'一般職員',  d:'日々の業務だけを見ます（合言葉はいりません）', lv:'all'},
+  {r:'本部事務',  d:'人事・行政・監査・経理も見ます（サーバーで合言葉を確認）', lv:'honbu'},
+  {r:'管理者',    d:'すべて見られます（控え・開発設計をふくむ。サーバーで合言葉を確認）', lv:'admin'},
+]; }
+function aiosAuthRead(){
+  try{
+    const a=JSON.parse(localStorage.getItem(AUTH_KEY)||'null');
+    if(a && a.sig && ROLE_LIST().some(x=>x.r===a.role) && Number(a.exp)>Date.now()) return a;
+  }catch(e){}
+  return null;
+}
+/* ===== 共通ログイン（職員ID＋PIN）No.012 =====
+ ・食事アプリなどと同じサーバー（gas/Code.gs）で本人と権限を確かめます。
+ ・同じ olive-an.github.io の下に置いたアプリとは、ログインを共有します（キー oliveAuthV1）。
+ ・許可証はサーバーの verify で毎回確かめ、画面側の書き換えでは権限が上がりません。 */
+var OLIVE_AUTH_URL = '';                 // 共通ログインのサーバー（…/exec）。未設定なら使いません
+var STAFF_KEY = 'oliveAuthV1';
+var OLIVE_STAFF = { user:null };
+function staffTok(){ try{ const a=JSON.parse(localStorage.getItem(STAFF_KEY)||'null'); return (a&&a.tok&&Number(a.exp)>Date.now())?a.tok:''; }catch(e){ return ''; } }
+async function staffCall(action, data){
+  const ctl=new AbortController(), t=setTimeout(()=>ctl.abort(),20000);
+  try{ const r=await fetch(OLIVE_AUTH_URL,{method:'POST',signal:ctl.signal,body:JSON.stringify(Object.assign({action},data||{}))}); clearTimeout(t); return await r.json(); }
+  catch(e){ clearTimeout(t); return {ok:false,code:'net'}; }
+}
+async function staffCheck(){
+  if(!OLIVE_AUTH_URL){ OLIVE_STAFF.user=null; return null; }
+  const tok=staffTok(); if(!tok){ OLIVE_STAFF.user=null; return null; }
+  const j=await staffCall('verify',{token:tok});
+  if(j.ok){ OLIVE_STAFF.user=j.user; }
+  else { OLIVE_STAFF.user=null; if(j.code==='AUTH'){ try{ localStorage.removeItem(STAFF_KEY); }catch(e){} } }
+  try{ aiosRoleBadge(); homeRender(); }catch(e){}
+  return OLIVE_STAFF.user;
+}
+async function staffLogin(id,pin,otp){
+  const j=await staffCall('login',{id,pin,otp:otp||''});
+  if(j.ok){ try{ localStorage.setItem(STAFF_KEY, JSON.stringify({tok:j.token,exp:j.exp})); }catch(e){} OLIVE_STAFF.user=j.user; }
+  return j;
+}
+async function staffLogout(){ const tok=staffTok(); if(tok) staffCall('logout',{token:tok}); try{ localStorage.removeItem(STAFF_KEY); }catch(e){} OLIVE_STAFF.user=null; }
+/* 職員の4区分 → ポータルの画面区分（ホーム管理者は、ポータルでは一般職員の画面＋各アプリの中で管理） */
+function staffPortalRole(u){ return !u ? '' : (u.lv>=4 ? '管理者' : u.lv>=3 ? '本部事務' : '一般職員'); }
+if(typeof window!=='undefined') setTimeout(()=>{ staffCheck(); }, 400);
+
+/* いまの権限。確かめられた許可証が無ければ、必ず一般職員 */
+function aiosRole(){
+  const su=(typeof OLIVE_STAFF!=='undefined'&&OLIVE_STAFF)?OLIVE_STAFF.user:null;  // 読み込み途中でも止まらないように
+  if(su) return staffPortalRole(su);
+  if(!AIOS_AUTH_URL) return '一般職員';
+  const a=aiosAuthRead();
+  return a ? a.role : '一般職員';
+}
+function aiosRoleSet(r){
+  // 一般職員にもどすときだけ使います（本部事務・管理者はサーバー確認でしか入れません）
+  if(r==='一般職員'){ try{ localStorage.removeItem(AUTH_KEY); }catch(e){} }
+}
+/* この項目を、いまの権限で見てよいか（画面の出し分けだけ） */
+/* 12/22 本番切替：権限確認のサーバー（AIOS_AUTH_URL）を設置するまでは、旧本番と同じく全員に全部の入口を出します。
+   設置後は自動で、権限ごとの出し分けになります（データの保護は各アプリのサーバーで行っています） */
+function aiosRoleLimitOn(){ return !!AIOS_AUTH_URL; }
+function aiosCanSee(i){
+  if(!aiosRoleLimitOn()) return true;
+  const need=(i&&i.lv)||'all', r=aiosRole();
+  if(need==='all') return true;
+  if(need==='honbu') return r==='本部事務' || r==='管理者';
+  return r==='管理者';
+}
+function aiosDeviceId(){
+  try{
+    let d=localStorage.getItem('aiosDeviceV1');
+    if(!d){ d=Array.from(crypto.getRandomValues(new Uint8Array(12))).map(b=>b.toString(16).padStart(2,'0')).join(''); localStorage.setItem('aiosDeviceV1',d); }
+    return d;
+  }catch(e){ return 'nodevice'; }
+}
+/* 合言葉をサーバーで確かめる。'ok' | 'ng' | 'lock' | 'nourl' | 'net' */
+async function aiosRoleTry(r, pw){
+  if(!AIOS_AUTH_URL) return 'nourl';
+  let j;
+  try{
+    const ctl=new AbortController(), t=setTimeout(()=>ctl.abort(), 20000);
+    const res=await fetch(AIOS_AUTH_URL,{method:'POST',signal:ctl.signal,
+      body:JSON.stringify({action:'login', role:r, pass:pw, device:aiosDeviceId()})});
+    clearTimeout(t);
+    j=await res.json();
+  }catch(e){ return 'net'; }
+  if(j && j.ok && j.role===r && j.sig && Number(j.exp)>Date.now()){
+    try{ localStorage.setItem(AUTH_KEY, JSON.stringify({role:j.role, exp:Number(j.exp), sig:j.sig, device:aiosDeviceId()})); }catch(e){}
+    return 'ok';
+  }
+  return (j && j.code==='LOCK') ? 'lock' : 'ng';
+}
+function aiosRoleBadge(){
+  const el=document.getElementById('uRole'); if(el) el.textContent=aiosRole();
+}
+
+/* 権限の切り替え画面 */
+function openRolePanel(){
+  let p=document.getElementById('rolePanel');
+  if(!p){
+    p=document.createElement('div'); p.className='modal'; p.id='rolePanel';
+    p.innerHTML=`<div class="sheet" style="max-width:520px">
+      <div class="sheetHead"><b>🔑 権限の切り替え</b><span class="grow"></span>
+        <button onclick="document.getElementById('rolePanel').hidden=true">✕</button></div>
+      <div class="sheetBody" id="roleBody"></div></div>`;
+    p.addEventListener('click',ev=>{ if(ev.target.id==='rolePanel') p.hidden=true; });
+    document.body.appendChild(p);
+  }
+  p.hidden=false; roleRender();
+}
+function roleRender(msg){
+  const b=document.getElementById('roleBody'); if(!b) return;
+  const now=aiosRole(), au=aiosAuthRead();
+  const left = au ? Math.max(0, Math.round((au.exp-Date.now())/60000)) : 0;
+  b.innerHTML = `
+    ${msg?`<div class="wpNote" style="margin:0 0 10px">${msg}</div>`:''}
+    ${OLIVE_AUTH_URL?((typeof OLIVE_STAFF!=='undefined'&&OLIVE_STAFF&&OLIVE_STAFF.user)?`<div class="wpNote" style="margin:0 0 12px">職員IDでログイン中：<b>${hkEsc(OLIVE_STAFF.user.name)}</b>（${hkEsc(OLIVE_STAFF.user.role)}）<br><button class="wpBtn" id="staffOut" style="margin-top:8px">ログアウト</button></div>`
+      :`<div style="border:1px solid var(--line-s);border-radius:10px;padding:11px 13px;margin-bottom:12px">
+        <div style="font-weight:800">職員IDでログイン（おすすめ）</div>
+        <div style="font-size:var(--fs-sub);color:var(--sub);margin:3px 0 8px">食事・宿泊などのアプリと同じログインです。権限はサーバーの職員表で決まります。</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap"><input id="staffId" placeholder="職員ID" autocomplete="username" style="flex:1 1 120px;min-width:0;padding:10px;border:1px solid var(--line-s);border-radius:8px;font-size:16px;min-height:44px">
+        <input id="staffPin" type="password" inputmode="numeric" placeholder="PIN" autocomplete="current-password" style="flex:1 1 120px;min-width:0;padding:10px;border:1px solid var(--line-s);border-radius:8px;font-size:16px;min-height:44px">
+        <input id="staffOtp" inputmode="numeric" maxlength="6" placeholder="確認コード6けた" autocomplete="one-time-code" style="display:none;flex:1 1 120px;min-width:0;padding:10px;border:1px solid var(--line-s);border-radius:8px;font-size:16px;min-height:44px">
+        <button class="wpBtn primary" id="staffIn">ログイン</button></div><div id="staffMsg" role="alert" style="font-size:var(--fs-sub);color:var(--title);margin-top:6px"></div></div>`):''}
+    <div class="wpNote" style="margin:0 0 12px">
+      いまの権限は <b style="color:var(--title)">${now}</b> です（${aiosThis()}）。
+      ${au&&now!=='一般職員'?`<br><small>サーバーで確認済み。あと約${Math.floor(left/60)}時間${left%60}分で一般職員にもどります。</small>`:''}
+      ${!AIOS_AUTH_URL?`<br><small>⚠️ 権限を確かめるサーバーがまだ設定されていません。いまは本部事務・管理者には切り替えられません（安全のため）。</small>`:''}
+    </div>
+    ${ROLE_LIST().map(x=>`
+      <div style="border:1px solid var(--line-s); border-radius:10px; padding:11px 13px; margin-bottom:9px;
+                  background:${now===x.r?'var(--head-bg)':'#fff'}">
+        <div style="font-weight:800; font-size:var(--fs-base); color:var(--ink)">${x.r}
+          ${now===x.r?'<span style="font-size:13px; color:var(--title)">（いまこれ）</span>':''}</div>
+        <div style="font-size:var(--fs-sub); color:var(--sub); margin:3px 0 8px">${x.d}</div>
+        ${x.r==='一般職員'
+          ? `<button class="wpBtn" data-role="${x.r}">これにする</button>`
+          : `<div style="display:flex; gap:6px; flex-wrap:wrap">
+               <input type="password" data-rpw="${x.r}" placeholder="合言葉を入れる" autocomplete="current-password" ${AIOS_AUTH_URL?'':'disabled'}
+                 style="flex:1 1 180px; min-width:0; padding:10px; border:1px solid var(--line-s);
+                        border-radius:8px; font-size:16px; min-height:44px; box-sizing:border-box">
+               <button class="wpBtn primary" data-role="${x.r}" ${AIOS_AUTH_URL?'':'disabled aria-disabled="true"'}>サーバーで確かめて、これにする</button>
+             </div>`}
+      </div>`).join('')}
+    <div class="wpNote" style="margin-top:4px">
+      ℹ️ この切り替えは<b>画面の出し分け</b>です。人事・利用者などのデータそのものは、
+      各アプリのサーバー（GAS）が、それぞれの合言葉で守っています。
+    </div>`;
+
+  const si=b.querySelector('#staffIn'); if(si) si.addEventListener('click', async ()=>{
+    const id=(b.querySelector('#staffId').value||'').trim(), pin=b.querySelector('#staffPin').value||'';
+    if(!id||!pin){ roleRender('職員IDとPINを入れてください。'); return; }
+    const oi=b.querySelector('#staffOtp'), sm=b.querySelector('#staffMsg'), otpOn=oi.style.display!=='none';
+    si.disabled=true; const j=await staffLogin(id,pin,otpOn?oi.value.trim():''); si.disabled=false;
+    if(j.code==='OTP'||j.code==='OTP_NG'){ oi.style.display=''; oi.value=''; oi.focus();
+      sm.textContent=j.code==='OTP'?'システム管理者は、認証アプリの6けたのコードも入れて、もう一度「ログイン」を押してください。':'⚠️ 確認コードがちがいます。最新の6けたを入れてください。'; return; }
+    b.querySelector('#staffPin').value='';
+    if(j.ok){ aiosRoleBadge(); homeRender(); roleRender(`✅ ${hkEsc(j.user.name)}さん（${hkEsc(j.user.role)}）でログインしました。`); }
+    else roleRender(j.code==='LOCK'?'⚠️ 続けて間違えたため、しばらくログインできません。':j.code==='net'?'⚠️ サーバーにつながりません。':j.code==='OTP_SETUP'?'⚠️ システム管理者の二段階認証がまだ設定されていません（サーバーのメニュー⑤）。':j.code==='NOHOME'?'⚠️ 担当ホームが登録されていません。':'⚠️ 職員IDかPINがちがいます。');
+  });
+  const so=b.querySelector('#staffOut'); if(so) so.addEventListener('click', async ()=>{ await staffLogout(); aiosRoleBadge(); homeRender(); roleRender('ログアウトしました。'); });
+  b.querySelectorAll('[data-role]').forEach(btn=>btn.addEventListener('click', async ()=>{
+    const r=btn.dataset.role;
+    if(r==='一般職員'){ aiosRoleSet(r); aiosRoleBadge(); homeRender(); roleRender('一般職員に切り替えました。'); return; }
+    const inp=b.querySelector(`[data-rpw="${r}"]`); const pw=(inp&&inp.value||'').trim();
+    if(!pw){ roleRender('合言葉を入れてください。'); return; }
+    btn.disabled=true;
+    const res=await aiosRoleTry(r, pw);
+    btn.disabled=false;
+    if(inp) inp.value='';
+    if(res==='nourl'){ roleRender('⚠️ 権限を確かめるサーバーが未設定のため、切り替えられません。'); return; }
+    if(res==='net'){ roleRender('⚠️ サーバーにつながりませんでした。電波の良い場所でもう一度お試しください。'); return; }
+    if(res==='lock'){ roleRender('⚠️ 合言葉を何度もまちがえたため、しばらく切り替えられません。'); return; }
+    if(res==='ng'){ roleRender('⚠️ 合言葉がちがいます。'); return; }
+    aiosRoleBadge(); homeRender();
+    roleRender(`✅ サーバーで確認できました。${r}に切り替えました。`);
+  }));
+}
+/* ▲▲▲ 権限 ここまで ▲▲▲ */
+
 
 /* ---- 車両は独立したアプリ（olive-sharyou）へ ----
    ・新しいアプリが公開されていれば、そちらを開きます（同じタブを使い回します）
@@ -8328,6 +9079,48 @@ function openSharyouApp(sub){
   const url = SHARYOU_APP_URL + (sub ? '#'+sub : '');
   const w = window.open(url, 'olive-sharyou');
   if(!w) location.href = url;                              // 新しい窓が開けないときは、この画面で開く
+}
+/* ---- 独立アプリの入口（2026-12-19 追加）----
+   AI-OSには入口だけを置き、各アプリは独立したまま動かします。 */
+const KINTAI_APP_URL = 'https://olive-an.github.io/olive-attendance/';   // 打刻管理（olive-attendance）
+const KOUTEI_APP_URL = 'https://olive-an.github.io/olive-koutei/';       // 工房 工程カレンダー（olive-koutei）
+const MEISHI_APP_URL = './meishi.html';                                 // 名刺管理（このリポジトリ内）
+// 食事・宿泊実績管理はClaudeのアーティファクト（作成者のClaudeアカウントでだけ開けます。データはURLに含まれません）
+const MEAL_APP_URL   = 'https://claude.ai/artifact/D92FbgTkjVaGnScCiEsnnY';
+var MEAL_STAFF_URL = '';   // （使いません）職員には配布しない方針（No.020）
+const MEAL_OWNER_URL = './meal/';   // 岩久保専用版（AI-OSの meal フォルダ・GAS接続）。画面の出し分けは目印で、データの保護はサーバーのPIN＋二段階認証
+/* ---- マニュアル（2026-12-19 追加）----
+   確かめられたものだけを載せます。まだ無いものは「準備中」と出します。 */
+const MANUALS = [
+  {t:'シフト希望フォームの使い方', d:'スマホでシフト希望を出す手順（職員向け）', url:'https://olive-an.github.io/olive-anshift/guide.html', lv:'all'},
+  {t:'食事・宿泊実績管理 取扱説明書', d:'毎晩の入力から月末の照合・確定まで。作成者のClaudeアカウントでだけ開けます', url:'https://claude.ai/artifact/MD8QJ66GjHFXdpXuSC6hWy', lv:'honbu'},
+  {t:'食事・宿泊実績管理 使い方ガイド', d:'アプリを開いて、右上の「使い方」ボタンから見られます（絵つき・1工程ずつ）', lv:'honbu'},
+  {t:'AI-OS（このポータル）の使い方', d:'開き方、業務メニュー、権限、マニュアルの見方（絵つき）', url:'./manual/aios.html', lv:'all'},
+  {t:'12月21日 PCでの設定手順', d:'食事実績サーバー（職員ログイン）とAI-OS権限確認GASの設定、テスト、困ったときの戻し方', url:'./manual/monday-1221.html', lv:'admin'},
+  {t:'打刻管理の使い方', d:'ログイン、出勤・退勤、打刻漏れの申請、PINの変更（試験運用中の版、絵つき）', url:'./manual/dakoku.html', lv:'all'},
+];
+function openManualPanel(){
+  let p=document.getElementById('manualPanel');
+  if(!p){
+    p=document.createElement('div'); p.className='modal'; p.id='manualPanel';
+    p.innerHTML=`<div class="sheet" style="max-width:560px">
+      <div class="sheetHead"><b>📘 マニュアル</b><span class="grow"></span>
+        <button onclick="document.getElementById('manualPanel').hidden=true" aria-label="閉じる">✕</button></div>
+      <div class="sheetBody" id="manualBody"></div></div>`;
+    p.addEventListener('click',ev=>{ if(ev.target.id==='manualPanel') p.hidden=true; });
+    document.body.appendChild(p);
+  }
+  const list=MANUALS.filter(m=>aiosCanSee(m));
+  document.getElementById('manualBody').innerHTML = list.map(m=>
+    `<div class="manRow${m.url?'':' soon'}"><b>${hkEsc(m.t)}</b><p>${hkEsc(m.d)}</p>
+      ${m.url?`<button class="wpBtn primary" type="button" data-man="${hkEsc(m.url)}">ひらく</button>`:'<span style="font-size:13px; color:var(--sub)">リンクはありません</span>'}</div>`).join('')
+    + `<div class="wpNote" style="margin-top:6px">いまの権限（${aiosRole()}）で見られるものだけを出しています。</div>`;
+  document.querySelectorAll('#manualBody [data-man]').forEach(b=>b.addEventListener('click',()=>openExtApp(b.dataset.man,'olive-manual')));
+  p.hidden=false;
+}
+function openExtApp(url, name){
+  const w = window.open(url, name || '_blank');
+  if(!w) location.href = url;
 }
 /* ---- 画面を直接ひらくURL ----
    URLの最後に「#画面の名前」を付けると、その画面が直接ひらきます。
