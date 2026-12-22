@@ -1169,12 +1169,7 @@
     .bizBtn .bn{ font-size:14px }
   }
 
-  /* ランチャー・メニューの「車両」はフォルダーの形 */
-  .bizBtn .bi.fold{ background:var(--head-bg) !important; display:grid !important; grid-template-columns:repeat(3,1fr);
-    grid-auto-rows:1fr; gap:2px; padding:5px; box-sizing:border-box }
-  .bizBtn .bi.fold i{ background:var(--navy); border-radius:3px; font-style:normal; font-size:9px; line-height:1;
-    display:flex; align-items:center; justify-content:center; overflow:hidden }
-
+  .bizSec{ grid-column:1/-1; font-weight:800; font-size:15px; padding:8px 2px 0; text-align:left }
   /* ===== No.022 見やすさの改善（試作 n21） =====
      ・タイルに説明を1行（2行まで）
      ・スマホは2列、タブは折り返して全部見える
@@ -1205,6 +1200,21 @@
   .scN{font-weight:700; font-size:14px; flex:1 1 260px} .scT{font-size:11px; color:#5b6670; border:1px solid #cfd6db; border-radius:6px; padding:0 5px; margin-left:4px; font-weight:600}
   .scB{display:flex; gap:6px; flex-wrap:wrap} .scB .wpBtn{font-size:13px; padding:7px 10px; text-decoration:none; display:inline-flex; align-items:center; justify-content:center}
   #scCorpBtn{white-space:nowrap}
+  .scTiles{display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:8px; margin:6px 0}
+  .scTile{display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; min-height:92px; padding:10px 6px; border:1px solid #cfd9dd; border-radius:12px; background:#fff; color:inherit; font:inherit; cursor:pointer; text-align:center}
+  .scTile span{font-size:26px; line-height:1.1} .scTile b{font-size:14.5px} .scTile small{font-size:11.5px; color:#5b6670; line-height:1.35}
+  .scTile.make{background:#eef7f7; border-color:#8fc2c4}
+  .scTiles[hidden]{display:none}
+  .scQ{width:100%; box-sizing:border-box; font-size:16px; padding:10px 12px; border:1px solid #cfd6db; border-radius:10px; margin:4px 0 6px}
+  .scL textarea{font:inherit; font-size:16px; font-weight:400; padding:8px; border:1px solid #cfd6db; border-radius:8px}
+  .scChk{display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:2px 10px; max-height:230px; overflow:auto; border:1px solid #dfe5ea; border-radius:8px; padding:6px 10px} .scChk label{font-size:13.5px; padding:5px 0; display:flex; gap:6px; align-items:flex-start} .scChk input{width:auto; flex:0 0 auto; margin-top:3px}
+  .scWarn{background:#fff4e5; border:1px solid #f0b866; border-radius:8px; padding:8px 10px; font-size:13px; margin:6px 0}
+  .scBar{position:sticky; bottom:0; display:flex; gap:8px; padding:10px 0; background:#fff; z-index:3} .scBar .wpBtn{flex:1 1 0; font-size:15px; min-height:46px}
+  .scTplBox{margin:10px 0; font-size:13px} .scTplBox summary{cursor:pointer; color:#5b6670; padding:6px 0}
+  .xfBox{overflow:auto; background:#fff; border:1px solid #dfe5ea; border-radius:8px; max-width:100%} .xfMini{max-height:340px}
+  .xfPage{position:relative; background:#fff; color:#000; font-family:"MS PGothic","ＭＳ Ｐゴシック","Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,"Noto Sans CJK JP",sans-serif; line-height:1.12; overflow:visible; -webkit-text-size-adjust:none; text-size-adjust:none; -webkit-print-color-adjust:exact; print-color-adjust:exact}
+  .xfPage>b,.xfPage>i,.xfPage>span{position:absolute; display:block; font-weight:400; box-sizing:border-box} .xfPage>span{display:flex; padding:0 calc(var(--k)*2)} .xfPage em{font-style:normal; flex:0 0 auto; max-height:none} .xfPage span em[style*="pre-wrap"]{flex:1 1 auto}
+  @media print{ #xfPrintTmp{border:none; border-radius:0; overflow:visible} }
   .scLive{flex:1 1 100%; min-width:0; max-width:100%; min-height:60px} .scLive iframe{width:100%; height:340px; border:1px solid #dfe5ea; border-radius:8px; background:#fff; display:block}
   .scLive .scPrev{max-height:340px} .scWait{display:block; padding:12px; font-size:12px; color:#5b6670}
   .scCorp{display:flex; align-items:center; justify-content:space-between; gap:8px; padding:10px 12px; border:2px solid #e5b9b4; background:#fff6f5; border-radius:10px; margin:10px 0}
@@ -1418,6 +1428,7 @@
 
       <div class="hkSep" style="margin-top:14px">⑦ 大阪市「様式第3号（変更届）」に直接記入</div>
       <div class="wpNote">
+        <b style="color:#b42318">※ 今の大阪市の変更届は「様式第2号」で、書き込む位置が合いません。「申請・届出」→「変更届」を使ってください。</b><br>
         御社の <b>様式第3号（.xlsx）</b> を選ぶと、上の入力（変更前/変更後の住所・氏名、変更年月日、変更理由、事業所所在地・種類）を
         <b>該当セルに自動記入</b>して、体裁そのままで書き出します。※.xls の場合は一度 .xlsx で保存してからお使いください。
         <div style="margin-top:8px">
@@ -3198,7 +3209,7 @@ function hkWareki(ymd){ // "2026-08-06" → 令和8年8月6日
   return `${y}年${m}月${d}日`;
 }
 
-function openHenkouPanel(){
+function openHenkouPanelOld(){
   const p = document.getElementById('henkouPanel');
   const t = document.getElementById('f_todokede');
   if(!t.value){ const now=new Date(); t.value=`${now.getFullYear()}-${('0'+(now.getMonth()+1)).slice(-2)}-${('0'+now.getDate()).slice(-2)}`; }
@@ -3427,7 +3438,7 @@ function hkXmlCell(xml, ref, value, isNum){
   const attrs=m[1].replace(/\s+t="[^"]*"/,''); // 既存t除去・s(スタイル)は保持
   const inner=isNum ? ('<v>'+value+'</v>') : ('<is><t xml:space="preserve">'+hkXmlEscC(value)+'</t></is>');
   const tAttr=isNum ? '' : ' t="inlineStr"';
-  return xml.replace(re, '<c r="'+ref+'"'+attrs+tAttr+'>'+inner+'</c>');
+  return xml.replace(re, ()=>'<c r="'+ref+'"'+attrs+tAttr+'>'+inner+'</c>');
 }
 async function hkSheetPath(zip, nameRe){
   const re = nameRe || /様式第|変更届/;
@@ -6456,7 +6467,7 @@ function openCalPanel(){
 /* この画面の版（直したときに書きかえます）
    ★iPad・携帯のブラウザは古い画面をしまいこむことがあるので、
      「🔄 最新にする」でキャッシュを通さずに読み直せるようにしています。 */
-const AIOS_VER = '2026-12-22 本番';
+const AIOS_VER = '2026-12-23 本番';
 // ホーム画面のアイコンから開いているか（＝アプリとして使っているか）
 const aiosApp = ()=> (window.matchMedia && matchMedia('(display-mode: standalone)').matches)
                    || navigator.standalone === true;
@@ -8085,33 +8096,7 @@ function gijiView(i, backQ){
 /* ▲▲▲ 会議室：議事録フォルダ ここまで ▲▲▲ */
 
 /* ---- 行政AIの業務メニュー（変更届・付表12 の2つが格納されている） ---- */
-function openGyouseiMenu(){
-  let p=document.getElementById('gyouseiPanel');
-  if(!p){
-    p=document.createElement('div'); p.className='modal'; p.id='gyouseiPanel';
-    p.innerHTML=`<div class="sheet" style="max-width:420px">
-      <div class="sheetHead"><b>🧑‍⚖️ 行政AI（どちらを作成しますか？）</b><span class="grow"></span>
-        <button onclick="document.getElementById('gyouseiPanel').hidden=true">✕</button></div>
-      <div class="sheetBody">
-        <button class="wpBtn primary" style="width:100%; text-align:left; padding:12px" onclick="document.getElementById('gyouseiPanel').hidden=true; openHenkouPanel();">
-          📋 変更届<br><small style="font-weight:400">下書き作成＋大阪市「様式第3号」へ直接記入（書式完全保持）</small>
-        </button>
-        <button class="wpBtn primary" style="width:100%; text-align:left; padding:12px; margin-top:8px" onclick="document.getElementById('gyouseiPanel').hidden=true; openF12Panel();">
-          🏢 付表12（GH指定記載事項）<br><small style="font-weight:400">読み込み・編集・書き出し（書式完全保持）</small>
-        </button>
-        <button class="wpBtn primary" style="width:100%; text-align:left; padding:12px; margin-top:8px" onclick="document.getElementById('gyouseiPanel').hidden=true; openShinseiCenter();">
-          🏛 申請・届出センター（大阪市の様式）<br><small style="font-weight:400">指定申請・変更届・付表・添付書類・介給届など一式。基本情報を一度入れて記入→Excel保存→印刷</small>
-        </button>
-        <button class="wpBtn primary" style="width:100%; text-align:left; padding:12px; margin-top:8px" onclick="document.getElementById('gyouseiPanel').hidden=true; openOsakaDocsMenu();">
-          📚 届出・監査 書類/様式（大阪市）<br><small style="font-weight:400">変更届の様式一式・運営指導(監査)の事前提出資料へのリンク集</small>
-        </button>
-      </div></div>`;
-    p.addEventListener('click',ev=>{ if(ev.target.id==='gyouseiPanel') p.hidden=true; });
-    document.body.appendChild(p);
-  }
-  p.hidden=false;
-}
-
+function openGyouseiMenu(){ openShinseiCenter(); }   // 入口を1つに（2026-12-23）
 
 /* ===================================================================
    申請・届出センター（No.023 2026-12-22）
@@ -8208,7 +8193,7 @@ const SC_MAP = {
       Z6:d.y, AE6:d.m, AH6:d.d, W8:c.addr, W9:c.name, Z10:c.repName,
       W22:h.name, W24:h.addr, T27:'共同生活援助' }) },
   kk: { sheet:/届出書/, title:'介給届', cells:(c,h,d)=>Object.assign({
-      V7:c.addr, V9:c.name, V11:sc2(c.repTitle,c.repName), J16:h.kana, G17:h.name, K18:h.zip },
+      AA4:d.y, AD4:d.m, AG4:d.d, V7:c.addr, V9:c.name, V11:sc2(c.repTitle,c.repName), J16:h.kana, G17:h.name, K18:h.zip },
       scNoCells(h.no)) }
 };
 function sc2(a,b){ return [a,b].filter(Boolean).join('　'); }
@@ -8217,54 +8202,90 @@ function scNoCells(no){ const s=String(no||'').replace(/\D/g,''); if(s.length!==
   const cols=['K','M','O','Q','S','U','W','Y'], o={}; s.slice(2).split('').forEach((ch,i)=>o[cols[i]+'15']=ch); return o; }
 function scDate(){ const t=new Date(); return { y:'令和'+(t.getFullYear()-2018), m:String(t.getMonth()+1), d:String(t.getDate()) }; }
 
-function openShinseiCenter(){
+/* 目的から選ぶ入口（様式の分け方ではなく「何をしたいか」で6つ） */
+const SC_USE=[
+  {k:'henko', i:'📝', n:'内容が変わった',       d:'管理者・住所・定員などの変更', g:['2','3']},
+  {k:'shitei',i:'🆕', n:'新しく指定・更新・廃止', d:'指定申請・開始届・業務管理体制', g:['1','3','8']},
+  {k:'kasan', i:'💰', n:'加算・処遇改善',       d:'介給届・体制状況・処遇改善', g:['5','6','7']},
+  {k:'shido', i:'🔍', n:'運営指導（監査）',     d:'事前提出・当日準備の書類', g:['9']},
+  {k:'tenpu', i:'📎', n:'添付書類',             d:'経歴書・平面図・勤務体制など', g:['4']},
+  {k:'hoka',  i:'📖', n:'手引き・そのほか',     d:'記入例・市のページ・前の画面', g:['手']}
+];
+const SC_MAKE=[
+  {i:'📋', n:'変更届', fn:()=>scFill('y2')},
+  {i:'🏛', n:'指定申請書', fn:()=>scFill('y1')},
+  {i:'💴', n:'介給届（加算）', fn:()=>scFill('kk')},
+  {i:'🏢', n:'付表12', fn:()=>{ scPanel().hidden=true; openF12Panel(); }},
+  {i:'🗂', n:'勤務形態一覧表', fn:()=>{ scPanel().hidden=true; openKinmuPanel(); }},
+  {i:'✅', n:'運営指導 当日チェック', fn:()=>{ scPanel().hidden=true; openKansaPanel(); }}
+];
+let SC_VIEW='';
+function scPanel(){
   let p=document.getElementById('shinseiPanel');
   if(!p){ p=document.createElement('div'); p.className='modal'; p.id='shinseiPanel';
     p.addEventListener('click',ev=>{ if(ev.target.id==='shinseiPanel') p.hidden=true; });
     document.body.appendChild(p); }
-  scRenderList(p); p.hidden=false;
+  return p;
 }
-function scRenderList(p){
-  const c=scLoad(), ok=c.name&&c.addr&&c.repName;
-  const row=it=>`<div class="scRow">
-      <div class="scN">${scEsc(it.n)} <span class="scT">${scEsc(it.t)}</span>${SC_MAP[it.id]?'<span class="stBadge live">自動で記入できる</span>':''}</div>
+function openShinseiCenter(){ const p=scPanel(); SC_VIEW=''; scRenderList(p); p.hidden=false; }
+function openHenkouPanel(){ const p=scPanel(); p.hidden=false; scFill('y2'); }
+function scRowHtml(it){ return `<div class="scRow">
+      <div class="scN">${scEsc(it.n)} <span class="scT">${scEsc(it.t)}</span>${SC_MAP[it.id]?'<span class="stBadge live">アプリで記入・印刷</span>':''}</div>
       <div class="scB">
-        ${it.local||it.t==='Excel'?`<button class="wpBtn" data-sc-prev="${scEsc(it.id||'')}" data-sc-url="${scEsc(it.local||'')}" data-sc-name="${scEsc(it.n)}">${it.local?'🔍 大きく見る・印刷':'📂 ダウンロードしたExcelを見る'}</button>`:''}
-        ${SC_MAP[it.id]?`<button class="wpBtn primary" data-sc-fill="${it.id}">✏️ 記入する</button>`:''}
+        ${SC_MAP[it.id]?`<button class="wpBtn primary" data-sc-fill="${it.id}">✏️ 記入して印刷</button>`:''}
+        ${it.local?`<button class="wpBtn" data-sc-prev="${scEsc(it.id||'')}" data-sc-url="${scEsc(it.local)}" data-sc-name="${scEsc(it.n)}">🖨 白紙を大きく見る・印刷</button>`:''}
         ${it.open==='f12'?`<button class="wpBtn primary" onclick="document.getElementById('shinseiPanel').hidden=true; openF12Panel();">✏️ 付表12を編集</button>`:''}
         ${it.open==='kinmu'?`<button class="wpBtn primary" onclick="document.getElementById('shinseiPanel').hidden=true; openKinmuPanel();">✏️ 支援実績から自動作成</button>`:''}
         ${it.open==='kansa'?`<button class="wpBtn primary" onclick="document.getElementById('shinseiPanel').hidden=true; openKansaPanel();">✅ 当日準備チェック（51項目）</button>`:''}
         <a class="wpBtn" href="${scEsc(it.u)}" target="_blank" rel="noopener">⬇ 大阪市の公式</a>
-      </div>${it.t==='ページ'?'':`<div class="scLive" data-live-t="${scEsc(it.t)}" data-live-u="${scEsc(it.u)}" data-live-local="${scEsc(it.local||'')}"><span class="scWait">プレビューを読み込みます…</span></div>`}</div>`;
-  p.innerHTML=`<div class="sheet" style="max-width:760px">
-    <div class="sheetHead"><b>🏛 申請・届出・指導センター（大阪市）</b><span class="grow"></span>
-      <button onclick="document.getElementById('shinseiPanel').hidden=true">✕</button></div>
-    <div class="sheetBody">
-      <div class="wpNote">大阪市の様式を1か所にまとめました。<b>「自動で記入できる」</b>様式は、下の基本情報を入れて記入し、Excelで保存して印刷します。下に中身が常に見えます（MicrosoftとGoogleの閲覧画面を使うものは、白紙様式のURLだけを渡します）。表示されないときは「大阪市の公式」から開いてください。様式は大阪市が随時新しくするため、提出の前に公式ページで最新か確かめてください。</div>
-      <div class="scCorp ${ok?'ok':''}"><div><b>🏢 法人・事業所の基本情報</b>　${ok?`${scEsc(c.name)}（${scEsc(c.repName)}）`:'<span style="color:#b42318">まだ入っていません</span>'}</div>
+      </div>${it.t==='ページ'?'':`<div class="scLive" data-live-t="${scEsc(it.t)}" data-live-u="${scEsc(it.u)}" data-live-local="${scEsc(it.local||'')}"><span class="scWait">プレビューを読み込みます…</span></div>`}</div>`; }
+function scRenderList(p){
+  const c=scLoad(), ok=c.name&&c.addr&&c.repName, use=SC_USE.find(x=>x.k===SC_VIEW);
+  const groups=u=>SC_FORMS.filter(g=>u.g.some(h=>g.g.startsWith(h))).sort((a,b)=>u.g.findIndex(h=>a.g.startsWith(h))-u.g.findIndex(h=>b.g.startsWith(h)));
+  const gname=g=>g.g.replace(/^\d+\s*/,'');
+  const top=use?'':`
+      <div class="scCorp ${ok?'ok':''}"><div><b>🏢 法人・事業所の基本情報</b><br>${ok?`${scEsc(c.name)}（${scEsc(c.repName)}）`:'<span style="color:#b42318">まだ入っていません。一度入れると、どの書類にも自動で入ります</span>'}</div>
         <button class="wpBtn ${ok?'':'primary'}" id="scCorpBtn">${ok?'直す':'入れる'}</button></div>
-      ${SC_FORMS.map(g=>`<div class="scG">${scEsc(g.g)}</div>${g.items.map(row).join('')}`).join('')}
-      <p class="wpNote" style="margin-top:12px">出典：<a href="https://www.city.osaka.lg.jp/fukushi/page/0000601773.html" target="_blank" rel="noopener">大阪市 障がい福祉サービス事業者等の申請・届出</a>、<a href="https://www.city.osaka.lg.jp/fukushi/page/0000601784.html" target="_blank" rel="noopener">様式（申請・届出書類）等</a>（2026-12-22 確認）</p>
+      <div class="scG">🖨 アプリで作る書類</div>
+      <div class="scTiles">${SC_MAKE.map((m,i)=>`<button class="scTile make" data-sc-make="${i}"><span>${m.i}</span><b>${m.n}</b></button>`).join('')}</div>
+      <div class="scG">📂 様式をさがす（したいことから選ぶ）</div>
+      <input id="scQ" class="scQ" type="search" placeholder="🔎 名前でさがす（例：経歴書、平面図）" autocomplete="off">
+      <div id="scHit"></div>
+      <div class="scTiles" id="scUses">${SC_USE.map(x=>`<button class="scTile" data-sc-use="${x.k}"><span>${x.i}</span><b>${x.n}</b><small>${x.d}</small></button>`).join('')}</div>`;
+  const list=use?groups(use).map(g=>`<div class="scG">${scEsc(gname(g))}</div>${g.items.map(scRowHtml).join('')}`).join('')+(use.k==='hoka'?`
+      <div class="scG">前からある画面</div>
+      <div class="scRow"><div class="scN">届出・監査 様式のリンク集</div><div class="scB"><button class="wpBtn" id="scOldLinks">ひらく</button></div></div>
+      <div class="scRow"><div class="scN">変更届の下書き（前の画面・Wordやトークン差し込み）</div><div class="scB"><button class="wpBtn" id="scOldHenko">ひらく</button></div></div>`:''):'';
+  p.innerHTML=`<div class="sheet" style="max-width:760px">
+    <div class="sheetHead"><b>${use?use.i+' '+use.n:'🏛 申請・届出・指導'}</b><span class="grow"></span>
+      ${use?'<button id="scUp">← 入口へ</button>':`<button onclick="document.getElementById('shinseiPanel').hidden=true">✕</button>`}</div>
+    <div class="sheetBody">${top}${list}
+      <p class="wpNote" style="margin-top:12px">様式は大阪市が随時新しくします。提出の前に公式ページで最新か確かめてください。プレビューの一部はMicrosoftとGoogleの閲覧画面で、白紙様式のURLだけを渡します。出典：<a href="https://www.city.osaka.lg.jp/fukushi/page/0000601773.html" target="_blank" rel="noopener">大阪市 申請・届出</a>、<a href="https://www.city.osaka.lg.jp/fukushi/page/0000601784.html" target="_blank" rel="noopener">様式等</a>（2026-12-22 確認）</p>
     </div></div>`;
-  p.querySelector('#scCorpBtn').onclick=()=>scCorpForm(p);
-  p.querySelectorAll('[data-sc-prev]').forEach(b=>b.onclick=()=>scPreview(b.dataset.scUrl, b.dataset.scName));
-  p.querySelectorAll('[data-sc-fill]').forEach(b=>b.onclick=()=>scFill(b.dataset.scFill));
-  scLiveWatch(p);
+  const on=(q,f)=>{ const e=p.querySelector(q); if(e) e.onclick=f; };
+  const go=v=>{ SC_VIEW=v; scRenderList(p); p.scrollTop=0; const b=p.querySelector('.sheet'); if(b) b.scrollTop=0; const sb=p.querySelector('.sheetBody'); if(sb) sb.scrollTop=0; };
+  on('#scUp',()=>go('')); on('#scCorpBtn',()=>scCorpForm(p));
+  on('#scOldLinks',()=>{ p.hidden=true; openOsakaDocsMenu(); }); on('#scOldHenko',()=>{ p.hidden=true; openHenkouPanelOld(); });
+  p.querySelectorAll('[data-sc-make]').forEach(b=>b.onclick=()=>SC_MAKE[+b.dataset.scMake].fn());
+  p.querySelectorAll('[data-sc-use]').forEach(b=>b.onclick=()=>go(b.dataset.scUse));
+  const wire=root=>{ root.querySelectorAll('[data-sc-prev]').forEach(b=>b.onclick=()=>scPreview(b.dataset.scUrl, b.dataset.scName));
+    root.querySelectorAll('[data-sc-fill]').forEach(b=>b.onclick=()=>scFill(b.dataset.scFill)); scLiveWatch(root); };
+  wire(p);
+  const q=p.querySelector('#scQ'); if(q) q.oninput=()=>{ const v=q.value.trim().toLowerCase(), hit=p.querySelector('#scHit'); p.querySelector('#scUses').hidden=!!v;
+    if(!v){ hit.innerHTML=''; return; }
+    const fs=SC_FORMS.flatMap(g=>g.items).filter(x=>x.n.toLowerCase().includes(v)); hit.innerHTML=fs.length?fs.map(scRowHtml).join(''):'<div class="wpNote">見つかりませんでした。</div>'; wire(hit); };
 }
 /* 常に見えるプレビュー：画面に近づいた様式から順に読み込む。
    保管ずみの様式はアプリ内で表示。ほかは大阪市が公開している白紙様式のURLだけを、
    Microsoft（Excel・Word）／Google（PDF）の閲覧画面に渡す。記入した内容は渡さない。 */
 function scViewerUrl(t,u){ return t==='PDF' ? 'https://docs.google.com/viewer?embedded=true&url='+encodeURIComponent(u)
   : 'https://view.officeapps.live.com/op/embed.aspx?src='+encodeURIComponent(u); }
-function scSheetsHtml(buf, re){ const wb=XLSX.read(new Uint8Array(buf),{type:'array'});
-  const names=re?wb.SheetNames.filter(n=>re.test(n)).slice(0,1):wb.SheetNames.slice(0,1);
-  return names.map(n=>XLSX.utils.sheet_to_html(wb.Sheets[n],{editable:false,header:'',footer:''})).join(''); }
 async function scLiveLoad(el){
   if(el.dataset.done) return; el.dataset.done='1';
   if(el.dataset.liveLocal){
-    try{ for(let i=0;i<40&&typeof XLSX==='undefined';i++) await new Promise(z=>setTimeout(z,250));
+    try{ for(let i=0;i<40&&(typeof XLSX==='undefined'||typeof JSZip==='undefined');i++) await new Promise(z=>setTimeout(z,250));
       const q=await fetch(el.dataset.liveLocal); if(!q.ok) throw 0;
-      el.innerHTML=`<div class="scPrev">${scSheetsHtml(await q.arrayBuffer())}</div>`; }
+      const x=await xfRender(await q.arrayBuffer()); el.innerHTML='<div class="xfBox xfMini"></div>'; xfShow(el.firstChild, x); }
     catch(e){ el.innerHTML='<span class="scWait">プレビューを表示できませんでした。「大阪市の公式」から開いてください。</span>'; }
     return; }
   const f=document.createElement('iframe'); f.title='様式のプレビュー'; f.referrerPolicy='no-referrer'; f.src=scViewerUrl(el.dataset.liveT, el.dataset.liveU);
@@ -8297,65 +8318,158 @@ function scCorpForm(p){
     scSave(o); p.querySelector('#scMsg').textContent='保存しました'; setTimeout(()=>scRenderList(p),500); };
 }
 
-/* プレビュー（SheetJSで表として表示。印刷もできる） */
-async function scPreview(url, name, buf){
-  const p=document.getElementById('shinseiPanel');
-  if(!buf && !url){ const f=await scPick(); if(!f) return; buf=await f.arrayBuffer(); name=f.name; }
-  if(!buf){ try{ const r=await fetch(url); if(!r.ok) throw 0; buf=await r.arrayBuffer(); }catch(e){ alert('様式を読み込めませんでした。'); return; } }
-  if(typeof XLSX==='undefined'){ alert('Excelを読む部品を読み込み中です。少し待ってからもう一度押してください。'); return; }
-  let html='';
-  try{ const wb=XLSX.read(new Uint8Array(buf),{type:'array'});
-    html=wb.SheetNames.slice(0,3).map(sn=>`<h4 style="margin:10px 0 4px">${scEsc(sn)}</h4><div class="scPrev">${XLSX.utils.sheet_to_html(wb.Sheets[sn],{editable:false,header:'',footer:''})}</div>`).join('');
-  }catch(e){ alert('このファイルはプレビューできませんでした（Word・古い形式など）。大阪市の公式からダウンロードして開いてください。'); return; }
-  p.innerHTML=`<div class="sheet" style="max-width:980px"><div class="sheetHead"><b>👀 ${scEsc(name)}</b><span class="grow"></span>
-      <button class="wpBtn" id="scPrint">🖨 この表を印刷</button> <button id="scBack">← 一覧へ</button></div>
-    <div class="sheetBody"><div class="wpNote">中身を確かめるための表示です。線や文字の位置は実際の様式と違います。<b>提出用の印刷は、Excelで開いて</b>行ってください（A4の設定が入っています）。</div><div id="scPrevArea">${html}</div></div></div>`;
-  p.querySelector('#scBack').onclick=()=>scRenderList(p);
-  p.querySelector('#scPrint').onclick=()=>scPrintEl(p.querySelector('#scPrevArea'));
+/* ---- 様式の見た目のまま表示・印刷する部品（2026-12-23） ----
+   Excelの列幅・行の高さ・罫線・結合・文字の大きさと配置を読み取り、A4 1枚に納めて描く。読むだけで、ファイルは変えない。
+   文字の折り返しは、記入した長い文（変更前・変更後）だけ画面と印刷で折り返して見せる。 */
+const XF_PX=96/72;
+function xfCol(s){ let n=0; for(const ch of s) n=n*26+ch.charCodeAt(0)-64; return n; }
+function xfRef(a){ const m=/^\$?([A-Z]+)\$?(\d+)$/.exec(a); return m?[xfCol(m[1]),+m[2]]:null; }
+async function xfRender(buf, sheetRe, wrapRefs){
+  const wrapSet=new Set(wrapRefs||[]);
+  const zip=await JSZip.loadAsync(buf), P=async f=>new DOMParser().parseFromString(await zip.file(f).async('string'),'application/xml');
+  const all=(e,t)=>e?[...e.getElementsByTagNameNS('*',t)]:[], one=(e,t)=>all(e,t)[0], at=(e,n,d)=>{ const v=e&&e.getAttribute(n); return v==null||v===''?d:v; };
+  const wbk=XLSX.read(new Uint8Array(buf),{type:'array'});
+  const wbx=await P('xl/workbook.xml'), rel=await P('xl/_rels/workbook.xml.rels'), sts=await P('xl/styles.xml');
+  const sheets=all(wbx,'sheet'); let si=sheetRe?sheets.findIndex(s=>sheetRe.test(s.getAttribute('name'))):0; if(si<0) si=0;
+  const rid=[...sheets[si].attributes].find(a=>a.localName==='id'&&a.name!=='id').value;
+  let tg=all(rel,'Relationship').find(r=>r.getAttribute('Id')===rid).getAttribute('Target'); const path=tg.startsWith('/')?tg.slice(1):'xl/'+tg;
+  const sh=await P(path), ws=wbk.Sheets[sheets[si].getAttribute('name')];
+  const fonts=all(one(sts,'fonts'),'font'), fills=all(one(sts,'fills'),'fill'), bords=[...one(sts,'borders').children], xfs=[...one(sts,'cellXfs').children];
+  const color=c=>{ const v=c&&c.getAttribute('rgb'); return v?'#'+v.slice(-6):''; };
+  // 印刷範囲
+  let area=null; all(wbx,'definedName').forEach(d=>{ if(d.getAttribute('name')==='_xlnm.Print_Area' && +at(d,'localSheetId',0)===si){ const m=/!\$?([A-Z]+)\$?(\d+):\$?([A-Z]+)\$?(\d+)/.exec(d.textContent); if(m) area=[xfCol(m[1]),+m[2],xfCol(m[3]),+m[4]]; } });
+  if(!area){ const m=/^([A-Z]+)(\d+):([A-Z]+)(\d+)$/.exec(at(one(sh,'dimension'),'ref','A1:A1')); area=m?[xfCol(m[1]),+m[2],xfCol(m[3]),+m[4]]:[1,1,10,40]; }
+  const [c0,r0,c1,r1]=area, fp=one(sh,'sheetFormatPr');
+  const cw={}, dcw=+at(fp,'defaultColWidth',9); all(one(sh,'cols'),'col').forEach(c=>{ for(let i=+c.getAttribute('min');i<=Math.min(+c.getAttribute('max'),c1);i++) cw[i]=at(c,'hidden','0')==='1'?0:+at(c,'width',dcw); });
+  const rh={}, cells={}, drh=+at(fp,'defaultRowHeight',13.5);
+  all(one(sh,'sheetData'),'row').forEach(r=>{ const n=+r.getAttribute('r'); rh[n]=at(r,'hidden','0')==='1'?0:+at(r,'ht',drh); all(r,'c').forEach(c=>cells[c.getAttribute('r')]=+at(c,'s',0)); });
+  const X={}, Y={}; let x=0,y=0; for(let c=c0;c<=c1;c++){ X[c]=x; x+=(cw[c]==null?dcw:cw[c])*8; } X[c1+1]=x; for(let r=r0;r<=r1;r++){ Y[r]=y; y+=(rh[r]==null?drh:rh[r])*XF_PX; } Y[r1+1]=y;
+  const W=x,H=y, u=n=>`calc(var(--k)*${Math.round(n*100)/100})`;
+  const inMerge={}, merges={}, edge={}; all(one(sh,'mergeCells'),'mergeCell').forEach(m=>{ const [a,b]=m.getAttribute('ref').split(':'), A=xfRef(a), B=xfRef(b||a); merges[a]=B; for(let r=A[1];r<=B[1];r++) for(let c=A[0];c<=B[0];c++) if(r!==A[1]||c!==A[0]) inMerge[c+'_'+r]=1; for(let r=A[1];r<=B[1];r++) for(let c=A[0];c<=B[0];c++) edge[c+'_'+r]={left:c>A[0],right:c<B[0],top:r>A[1],bottom:r<B[1]}; });
+  const name=c=>{ let s=''; while(c>0){ s=String.fromCharCode(65+(c-1)%26)+s; c=Math.floor((c-1)/26); } return s; };
+  const text=ref=>{ const c=ws[ref]; if(!c||c.t==='b'||c.t==='z') return ''; return String(c.w!=null&&c.t!=='s'?c.w:c.v==null?'':c.v); };
+  let bg='',tx='',ln='';
+  const LW={thin:1,hair:.5,medium:2,thick:3,double:2,dashed:1,dotted:1,mediumDashed:2,dashDot:1};
+  const line=(x1,y1,x2,y2,st)=>{ const w=LW[st]||1, kind=/dash/i.test(st)?'dashed':/dot|hair/i.test(st)?'dotted':st==='double'?'double':'solid', v=x1===x2;
+    ln+=`<i style="left:${u(x1)};top:${u(y1)};${v?`height:${u(y2-y1)};border-left`:`width:${u(x2-x1)};border-top`}:max(${w>1?1.4:.6}px,${u(w)}) ${kind} #000"></i>`; };
+  for(let r=r0;r<=r1;r++) for(let c=c0;c<=c1;c++){ if(X[c+1]===X[c]||Y[r+1]===Y[r]) continue; const ref=name(c)+r, xs=xfs[cells[ref]||0]; if(!(ref in cells)||!xs) continue;
+    const b=bords[+at(xs,'borderId',0)]; if(b) [['left',X[c],Y[r],X[c],Y[r+1]],['right',X[c+1],Y[r],X[c+1],Y[r+1]],['top',X[c],Y[r],X[c+1],Y[r]],['bottom',X[c],Y[r+1],X[c+1],Y[r+1]]].forEach(([k,...q])=>{ const e=[...b.children].find(z=>z.localName===k), st=e&&e.getAttribute('style'); if(st&&st!=='none'&&!(edge[c+'_'+r]||{})[k]) line(...q,st); });
+    if(inMerge[c+'_'+r]) continue;
+    const B=merges[ref]||[c,r], x2=X[Math.min(B[0],c1)+1], y2=Y[Math.min(B[1],r1)+1], w=x2-X[c], h=y2-Y[r];
+    const fl=one(fills[+at(xs,'fillId',0)],'patternFill'), fg=fl&&fl.getAttribute('patternType')==='solid'?one(fl,'fgColor'):null;
+    if(fg){ const col=color(fg)||(fg.getAttribute('theme')==='0'?(fg.getAttribute('tint')?'#d9d9d9':''):fg.getAttribute('indexed')==='41'?'#ccffff':'#e6e6e6'); if(col&&col.toLowerCase()!=='#ffffff') bg+=`<b style="left:${u(X[c])};top:${u(Y[r])};width:${u(w)};height:${u(h)};background:${col}"></b>`; }
+    const t=text(ref); if(t==='') continue;
+    const al=one(xs,'alignment'), f=fonts[+at(xs,'fontId',0)], fs=+at(one(f,'sz'),'val',11)*XF_PX, num=ws[ref].t==='n';
+    const ha=at(al,'horizontal',num?'right':'left'), va=at(al,'vertical','bottom'), rot=at(al,'textRotation','0'), wrap=at(al,'wrapText','0')==='1'||wrapSet.has(ref)||ha==='distributed'||ha==='justify';
+    const fc=color(one(f,'color')), J={left:'flex-start',general:'flex-start',right:'flex-end',center:'center',centerContinuous:'center'}[ha]||'flex-start', A={top:'flex-start',center:'center',bottom:'flex-end'}[va]||'center';
+    const vert=rot==='255';
+    tx+=`<span class="${at(al,'shrinkToFit','0')==='1'||(!wrap&&B[0]>c)?'xfFit':''}" data-ref="${ref}"${wrapSet.has(ref)?' data-fill="1"':''} style="left:${u(X[c])};top:${u(Y[r])};width:${u(w)};height:${u(h)};font-size:${u(fs)};${one(f,'b')?'font-weight:700;':''}${fc&&fc!=='#000000'?`color:${fc};`:''}justify-content:${J};align-items:${A}"><em style="${vert?'writing-mode:vertical-rl;text-orientation:upright;white-space:nowrap;':`white-space:${wrap?'pre-wrap':'nowrap'};${wrap?'width:100%;overflow-wrap:anywhere;':''}`}${ha==='distributed'?'text-align:justify;text-align-last:justify;':ha==='center'?'text-align:center;':ha==='right'?'text-align:right;':''}">${scEsc(wrap?t:t.replace(/\r?\n/g,' '))}</em></span>`; }
+  // 図形：チェックボックスと左かっこだけ描く
+  const rels=path.replace(/([^/]+)$/,'_rels/$1.rels'); let dr='';
+  if(zip.file(rels)){ const d=all(await P(rels),'Relationship').find(z=>/\/drawing$/.test(z.getAttribute('Type'))); if(d){ const dx=await P('xl/'+d.getAttribute('Target').replace(/^\.\.\//,'').replace(/^\/xl\//,'')), seen={};
+    all(dx,'twoCellAnchor').forEach(a=>{ const p=e=>{ const g=n=>+one(e,n).textContent; return [X[g('col')+1]+g('colOff')/9525,Y[g('row')+1]+g('rowOff')/9525]; }; const A=p(one(a,'from')), B=p(one(a,'to')), k=A.join()+B.join(); if(seen[k]||!isFinite(A[0]+B[0]+A[1]+B[1])) return;
+      const pr=one(a,'prstGeom'), nm=at(one(a,'cNvPr'),'name','');
+      if(/Check Box/i.test(nm)){ seen[k]=1; dr+=`<b style="left:${u(A[0]+4)};top:${u((A[1]+B[1])/2-7)};width:${u(13)};height:${u(13)};border:1px solid #000;box-sizing:border-box"></b>`; }
+      else if(pr&&pr.getAttribute('prst')==='leftBrace'){ seen[k]=1; const w=B[0]-A[0],h=B[1]-A[1]; dr+=`<svg viewBox="0 0 10 100" preserveAspectRatio="none" style="position:absolute;left:${u(A[0])};top:${u(A[1])};width:${u(w)};height:${u(h)}"><path d="M10 0Q5 0 5 8V42Q5 50 0 50Q5 50 5 58V92Q5 100 10 100" fill="none" stroke="#000" stroke-width="1" vector-effect="non-scaling-stroke"/></svg>`; } }); } }
+  const land=at(one(sh,'pageSetup'),'orientation','portrait')==='landscape';
+  return {W,H,land,html:`<div class="xfPage" data-w="${W}" data-h="${H}" style="width:${u(W)};height:${u(H)}">${bg}${ln}${dr}${tx}</div>`};
 }
-function scPick(){ return new Promise(res=>{ const i=document.createElement('input'); i.type='file'; i.accept='.xlsx,.xlsm,.xls';
-  i.onchange=()=>res(i.files[0]||null); i.click(); }); }
-function scPrintEl(el){ const t=document.createElement('div'); t.className='aiosPrintArea'; t.id='scTmpPrint'; t.innerHTML=el.innerHTML; document.body.appendChild(t);
-  const clean=()=>{ t.remove(); window.removeEventListener('afterprint',clean); }; window.addEventListener('afterprint',clean); setTimeout(()=>window.print(),60); }
+/* 欄より長い1行の文字は、欄に納まる大きさまで縮めて見せる（Excelの文字サイズは変えない） */
+function xfFit(root){ root.querySelectorAll('.xfFit').forEach(s=>{ const e=s.firstElementChild; e.style.transform=''; const a=s.clientWidth, b=e.scrollWidth; if(a>0&&b>a+1){ e.style.transform=`scaleX(${Math.max(.5,a/b)})`; e.style.transformOrigin=s.style.justifyContent==='center'?'center':s.style.justifyContent==='flex-end'?'right':'left'; } });
+  root.querySelectorAll('.xfPage>span:not(.xfFit):not([data-fill])').forEach(s=>{ const e=s.firstElementChild; if(e.style.whiteSpace!=='pre-wrap') return; e.style.fontSize=''; for(let z=95;z>=60&&e.scrollHeight>s.clientHeight*1.08+1;z-=5) e.style.fontSize=z+'%'; }); }
+/* 変更前・変更後のように長い文が欄からあふれていないか */
+function xfOver(root){ return [...root.querySelectorAll('.xfPage span')].filter(s=>s.firstElementChild.style.whiteSpace==='pre-wrap'&&s.firstElementChild.scrollHeight>s.clientHeight+3&&s.dataset.fill).map(s=>s.dataset.ref); }
+function xfShow(box, x, wide){ box.innerHTML=x.html; const w=(box.clientWidth||340)-2; box.style.setProperty('--k',(Math.max(w,wide||0)/x.W)+'px'); xfFit(box); }
+/* 印刷：A4 1枚。余白は紙の端から8mm以上 */
+function xfPrint(x){
+  document.querySelectorAll('#xfPrintTmp,#xfPrintCss').forEach(e=>e.remove());
+  const mm=96/25.4, pw=(x.land?270:188)*mm, ph=(x.land?180:266)*mm, k=Math.min(pw/x.W, ph/x.H);
+  const st=document.createElement('style'); st.id='xfPrintCss'; st.textContent=`@page{size:A4 ${x.land?'landscape':'portrait'};margin:10mm} @media print{ html,body{height:auto!important;min-height:0!important;overflow:visible!important;margin:0!important;padding:0!important;background:#fff!important} body>*:not(#xfPrintTmp){display:none!important} #xfPrintTmp{position:static!important;width:auto!important} }`;
+  const d=document.createElement('div'); d.id='xfPrintTmp'; d.className='aiosPrintArea xfBox'; d.style.setProperty('--k',k+'px'); d.innerHTML=x.html; d.firstElementChild.style.margin='0 auto';
+  document.head.appendChild(st); document.body.appendChild(d); xfFit(d);
+  const clean=()=>{ st.remove(); d.remove(); window.removeEventListener('afterprint',clean); }; window.addEventListener('afterprint',clean);
+  setTimeout(()=>window.print(),80);
+}
 
-/* 記入：基本情報＋選んだ事業所を、様式のセルにだけ書き込む */
-function scFill(id){
-  const m=SC_MAP[id], c=scLoad(), p=document.getElementById('shinseiPanel'); c.homes=c.homes||{};
-  if(!(c.name&&c.addr&&c.repName)){ alert('先に「法人・事業所の基本情報」を入れてください。'); scCorpForm(p); return; }
-  const it=SC_FORMS.flatMap(g=>g.items).find(x=>x.id===id);
-  p.innerHTML=`<div class="sheet" style="max-width:760px"><div class="sheetHead"><b>✏️ ${scEsc(m.title)}</b><span class="grow"></span><button id="scBack">← 一覧へ</button></div>
-   <div class="sheetBody">
-    <label class="scL">どの事業所の書類ですか<select id="scHome">${SC_HOMES.map(h=>`<option>${h}</option>`).join('')}</select></label>
-    <label class="scL" style="flex-direction:row; align-items:center"><input type="checkbox" id="scDateOn" checked style="width:auto; flex:0 0 auto"> 日付に今日の日付を入れる</label>
-    <div class="wpNote">入れるのは、法人名・所在地・代表者・事業所の名称など<b>位置を確かめた欄だけ</b>です。変更の内容、生年月日、住所、チェック欄などは、保存したExcelに手で記入してください。</div>
-    <div class="scG">👀 記入後のプレビュー</div><div id="scFillLive" class="scPrev"><span class="scWait">読み込み中…</span></div>
-    <details><summary class="scG" style="cursor:pointer">入れるマスの一覧</summary><div id="scFillPrev"></div></details>
-    <button class="wpBtn primary" id="scGo">💾 記入したExcelを保存</button>
-    <label class="wpBtn" style="display:inline-block;cursor:pointer">📂 手元の様式に記入する<input type="file" id="scOwn" accept=".xlsx,.xlsm" hidden></label>
-    <p class="wpNote">「手元の様式に記入する」は、大阪市の公式から新しい版をダウンロードしたときに使います。見出しの位置が違うときは記入しません。</p>
-   </div></div>`;
+/* 様式の入れ替え：市の様式が新しくなったとき、一度だけ選べば次からそれを使う（この端末の中に保存） */
+const SC_TPL='aiosScTplV1_';
+function scB64(u8){ let s=''; for(let i=0;i<u8.length;i+=8192) s+=String.fromCharCode.apply(null,u8.subarray(i,i+8192)); return btoa(s); }
+async function scTpl(id, local){ try{ const o=JSON.parse(localStorage.getItem(SC_TPL+id)||'null'); if(o&&o.b){ const s=atob(o.b), u=new Uint8Array(s.length); for(let i=0;i<s.length;i++) u[i]=s.charCodeAt(i); return {buf:u, own:o.n, day:o.d}; } }catch(e){}
+  const q=await fetch(local); if(!q.ok) throw new Error('様式を読み込めませんでした。'); return {buf:await q.arrayBuffer(), own:''}; }
+/* 見出しが決まった位置にあるか（様式の形が変わっていたら使わない） */
+const SC_ANCHOR={ y1:{A1:'様式第１号',O6:'年',R6:'月',U6:'日',H8:'所在地',H10:'代表者',B15:'フリガナ',B16:'名称',D21:'E-mail',D23:'職名',G23:'フリガナ',G24:'氏名',B28:'フリガナ',B29:'名称'}, y2:{A1:'様式第２号',S8:'所在地',S9:'名称',T21:'事業所番号',T22:'名称',T24:'所在地',Y28:'年',AC28:'月',AG28:'日',T30:'変更前',T40:'変更後',D30:'事業所（施設）の名称',D51:'その他'}, kk:{A1:'介給届',AC4:'年',AF4:'月',AI4:'日',P7:'主たる事務所',P9:'名',P11:'代表者',A15:'事業所番号',G15:'２',I15:'７',G16:'ﾌﾘｶﾞﾅ',G18:'郵便番号'} };
+function scSheetOk(id, buf){ const wb=XLSX.read(new Uint8Array(buf),{type:'array'}), n=wb.SheetNames.find(x=>SC_MAP[id].sheet.test(x)); if(!n) return false; const ws=wb.Sheets[n];
+  return Object.entries(SC_ANCHOR[id]).every(([r,t])=>!t||String((ws[r]||{}).v||'').includes(t)); }
+
+/* 白紙の様式を大きく見る・印刷 */
+async function scPreview(url, name){
+  const p=scPanel(); let x;
+  try{ const q=await fetch(url); if(!q.ok) throw 0; x=await xfRender(await q.arrayBuffer()); }catch(e){ alert('様式を読み込めませんでした。大阪市の公式から開いてください。'); return; }
+  p.innerHTML=`<div class="sheet" style="max-width:900px"><div class="sheetHead"><b>${scEsc(name)}</b><span class="grow"></span><button id="scBack">← もどる</button></div>
+    <div class="sheetBody"><div class="xfBox" id="scPrevArea"></div>
+    <div class="scBar"><button class="wpBtn primary" id="scPrint">🖨 印刷する</button></div></div></div>`;
   p.querySelector('#scBack').onclick=()=>scRenderList(p);
-  const cellsNow=()=>{ const h=c.homes[p.querySelector('#scHome').value]||{}; const d=p.querySelector('#scDateOn').checked?scDate():{};
-    const o=m.cells(c,h,d); Object.keys(o).forEach(k=>{ if(o[k]==null||o[k]==='') delete o[k]; }); return o; };
-  let base=null, turn=0;
-  const live=async()=>{ const me=++turn, box=p.querySelector('#scFillLive');
-    try{ for(let i=0;i<40&&(typeof XLSX==='undefined'||typeof JSZip==='undefined');i++) await new Promise(z=>setTimeout(z,250));
-      if(!base){ const q=await fetch(it.local); if(!q.ok) throw 0; base=await q.arrayBuffer(); }
-      const h=scSheetsHtml(await scWriteCells(base, m.sheet, cellsNow()), m.sheet);
-      if(me===turn&&box) box.innerHTML=h; }
-    catch(e){ if(me===turn&&box) box.innerHTML='<span class="scWait">プレビューを表示できませんでした。</span>'; } };
-  const showPrev=()=>{ live(); const o=cellsNow(); p.querySelector('#scFillPrev').innerHTML=`<table class="scTbl"><tr><th>マス</th><th>入れる内容</th></tr>${Object.keys(o).map(k=>`<tr><td>${k}</td><td>${scEsc(o[k])}</td></tr>`).join('')}</table>`; };
-  p.querySelector('#scHome').onchange=showPrev; p.querySelector('#scDateOn').onchange=showPrev; showPrev();
-  const run=async buf=>{ try{
-      const out=await scWriteCells(buf, m.sheet, cellsNow());
-      const name=`${m.title}_${p.querySelector('#scHome').value}_${new Date().toISOString().slice(0,10)}.xlsx`;
-      const blob=new Blob([out],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
-      if(typeof saveToFolder==='function'){ try{ if(await saveToFolder(name, blob)) { banner('💾 保存しました：'+name); scPreview(null, name+'（記入後）', out); return; } }catch(e){} }
-      const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href); a.remove();},1500);
-      scPreview(null, name+'（記入後）', out);
-    }catch(e){ alert(e.message||'記入できませんでした'); } };
-  p.querySelector('#scGo').onclick=async()=>{ try{ const r=await fetch(it.local); if(!r.ok) throw 0; run(await r.arrayBuffer()); }catch(e){ alert('様式を読み込めませんでした。「手元の様式に記入する」を使ってください。'); } };
-  p.querySelector('#scOwn').onchange=async ev=>{ const f=ev.target.files[0]; if(f) run(await f.arrayBuffer()); };
+  p.querySelector('#scPrint').onclick=()=>xfPrint(x);
+  xfShow(p.querySelector('#scPrevArea'), x, 620);
+}
+
+/* 記入：基本情報＋選んだ事業所を、保管している様式に入れて、そのまま印刷する */
+const SC_Y2_ITEMS=['事業所（施設）の名称','事業所（施設）の所在地','事業所（施設）の連絡先（電話番号）','申請者の名称','申請者の主たる事務所の所在地','申請者の代表者の氏名、生年月日、住所及び職名','法人等の種類','登記事項証明書又は条例等','共生型サービスの該当有無','事業所（施設）の構造概要・平面図・設備の概要','利用者又は入所者の定員','管理者の氏名、生年月日、住所及び経歴','サービス管理（提供）責任者等の氏名、生年月日、住所及び経歴','指定地域相談支援の提供に当たる者等の氏名、生年月日、住所及び経歴','運営規程','協力医療機関・協力歯科医療機関の名称・診療科名・契約内容','提携就労支援機関の名称','提供する障害福祉サービス等の種類','第三者委託により提供する障害福祉サービス等の種類等','事業実施形態（事業所の種別等）','従業者の勤務の体制及び勤務形態','その他'];
+function scY2Extra(p, h){ const o={}, v=id=>(p.querySelector('#'+id)||{}).value||'';
+  const no=String(h.no||'').replace(/\D/g,''); if(no.length===10) no.split('').forEach((ch,i)=>o['A'+String.fromCharCode(65+i)+'21']=ch);
+  const d=/^(\d{4})-(\d\d)-(\d\d)$/.exec(v('scHenDay')); if(d){ o.T28='令和'+(+d[1]-2018); o.Z28=String(+d[2]); o.AD28=String(+d[3]); }
+  p.querySelectorAll('[data-y2]:checked').forEach(x=>o['B'+(30+ +x.dataset.y2)]='○');
+  if(v('scBef').trim()) o.T30='（変更前）\n'+v('scBef').trim(); if(v('scAft').trim()) o.T40='（変更後）\n'+v('scAft').trim();
+  return o; }
+async function scFill(id){
+  const m=SC_MAP[id], c=scLoad(), p=scPanel(); c.homes=c.homes||{};
+  const it=SC_FORMS.flatMap(g=>g.items).find(x=>x.id===id), ok=c.name&&c.addr&&c.repName;
+  p.innerHTML=`<div class="sheet" style="max-width:900px"><div class="sheetHead"><b>${scEsc(m.title)}</b><span class="grow"></span><button id="scBack">← もどる</button></div>
+   <div class="sheetBody">
+    ${ok?'':`<div class="scCorp"><div><b>🏢 法人の基本情報がまだです</b><br>一度入れると、次から自動で入ります</div><button class="wpBtn primary" id="scToCorp">入れる</button></div>`}
+    <label class="scL">どの事業所の書類ですか<select id="scHome">${SC_HOMES.map(h=>`<option value="${h}">${h}ホーム</option>`).join('')}</select></label>
+    <div id="scHomeNote"></div>
+    <label class="scL" style="flex-direction:row; align-items:center"><input type="checkbox" id="scDateOn" checked style="width:auto; flex:0 0 auto"> 日付に今日の日付を入れる</label>
+    ${id==='y2'?`<label class="scL">いつ変わりましたか（変更年月日）<input type="date" id="scHenDay"></label>
+    <div class="scL">何が変わりましたか（いくつでも）</div><div class="scChk">${SC_Y2_ITEMS.map((n,i)=>`<label><input type="checkbox" data-y2="${i}"> ${scEsc(n)}</label>`).join('')}</div>
+    <label class="scL">変更前<textarea id="scBef" rows="4" placeholder="変わる前の内容"></textarea></label>
+    <label class="scL">変更後<textarea id="scAft" rows="4" placeholder="変わった後の内容"></textarea></label>`
+    :'<div class="wpNote">法人名・所在地・代表者・事業所の名称など、位置を確かめた欄だけ自動で入ります。残りの欄は、印刷した紙か保存したExcelに記入してください。</div>'}
+    <div class="scG">👀 できあがり（このまま印刷されます）</div>
+    <div id="scOver"></div><div class="xfBox" id="scFillLive"><span class="scWait">読み込み中…</span></div>
+    <div class="scBar"><button class="wpBtn primary" id="scPrint">🖨 印刷する</button><button class="wpBtn" id="scGo">💾 Excelでも保存</button></div>
+    <details class="scTplBox"><summary>様式が新しくなったとき（入れ替え）</summary>
+      <div class="wpNote" id="scTplNow"></div>
+      <label class="wpBtn" style="display:inline-block;cursor:pointer">📂 新しい様式を覚えさせる<input type="file" id="scOwn" accept=".xlsx" hidden></label>
+      <button class="wpBtn" id="scTplDel" hidden>はじめの様式にもどす</button>
+      <p class="wpNote">記入していない白紙の様式を一度だけ選ぶと、この端末では次からそれを使います。見出しの位置が違う様式は使いません。</p></details>
+   </div></div>`;
+  const $=q=>p.querySelector(q);
+  $('#scBack').onclick=()=>scRenderList(p); if($('#scToCorp')) $('#scToCorp').onclick=()=>scCorpForm(p);
+  let base=null, turn=0, last=null, out=null;
+  const cellsNow=()=>{ const h=c.homes[$('#scHome').value]||{}, o=m.cells(c,h,$('#scDateOn').checked?scDate():{}); if(id==='y2') Object.assign(o, scY2Extra(p,h)); Object.keys(o).forEach(k=>{ if(o[k]==null||o[k]==='') delete o[k]; }); return o; };
+  const load=async()=>{ for(let i=0;i<40&&(typeof XLSX==='undefined'||typeof JSZip==='undefined');i++) await new Promise(z=>setTimeout(z,250));
+    base=await scTpl(id, it.local); $('#scTplNow').textContent=base.own?`いま使っている様式：${base.own}（${base.day}に登録）`:'いま使っている様式：アプリに保管している大阪市の様式'; $('#scTplDel').hidden=!base.own; };
+  const live=async()=>{ const me=++turn; try{
+      if(!base) await load();
+      const o=cellsNow(), b=Object.keys(o).length?await scWriteCells(base.buf, m.sheet, o):base.buf, x=await xfRender(b, m.sheet, id==='y2'?['T30','T40']:[]);
+      if(me!==turn||!$('#scFillLive')) return null; out=b; last=x; xfShow($('#scFillLive'), x, 0);
+      const ov=xfOver($('#scFillLive')); $('#scOver').innerHTML=ov.length?'<div class="scWarn">文字が多く、欄からはみ出しています。短くするか「別紙のとおり」と書いて別紙を付けてください。</div>':''; return x;
+    }catch(e){ if(me===turn&&$('#scFillLive')){ last=null; $('#scFillLive').innerHTML='<span class="scWait">表示できませんでした。'+scEsc(e.message||'')+'</span>'; } return null; } };
+  const homeNote=()=>{ const n=$('#scHome').value, h=c.homes[n]||{}; $('#scHomeNote').innerHTML=(n==='新郡山'?'<div class="scWarn">新郡山ホームは茨木市にあります。提出先が大阪市でよいか、先に確かめてください。</div>':'')+(h.name?'':`<div class="wpNote">${n}ホームの名称・所在地・事業所番号は、まだ基本情報に入っていません。</div>`); };
+  let tm; const later=()=>{ clearTimeout(tm); tm=setTimeout(live,350); };
+  $('#scHome').onchange=()=>{ homeNote(); live(); }; $('#scDateOn').onchange=live;
+  p.querySelectorAll('#scHenDay,[data-y2]').forEach(e=>e.onchange=live); p.querySelectorAll('#scBef,#scAft').forEach(e=>e.oninput=later);
+  $('#scPrint').onclick=async()=>{ clearTimeout(tm); const x=await live(); if(x) xfPrint(x); else alert('様式を表示できていないため、印刷できません。'); };
+  $('#scGo').onclick=async()=>{ clearTimeout(tm); if(!await live()) return;
+    const name=`${m.title.replace('／','・')}_${$('#scHome').value}_${new Date().toISOString().slice(0,10)}.xlsx`, blob=new Blob([out],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+    if(typeof saveToFolder==='function'){ try{ if(await saveToFolder(name, blob)){ banner('💾 保存しました：'+name); return; } }catch(e){} }
+    const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },1500); banner('💾 保存しました：'+name); };
+  $('#scOwn').onchange=async ev=>{ const f=ev.target.files[0]; ev.target.value=''; if(!f) return;
+    try{ const u=new Uint8Array(await f.arrayBuffer()); if(!scSheetOk(id,u)){ alert('見出しの位置が今の様式と違うため、使えません。様式をClaudeに渡して、位置を確かめてください。'); return; }
+      localStorage.setItem(SC_TPL+id, JSON.stringify({n:f.name, d:new Date().toLocaleDateString('ja-JP'), b:scB64(u)})); base=null; live(); banner('📂 次からこの様式を使います'); }catch(e){ alert('この様式は読み込めませんでした。'); } };
+  $('#scTplDel').onclick=()=>{ localStorage.removeItem(SC_TPL+id); base=null; live(); };
+  homeNote(); live();
 }
 /* 指定したシートの指定セルだけを書き換える（見出しの位置が違えば止める） */
 async function scWriteCells(buf, sheetRe, cells){
@@ -8394,7 +8508,7 @@ function openOsakaDocsMenu(){
         ${P('https://www.city.osaka.lg.jp/fukushi/page/0000604361.html','運営指導 事前提出資料（全様式）','様式3・他サービスの様式4もこちら')}
 
         <div style="font-weight:700; margin:14px 0 0; color:#5c6a48">■ 変更届・申請の様式（クリックでExcel→記入→印刷）</div>
-        <button class="wpBtn primary" style="display:block; width:100%; text-align:left; padding:11px; margin-top:8px" onclick="document.getElementById('osakaDocsPanel').hidden=true; openHenkouPanel();">📝 変更届（様式第3号）を作成<br><small style="font-weight:400">アプリ内で記入→印刷／Excel様式へ書き出し</small></button>
+        <button class="wpBtn primary" style="display:block; width:100%; text-align:left; padding:11px; margin-top:8px" onclick="document.getElementById('osakaDocsPanel').hidden=true; openHenkouPanel();">📝 変更届（様式第2号）を作成<br><small style="font-weight:400">アプリ内で記入→印刷／Excel様式へ書き出し</small></button>
         <button class="wpBtn primary" style="display:block; width:100%; text-align:left; padding:11px; margin-top:8px" onclick="document.getElementById('osakaDocsPanel').hidden=true; openF12Panel();">🏢 付表12（GH指定記載事項）を作成<br><small style="font-weight:400">アプリ内で記入→Excel書き出し</small></button>
         ${F('docs/osaka-shitei-kisai-yoshiki.xlsx','付表（指定に係る記載事項）白紙様式〔事業所名入り〕','Excel｜付表13(GH)ほか一式・大阪市公式白紙。社内で記入→印刷')}
         ${F('https://www.city.osaka.lg.jp/fukushi/cmsfiles/contents/0000601/601784/youshiki2gou.xlsx','変更届出書（様式第2号）白紙','Excel｜クリックで開いて記入→印刷')}
@@ -8507,10 +8621,10 @@ const HOME_MENU = [
     {k:'人事',   n:'人事・労務',   st:'live', d:'従業員名簿アプリをひらく',         fn:()=>openRosterApp(), lv:'honbu'},
   ]},
   {g:'申請・届出', items:[
-    {k:'行政',   n:'行政',       d:'変更届・付表12をつくる',          fn:()=>openGyouseiMenu(), lv:'honbu'},
+    {k:'行政',   n:'行政',       tn:'申請・届出', d:'変更届・指定申請・加算の書類',          fn:()=>openGyouseiMenu(), lv:'honbu'},
   ]},
   {g:'運営・監査管理', items:[
-    {k:'監査',   n:'監査',       d:'運営指導チェック・勤務形態一覧表', fn:()=>openKansaMenu(), lv:'honbu'},
+    {k:'監査',   n:'監査',       tn:'監査・運営指導', d:'運営指導チェック・勤務形態一覧表', fn:()=>openKansaMenu(), lv:'honbu'},
     {k:'看護',   n:'看護',       d:'健康記録・受診予定（準備中）', lv:'all'},
   ]},
   {g:'マニュアル', items:[
@@ -8529,8 +8643,17 @@ const HOME_MENU = [
 ];
 
 // よく使うもの（はじめに出すタブ）
-const HOME_FAV = ['食事','勤怠','シフト','人事','利用者','ホーム','車両','工程','マニュアル'];
-const HOME_ALL = HOME_MENU.reduce((a,g)=>a.concat(g.items.map(i=>Object.assign({g:g.g}, i))), []);
+const HOME_FAV = ['行政','監査','利用者','人事','車両','シフト','勤怠','食事','工程','マニュアル'];
+/* 上のタブは5つにまとめます（入口は減らしていません。2026-12-23） */
+const HOME_TABS = [
+  ['毎日の記録', ['勤怠','食事','シフト']],
+  ['人・車',     ['利用者','人事','車両','看護']],
+  ['申請・監査', ['行政','監査','経理','請求']],
+  ['書類',       ['会社','書類棚','会議室','写真','プリンター','名刺','文書']],
+  ['工房・設定', ['工房','工程','マニュアル','ポチパス','控え','設計','DX']],
+];
+const homeTabOf = k => (HOME_TABS.find(t=>t[1].includes(k))||['工房・設定'])[0];
+const HOME_ALL = HOME_MENU.reduce((a,g)=>a.concat(g.items.map(i=>Object.assign({g:g.g}, i, {tab:homeTabOf(i.k)}))), []);
 const homeItem = k => HOME_ALL.find(i=>i.k===k);
 
 /* さいきん使ったもの（この端末にだけ覚えます） */
@@ -8610,10 +8733,9 @@ let bizTab = 'よく使う';
 function bizRender(hit){
   const tabs=document.getElementById('bizTabs'), grid=document.getElementById('bizGrid');
   if(!tabs || !grid) return;
-  const names=['よく使う', ...HOME_MENU.filter(g=>g.items.some(i=>aiosCanSee(i))).map(g=>g.g), 'ぜんぶ'];
+  const names=['よく使う', ...HOME_TABS.map(t=>t[0]).filter(n=>HOME_ALL.some(i=>i.tab===n&&aiosCanSee(i))), 'ぜんぶ'];
   if(!names.includes(bizTab)) bizTab='よく使う';
-  const short={'マニュアル':'使い方','実績管理':'実績','勤怠管理':'勤怠','シフト管理':'シフト','書類管理':'書類','期限管理':'期限',
-               '職員管理':'職員','申請・届出':'申請','運営・監査管理':'監査','法人設定':'設定'};
+  const short={};
   tabs.innerHTML = names.map(n=>
     `<button data-biz="${n}" class="${bizTab===n?'on':''}">` +
     (short[n] ? `<span class="tLong">${n}</span><span class="tShort">${short[n]}</span>` : n) +
@@ -8624,19 +8746,20 @@ function bizRender(hit){
   // 使える画面だけを出します（まだの画面は「ぜんぶ」のときだけ出します）
   const items = HOME_ALL.filter(i=> aiosCanSee(i) && (
       bizTab==='ぜんぶ' ? true :
-      bizTab==='よく使う' ? HOME_FAV.includes(i.k) : i.g===bizTab)
+      bizTab==='よく使う' ? HOME_FAV.includes(i.k) : i.tab===bizTab)
     && (bizTab==='ぜんぶ' || i.fn) && hit(i))
-    .sort((a,b)=> bizTab==='よく使う' ? HOME_FAV.indexOf(a.k)-HOME_FAV.indexOf(b.k) : 0);
+    .sort((a,b)=> bizTab==='よく使う' ? HOME_FAV.indexOf(a.k)-HOME_FAV.indexOf(b.k) : HOME_TABS.findIndex(t=>t[0]===a.tab)-HOME_TABS.findIndex(t=>t[0]===b.tab));
   const soonN = HOME_ALL.filter(i=>!i.fn && aiosCanSee(i)).length;
   const roleNote=document.getElementById('bizRole');
   if(roleNote){ const r=aiosRole(), canN=HOME_ALL.filter(i=>i.fn&&aiosCanSee(i)).length;
     if(!aiosRoleLimitOn()){ roleNote.innerHTML='すべての業務を表示しています（権限ごとの出し分けは、権限確認のしくみを設置したあとに始めます）'; document.body.dataset.role='all'; } else {
     roleNote.innerHTML=`いまの権限：<b>${r}</b>（使える業務 ${canN}）　${({'一般職員':'日々の業務だけを表示しています','本部事務':'人事・行政・監査なども表示しています','管理者':'すべての業務を表示しています'})[r]||''}${r==='一般職員'?'':'　<button type="button" class="bizRoleBtn" onclick="openRolePanel()">権限を切り替える</button>'}`;
     document.body.dataset.role = aiosRoleLimitOn() ? r : 'all'; } }
+  let tabHead='';
+  grid.style.gridAutoRows = bizTab==='ぜんぶ' ? 'auto' : '';
   grid.innerHTML = (items.length ? items.map(i=>
-    `<button class="bizBtn${i.fn?'':' soon'}${homeCur===i.k?' cur':''}" ${i.fn?`data-open="${i.k}"`:'disabled aria-disabled="true"'} title="${hkEsc(i.d)}">
-      ${i.k==='車両' ? `<span class="bi fold" aria-hidden="true">${['📋','🔧','📝','🖼','📅'].map(e=>`<i>${e}</i>`).join('')}</span>`
-        : `<span class="bi" style="background:${i.fn?aiTileBg(i.k):'#cfd6db'}">${aiTileHtml(i.k,'')}</span>`}
+    `${bizTab==='ぜんぶ'&&i.tab!==tabHead?(tabHead=i.tab,`<div class="bizSec">${i.tab}</div>`):''}<button class="bizBtn${i.fn?'':' soon'}${homeCur===i.k?' cur':''}" ${i.fn?`data-open="${i.k}"`:'disabled aria-disabled="true"'} title="${hkEsc(i.d)}">
+      <span class="bi" style="background:${i.fn?aiTileBg(i.k):'#cfd6db'}">${aiTileHtml(i.k,'')}</span>
       <span class="bn">${i.tn||i.n}${i.st==='live'?'<span class="stBadge live">稼働中</span>':i.st==='trial'?'<span class="stBadge">試験運用</span>':i.st==='dev'?'<span class="stBadge dev">開発中</span>':i.st==='unknown'?'<span class="stBadge gray">運用状況未確認</span>':''}${i.own?'<span class="stBadge own">岩久保専用</span>':''}<span class="bd">${hkEsc(bizShort(i.d))}</span></span>
       <span class="bg">${i.fn?'›':'準備中'}</span></button>`).join('')
     : '<div class="bizEmpty">見つかりませんでした。</div>')
@@ -8645,7 +8768,7 @@ function bizRender(hit){
 }
 function homeRender(){
   if(!document.getElementById('bizGrid')) return;
-  const hit = i => !homeQ || (i.n+i.d+i.g).toLowerCase().includes(homeQ.toLowerCase());
+  const hit = i => !homeQ || (i.n+(i.tn||'')+i.d+i.g+i.tab).toLowerCase().includes(homeQ.toLowerCase());
   if(homeQ) bizTab='ぜんぶ';          // さがすときは、ぜんぶの中から
   bizRender(hit);
 
