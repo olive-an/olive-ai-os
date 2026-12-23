@@ -688,6 +688,16 @@
   .doc-preview .beppyo{page-break-before:always; margin-top:22px}
   .doc-preview .stamp{text-align:right; margin-top:6px; font-size:11px; color:#666}
   .aiosPrintArea{ position:fixed; left:-10000px; top:0; width:800px } /* 画面では隠す（印刷時のみ表示） */
+  /* カレンダーを読みやすく（パソコン・タブレット） */
+  @media (min-width:701px){
+    .cg .cw{font-size:15px}
+    .cd{min-height:96px}
+    .cdn{font-size:17px}
+    .ch{font-size:12px}
+    .ce{font-size:13px}
+    .cmore{font-size:12px}
+  }
+
   @media print{
     body * { visibility:hidden }
     #hkPrintArea, #hkPrintArea *, .aiosPrintArea, .aiosPrintArea * { visibility:visible }
@@ -6157,6 +6167,7 @@ function calFreeRender(){
       <b style="font-size:15px">${calCurY}年${calCurM+1}月</b>
       <button class="wpBtn" id="calNext">次の月 ›</button>
       <button class="wpBtn" id="calToday">今日</button>
+      <button class="wpBtn" id="calPrint">🖨 この月を印刷</button>
       <span style="flex:1"></span>
       <button class="wpBtn" id="calToG">🔗 Googleカレンダーを使う</button>
     </div>
@@ -6184,6 +6195,7 @@ function calFreeRender(){
   document.getElementById('calNext').addEventListener('click', ()=>move(1));
   document.getElementById('calToday').addEventListener('click', ()=>{
     const t=new Date(); calCurY=t.getFullYear(); calCurM=t.getMonth(); calSel=calYmd(t); calFreeRender(); });
+  document.getElementById('calPrint').addEventListener('click', calPrintMonth);
   document.getElementById('calToG').addEventListener('click', ()=>{ calSetKind('google'); calRender(); });
   b.querySelectorAll('[data-day]').forEach(el=>el.addEventListener('click', ()=>{
     calSel=el.dataset.day;
@@ -6205,6 +6217,45 @@ function calFreeRender(){
     l.splice(i,1); calEvSave(l); calFreeRender();
   }));
 }
+/* カレンダーの月を A4よこ1枚に印刷します（予定は省略せず全部のせます） */
+function calPrintMonth(){
+  const y=calCurY, m=calCurM, hol=calHolidays(y), auto=calAuto();
+  const lead=new Date(y,m,1).getDay(), last=new Date(y,m+1,0).getDate(), weeks=Math.ceil((lead+last)/7);
+  const wd=['日','月','火','水','木','金','土'];
+  let rows='';
+  for(let w=0;w<weeks;w++){
+    let tds='';
+    for(let i=0;i<7;i++){
+      const n=w*7+i-lead+1;
+      if(n<1||n>last){ tds+='<td></td>'; continue; }
+      const k=calYmd(new Date(y,m,n)), red=(i===0||hol[k]);
+      tds+='<td><div class="pd'+(red?' red':i===6?' blue':'')+'">'+n+(hol[k]?' <small>'+hkEsc(hol[k])+'</small>':'')+'</div>'
+        + calDayList(k,auto).map(e=>'<div class="pe">'+(e.lim?'【期限】':e.t?hkEsc(e.t)+' ':'・')+hkEsc(e.x)+'</div>').join('') + '</td>';
+    }
+    rows+='<tr style="height:'+Math.floor(165/weeks)+'mm">'+tds+'</tr>';
+  }
+  const area=document.createElement('div'); area.id='calPrintArea';
+  area.innerHTML='<h1>'+y+'年'+(m+1)+'月　予定表</h1><table><thead><tr>'+wd.map(w=>'<th>'+w+'</th>').join('')+'</tr></thead><tbody>'+rows+'</tbody></table>';
+  const st=document.createElement('style');
+  st.textContent='#calPrintArea{display:none}'
+   +'@media print{@page{size:A4 landscape; margin:8mm}'
+   +'html{filter:none!important; background:#fff!important}'
+   +'body{zoom:1!important; margin:0!important; padding:0!important; min-height:0!important; background:#fff!important}'
+   +'body>*:not(#calPrintArea){display:none!important}'
+   +'#calPrintArea{display:block!important; color:#000}'
+   +'#calPrintArea, #calPrintArea *{visibility:visible!important}'
+   +'#calPrintArea h1{font-size:18pt; margin:0 0 3mm}'
+   +'#calPrintArea table{width:100%; border-collapse:collapse; table-layout:fixed}'
+   +'#calPrintArea th,#calPrintArea td{border:1px solid #555; padding:1mm; vertical-align:top; word-break:break-all}'
+   +'#calPrintArea th{font-size:11pt}'
+   +'#calPrintArea .pd{font-size:12pt; font-weight:700} #calPrintArea .pd small{font-size:8pt}'
+   +'#calPrintArea .red{color:#c0392b} #calPrintArea .blue{color:#2b6fb5}'
+   +'#calPrintArea .pe{font-size:9.5pt; line-height:1.3}}';
+  document.body.append(st, area);
+  window.addEventListener('afterprint', ()=>{ area.remove(); st.remove(); }, {once:true});
+  setTimeout(()=>window.print(), 60);
+}
+
 function openCalPanel(){
   let p=document.getElementById('calPanel');
   if(!p){
