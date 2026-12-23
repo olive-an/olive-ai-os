@@ -3249,7 +3249,8 @@ document.getElementById('hkDl').addEventListener('click', async ()=>{
   .sec{ font-weight:800; margin:16px 0 4px }
   .beppyo{ page-break-before:always; margin-top:24px }
   .stamp{ text-align:right; margin-top:8px; font-size:9pt; color:#666 }
-</style></head><body>${inner}</body></html>`;
+</style></head><body>${inner}<script src="./a11y.js" defer></script>
+</body></html>`;
   const blob = new Blob([full], {type:'text/html;charset=utf-8'});
   await aiosDeliver(blob, '変更届出書_下書き.html', 'hkResult', null);
   logLine(`<b>文書AI</b>：変更届出書_下書き.html を保存`);
