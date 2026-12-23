@@ -5214,6 +5214,29 @@ function riyouDiff(loc, list){
 }
 
 let riyouFHome='', riyouFKubun='';           // 絞り込みプルダウンの選択
+/* ホーム別のボタンと一覧表（氏名・ホーム・受給者証番号） */
+const RIYOU_HOMES = ['西九条','九条','酉島','新郡山','春日出','出来島'];
+let riyouCards = false;   // くわしいカード表示
+function riyouHomeOf(h){
+  const s = String(h||'').replace(/[\s　]/g,'');
+  // 「九条」に「西九条」が混ざらないようにします
+  return RIYOU_HOMES.find(x => (x==='九条' ? s.split('西九条').join('') : s).includes(x)) || 'その他';
+}
+function riyouListTop(list, hit){
+  const count = x => list.filter(u => riyouHomeOf(u.home)===x).length;
+  const btn = (val, label) => '<button class="wpBtn' + (riyouFHome===val?' primary':'') + '" data-rhome="' + val + '" aria-pressed="' + (riyouFHome===val) + '" style="font-size:15px; padding:10px 12px">' + label + '</button>';
+  const names = RIYOU_HOMES.concat(count('その他') ? ['その他'] : []);
+  const cell = 'style="padding:8px 6px; border-bottom:1px solid #dbe6ee; text-align:left"';
+  const rows = names.map(h => hit.filter(u => riyouHomeOf(u.home)===h).map(u =>
+    '<tr><td '+cell+'><button class="wpBtn" data-redit="'+u._i+'" style="font-size:14px; padding:5px 10px; text-align:left">'+hkEsc(u.name)+'</button></td>'
+    + '<td '+cell+'>'+hkEsc(h==='その他' ? (u.home||'未入力') : h)+'</td>'
+    + '<td '+cell+'>'+hkEsc(u.no||'—')+'</td></tr>').join('')).join('');
+  return '<div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px">' + btn('', 'ぜんぶ（'+list.length+'）') + names.map(h => btn(h, h+'（'+count(h)+'）')).join('') + '</div>'
+    + (rows
+      ? '<div style="overflow-x:auto; margin-bottom:8px"><table style="width:100%; border-collapse:collapse; font-size:14px"><thead><tr><th '+cell+'>氏名</th><th '+cell+'>ホーム</th><th '+cell+'>受給者証番号</th></tr></thead><tbody>'+rows+'</tbody></table></div>'
+      : '<p class="wpNote">該当する方はいません。</p>')
+    + '<button class="wpBtn" id="riyouCardsBtn" style="margin-bottom:10px">' + (riyouCards ? 'くわしい表示を閉じる' : 'くわしい表示（期限・書類）を開く') + '</button>';
+}
 function riyouRenderSearch(q){
   const b=document.getElementById('riyouBody');
   const list=riyouData||[];
@@ -5222,7 +5245,7 @@ function riyouRenderSearch(q){
   const hit = list.filter(u=>
        (!key || u.name.replace(/[\s　]/g,'').includes(key) || String(u.no||'').includes(key) || String(u.home||'').includes(key)
              || String(u.tsusho||'').includes(key) || String(u.soudan||'').includes(key))
-    && (!riyouFHome  || String(u.home ||'')===riyouFHome)
+    && (!riyouFHome  || riyouHomeOf(u.home)===riyouFHome)
     && (!riyouFKubun || String(u.kubun||'')===riyouFKubun));
   const card=(u)=>{
     const bd=u.birth?new Date(u.birth):null, mi=u.moveIn?new Date(u.moveIn):null;
@@ -5275,8 +5298,9 @@ function riyouRenderSearch(q){
         style="flex:1; padding:10px; border:1px solid #cfe0ee; border-radius:8px; font-size:14px">
       <button class="wpBtn" id="riyouClear">×</button>
     </div>
+      ${riyouListTop(list, hit)}
     <div style="display:flex; gap:6px; margin-bottom:8px; flex-wrap:wrap">
-      ${riyouSel('riyouFHome','ホーム', list, 'home', riyouFHome)}
+      
       ${riyouSel('riyouFKubun','区分', list, 'kubun', riyouFKubun)}
       ${(riyouFHome||riyouFKubun)?'<button class="wpBtn" id="riyouFClear" style="font-size:11px">絞り込みを外す</button>':''}
     </div>
@@ -5295,7 +5319,9 @@ function riyouRenderSearch(q){
     ${alertHtml}
     <div class="wpNote" style="margin-bottom:8px">在籍 <b>${list.length}名</b>${
       (key||riyouFHome||riyouFKubun)?`　→ <b>${hit.length}名</b>に絞り込み`:'（氏名・ホーム・区分で絞り込めます）'}</div>
-    ${hit.length? hit.map(card).join('') : '<p class="wpNote">見つかりませんでした。</p>'}`;
+    ${riyouCards ? hit.map(card).join('') : ''}`;
+  b.querySelectorAll('[data-rhome]').forEach(x=>x.addEventListener('click', ()=>{ riyouFHome=x.dataset.rhome; riyouRenderSearch(q); }));
+  document.getElementById('riyouCardsBtn').addEventListener('click', ()=>{ riyouCards=!riyouCards; riyouRenderSearch(q); });
   const setR=(id,fn)=>{ const el=document.getElementById(id);
     if(el) el.addEventListener('change',()=>{ fn(el.value); riyouRenderSearch(q); }); };
   setR('riyouFHome', v=>riyouFHome=v); setR('riyouFKubun', v=>riyouFKubun=v);
