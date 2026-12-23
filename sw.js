@@ -52,7 +52,7 @@ self.addEventListener('fetch', e=>{
 
   // 絵や設定ファイルは、しまってあるものを出しつつ、裏で新しくしておきます
   e.respondWith((async()=>{
-    const cached = await caches.match(req);
+    const cached = await (await caches.open(AIOS_CACHE)).match(req);
     const net = fetch(req).then(r=>{
       if(r && r.ok) caches.open(AIOS_CACHE).then(c=>c.put(req, r.clone()));
       return r;
