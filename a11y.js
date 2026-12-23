@@ -75,4 +75,49 @@
     }
   });
   apply();
+
+  /* 画面の下に固定されたボタン（下のメニューなど）や、いちばん下の項目に重なるときは、上へよけます */
+  function stuck(el) {
+    for (var e = el; e && e !== document.body && e !== root; e = e.parentElement) {
+      var s = getComputedStyle(e);
+      if (s.position === 'fixed' || s.position === 'sticky') return true;
+      if (/auto|scroll/.test(s.overflowY) && e.scrollHeight > e.clientHeight + 4) return e.scrollTop + e.clientHeight >= e.scrollHeight - 4;
+    }
+    var d = document.scrollingElement;
+    return d.scrollTop + window.innerHeight >= d.scrollHeight - 4;
+  }
+  function place() {
+    var menu = document.getElementById('a11yMenu');
+    if (menu && menu.getBoundingClientRect().height) return;
+    box.style.bottom = '10px';
+    for (var n = 0; n < 6; n++) {
+      var top = null;
+      Array.prototype.forEach.call(box.querySelectorAll('button'), function (btn) {
+        var r = btn.getBoundingClientRect();
+        if (!r.width) return;
+        [0.05, 0.5, 0.95].forEach(function (fx) {
+          [0.1, 0.5, 0.9].forEach(function (fy) {
+            var under = document.elementsFromPoint(r.left + r.width * fx, r.top + r.height * fy).filter(function (e) { return !box.contains(e); })[0];
+            var t = under && under.closest('button,a[href],input,select,textarea,label,summary,[onclick]');
+            if (!t || !stuck(t)) return;
+            var y = t.getBoundingClientRect().top;
+            if (top === null || y < top) top = y;
+          });
+        });
+      });
+      if (top === null) return;
+      var b = window.innerHeight - top + 8;
+      if (b > window.innerHeight * 0.45) { box.style.bottom = '10px'; return; }
+      box.style.bottom = b + 'px';
+    }
+  }
+  var timer;
+  function later() { clearTimeout(timer); timer = setTimeout(place, 200); }
+  window.addEventListener('scroll', later, true);
+  window.addEventListener('resize', later);
+  document.addEventListener('click', later, true);
+  new MutationObserver(function (list) {
+    if (list.some(function (m) { return !box.contains(m.target); })) later();
+  }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style', 'hidden'] });
+  later();
 })();
