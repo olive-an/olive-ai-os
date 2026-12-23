@@ -8519,6 +8519,35 @@ function homeRowHtml(x){
 }
 let homeQ='', homeCur=null;
 let bizTab = 'よく使う';
+/* この端末で使う入口だけを表示します（かくすだけで、データは消えません。さがすと出てきます） */
+const APP_HIDE_KEY='aiosHiddenAppsV1';
+function appHidden(){ try{ return new Set(JSON.parse(localStorage.getItem(APP_HIDE_KEY))||[]); }catch(e){ return new Set(); } }
+function appHideSave(set){ try{ localStorage.setItem(APP_HIDE_KEY, JSON.stringify([...set])); }catch(e){} }
+function appPickButton(grid){
+  let b=document.getElementById('appPickBtn');
+  if(!b){ b=document.createElement('button'); b.id='appPickBtn'; b.className='wpBtn'; b.style.cssText='display:block; margin:12px auto; font-size:15px; min-height:44px; padding:8px 18px'; b.addEventListener('click', openAppPicker); grid.insertAdjacentElement('afterend', b); }
+  const hide=appHidden(), n=HOME_ALL.filter(i=>i.fn && aiosCanSee(i) && hide.has(i.k)).length;
+  b.textContent='⚙ 表示する入口を選ぶ'+(n?'（'+n+'件かくしています）':'');
+}
+function openAppPicker(){
+  let p=document.getElementById('appPickPanel');
+  if(!p){ p=document.createElement('div'); p.className='modal'; p.id='appPickPanel';
+    p.addEventListener('click', ev=>{ if(ev.target.id==='appPickPanel') p.hidden=true; }); document.body.appendChild(p); }
+  const draw=()=>{
+    const hide=appHidden();
+    const groups=HOME_TABS.map(t=>{ const list=HOME_ALL.filter(i=>i.tab===t[0] && i.fn && aiosCanSee(i));
+      return list.length ? '<h3 style="margin:14px 0 4px; font-size:15px">'+t[0]+'</h3>'+list.map(i=>
+        '<label style="display:flex; gap:10px; align-items:center; min-height:44px; font-size:16px; cursor:pointer"><input type="checkbox" data-app="'+hkEsc(i.k)+'"'+(hide.has(i.k)?'':' checked')+' style="width:22px; height:22px; flex:0 0 auto"> '+hkEsc(i.tn||i.n)+'</label>').join('') : ''; }).join('');
+    p.innerHTML='<div class="sheet" style="max-width:520px"><div class="sheetHead"><b>⚙ 表示する入口を選ぶ</b><span class="grow"></span><button id="appPickClose">← もどる</button></div>'
+      +'<div class="sheetBody"><div class="wpNote">チェックを外した入口は、この端末の一覧から隠れます。データは消えません。「さがす」では出てきます。</div>'
+      +groups+'<button class="wpBtn" id="appPickAll" style="margin-top:14px; min-height:44px">すべて表示する</button></div></div>';
+    p.querySelector('#appPickClose').onclick=()=>{ p.hidden=true; };
+    p.querySelector('#appPickAll').onclick=()=>{ appHideSave(new Set()); draw(); homeRender(); };
+    p.querySelectorAll('[data-app]').forEach(c=>c.onchange=()=>{ const s=appHidden(); c.checked ? s.delete(c.dataset.app) : s.add(c.dataset.app); appHideSave(s); homeRender(); });
+  };
+  draw(); p.hidden=false;
+}
+
 /* 業務メニュー：大きなボタンで選ぶ（上のタブで分類をしぼれます） */
 function bizRender(hit){
   const tabs=document.getElementById('bizTabs'), grid=document.getElementById('bizGrid');
@@ -8537,8 +8566,9 @@ function bizRender(hit){
   const items = HOME_ALL.filter(i=> aiosCanSee(i) && (
       bizTab==='ぜんぶ' ? true :
       bizTab==='よく使う' ? HOME_FAV.includes(i.k) : i.tab===bizTab)
-    && (bizTab==='ぜんぶ' || i.fn) && hit(i))
+    && (bizTab==='ぜんぶ' || i.fn) && hit(i) && (homeQ || !appHidden().has(i.k)))
     .sort((a,b)=> bizTab==='よく使う' ? HOME_FAV.indexOf(a.k)-HOME_FAV.indexOf(b.k) : HOME_TABS.findIndex(t=>t[0]===a.tab)-HOME_TABS.findIndex(t=>t[0]===b.tab));
+  appPickButton(grid);
   const soonN = HOME_ALL.filter(i=>!i.fn && aiosCanSee(i)).length;
   const roleNote=document.getElementById('bizRole');
   if(roleNote){ const r=aiosRole(), canN=HOME_ALL.filter(i=>i.fn&&aiosCanSee(i)).length;
