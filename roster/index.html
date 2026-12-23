@@ -190,7 +190,6 @@ dl{margin:14px 0 0}
     <label class="remember"><input type="checkbox" id="rememberChk"><span>この端末では、次回から合言葉を入れない</span></label>
     <div class="remember-note">自分専用の端末だけに、してください。合言葉は、この端末の中に、そのまま保存されます。30日使わないと、忘れます。「閉じる」を押しても、忘れます。</div>
     <button class="btn btn-pri" id="loginBtn" type="submit">開く</button>
-    <button class="btn btn-sub" id="demoBtn" type="button">サンプルデータで試す</button>
     <div class="msg" id="loginMsg" role="alert"></div>
     <div class="note">名簿の中身はこのページには入っていません。合言葉が合ったときだけ、Googleスプレッドシートから受け取ります。個人番号は受け取りません。<br><span id="verLogin"></span></div>
   </form>
@@ -1123,7 +1122,6 @@ $("kbdToggle").addEventListener("click", () => {
   $("kbdToggle").textContent = toNum ? "文字のキーボードに切り替える" : "数字のキーパッドに切り替える";
   i.blur(); i.focus();
 });
-$("demoBtn").addEventListener("click", () => { DATA = sampleData(); demo = true; showApp(); });
 $("logoutBtn").addEventListener("click", logout);
 $("reloadBtn").addEventListener("click", async () => {
   if (demo){ DATA = sampleData(); render(); return; }
@@ -1184,5 +1182,6 @@ if (savedPass) openRoster(savedPass, true);
 
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 </script>
+<script src="../a11y.js" defer></script>
 </body>
 </html>
