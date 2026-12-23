@@ -1219,13 +1219,16 @@
   .scL textarea{font:inherit; font-size:16px; font-weight:400; padding:8px; border:1px solid #cfd6db; border-radius:8px}
   .scChk{display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:2px 10px; max-height:230px; overflow:auto; border:1px solid #dfe5ea; border-radius:8px; padding:6px 10px} .scChk label{font-size:13.5px; padding:5px 0; display:flex; gap:6px; align-items:flex-start} .scChk input{width:auto; flex:0 0 auto; margin-top:3px}
   .scWarn{background:#fff4e5; border:1px solid #f0b866; border-radius:8px; padding:8px 10px; font-size:13px; margin:6px 0}
-  .scBar{position:sticky; bottom:0; display:flex; gap:8px; padding:10px 0; background:#fff; z-index:3} .scBar .wpBtn{flex:1 1 0; font-size:15px; min-height:46px}
+  .scBar{position:sticky; bottom:0; display:flex; gap:8px; padding:10px 0; background:#fff; z-index:3; box-shadow:0 26px 0 #fff} .scBar .wpBtn{flex:1 1 0; font-size:15px; min-height:46px}
   .scTplBox{margin:10px 0; font-size:13px} .scTplBox summary{cursor:pointer; color:#5b6670; padding:6px 0}
   .xfBox{overflow:auto; background:#fff; border:1px solid #dfe5ea; border-radius:8px; max-width:100%} .xfMini{max-height:340px}
   .xfPage{position:relative; background:#fff; color:#000; font-family:"MS PGothic","ＭＳ Ｐゴシック","Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,"Noto Sans CJK JP",sans-serif; line-height:1.12; overflow:visible; -webkit-text-size-adjust:none; text-size-adjust:none; -webkit-print-color-adjust:exact; print-color-adjust:exact}
   .xfPage>b,.xfPage>i,.xfPage>span{position:absolute; display:block; font-weight:400; box-sizing:border-box} .xfPage>span{display:flex; padding:0 calc(var(--k)*2)} .xfPage em{font-style:normal; flex:0 0 auto; max-height:none} .xfPage span em[style*="pre-wrap"]{flex:1 1 auto}
   @media print{ html{filter:none!important} body{zoom:1!important} }
   @media (max-width:520px){ .sheetHead .real-badge{display:none} }
+  /* 広い画面で左に寄って右が空かないように、真ん中へ。申請・届出は横幅いっぱいに使う */
+  .modal>.sheet{margin-left:auto!important; margin-right:auto!important}
+  #shinseiPanel>.sheet{max-width:100%!important; width:100%}
   @media print{ #xfPrintTmp{border:none; border-radius:0; overflow:visible} }
   .scLive{flex:1 1 100%; min-width:0; max-width:100%; min-height:60px} .scLive iframe{width:100%; height:340px; border:1px solid #dfe5ea; border-radius:8px; background:#fff; display:block}
   .scLive .scPrev{max-height:340px} .scWait{display:block; padding:12px; font-size:12px; color:#5b6670}
