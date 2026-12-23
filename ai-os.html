@@ -577,6 +577,7 @@
     background:#f4f6f5; z-index:50; display:block; padding:0; overflow:hidden;
   }
   .modal[hidden]{display:none}
+  .modal>.sheet{margin-left:auto; margin-right:auto}
 
   /* ★iPhone・iPadで入力欄をタップしたときに、画面が勝手に拡大されないようにする。
      （文字が16pxより小さいと、Safariが自動で拡大します。それが画面のズレの元でした） */
@@ -8653,12 +8654,16 @@ function aiosFitPanels(){
 }
 function aiosSetPanelBox(l,t,w,h){
   const st = document.documentElement.style;
+  // 文字を「大」「小」にしているときは、その倍率で割ってから指定します
+  const z = parseFloat(document.body.style.zoom) || 1;
+  l/=z; t/=z; w/=z; h/=z;
   st.setProperty('--mL', Math.round(l)+'px');
   st.setProperty('--mT', Math.round(t)+'px');
   st.setProperty('--mW', Math.round(w)+'px');
   st.setProperty('--mH', Math.round(h)+'px');
 }
 aiosFitPanels();
+new MutationObserver(aiosFitPanels).observe(document.body, {attributes:true, attributeFilter:['style']});
 window.addEventListener('resize', ()=>{ clearTimeout(window._fitT);
   window._fitT=setTimeout(aiosFitPanels, 120); });
 window.addEventListener('scroll', ()=>{
