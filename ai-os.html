@@ -1238,6 +1238,10 @@
   .scL{display:flex; flex-direction:column; gap:3px; font-size:13px; font-weight:700; margin:6px 0} .scL input,.scL select{font-size:15px; padding:8px; border:1px solid #cfd6db; border-radius:8px; font-weight:400}
   .scTbl{border-collapse:collapse; margin:10px 0; font-size:13px} .scTbl td,.scTbl th{border:1px solid #dfe5ea; padding:4px 8px; text-align:left}
   .scPrev{overflow:auto; max-height:60vh; border:1px solid #dfe5ea; border-radius:8px; background:#fff} .scPrev table{border-collapse:collapse; font-size:11px} .scPrev td{border:1px solid #eef1f4; padding:2px 4px; white-space:nowrap}
+  .uDir{border-top:1px solid #e3e9ec; margin-top:4px; padding-top:4px; color:#111; font-size:13px; white-space:normal}
+  .uDir button{display:block; width:100%; text-align:left}
+  .uDir span{display:block; padding:4px 10px}
+  @media (max-width:480px){ .sheetHead b{white-space:normal!important; overflow:visible!important; line-height:1.35} header .logo{white-space:normal; line-height:1.25; min-width:0} }
 </style>
 
 <header>
@@ -1250,6 +1254,14 @@
       <div class="uDrop" id="uDrop" hidden>
         <div class="uHead">権限：<b id="uRole">一般職員</b></div>
         <button id="aiosUpd" title="画面を最新のものに入れ替えます（入れた情報は消えません）">🔄 更新（最新にする）</button>
+        <div class="uDir">
+      <button id="setDir">📁 保存先フォルダを設定</button>
+      <button id="setBk" style="display:none">🗄 バックアップ先（任意）</button>
+      <label style="display:none"><input type="checkbox" id="bkChk" checked> バックアップを作成</label>
+      <button id="clrDir">解除</button>
+      <button id="driveHelp" style="display:none" title="Googleドライブに保存するやり方">📘 Googleドライブに保存するには</button>
+      <span id="dirLabel">保存先：未設定（現在はダウンロードフォルダ）</span>
+        </div>
         <button id="histBtn" title="これまでの作業の履歴を月ごとに見る">📜 これまでの履歴</button>
         <button id="uRoleBtn" title="権限を切り替える">🔑 権限を切り替える</button>
         <button id="uManBtn" title="使い方（マニュアル）を見る">📘 使い方（マニュアル）</button>
@@ -1320,14 +1332,6 @@
       <div id="legacyStage" hidden></div>
     </div>
 
-    <div class="toolbar" style="margin-top:6px; flex-wrap:wrap">
-      <button id="setDir">📁 保存先フォルダを設定</button>
-      <button id="setBk" style="display:none">🗄 バックアップ先（任意）</button>
-      <label style="display:none"><input type="checkbox" id="bkChk" checked> バックアップを作成</label>
-      <button id="clrDir">解除</button>
-      <button id="driveHelp" style="display:none" title="Googleドライブに保存するやり方">📘 Googleドライブに保存するには</button>
-      <span id="dirLabel">保存先：未設定（現在はダウンロードフォルダ）</span>
-    </div>
   </div>
 
 </div>
@@ -9385,4 +9389,4 @@ function aiosOpenFromHash(){
 window.addEventListener('hashchange', aiosOpenFromHash);
 setTimeout(aiosOpenFromHash, 700);
 </script>
-<script src="./a11y.js?v=2" defer></script>
+<script src="./a11y.js?v=3" defer></script>

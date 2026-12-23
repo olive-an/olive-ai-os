@@ -12,10 +12,13 @@
   css.textContent =
     'html.a11y-inv{filter:invert(1) hue-rotate(180deg);background:#fff}' +
     'html.a11y-inv img,html.a11y-inv video{filter:invert(1) hue-rotate(180deg)}' +
-    '#a11yBox{position:fixed;right:10px;bottom:10px;z-index:2147483000;font:16px/1.4 sans-serif;text-align:right}' +
+    '#a11yBox{position:relative;display:inline-block;z-index:2147483000;font:16px/1.4 sans-serif;text-align:right;white-space:nowrap}' +
+    '#a11yBox.a11y-float{position:absolute;top:4px;right:8px}' +
+    '#a11yBox.a11y-inhead #a11yHome{display:none}' +
+    '@media (max-width:480px){#a11yBox.a11y-inhead #a11yOpen{font-size:0;min-width:44px;padding:4px 6px;margin:0}#a11yBox.a11y-inhead #a11yOpen::after{content:"Aあ";font-size:17px}#a11yBox button{padding:6px 10px}}' +
     '#a11yBox button{font:700 16px sans-serif;min-height:48px;min-width:48px;padding:8px 14px;margin:3px;border:2px solid #05595e;border-radius:10px;background:#fff;color:#05595e;cursor:pointer}' +
     '#a11yBox button[aria-pressed="true"]{background:#05595e;color:#fff}' +
-    '#a11yMenu{background:#fff;border:2px solid #05595e;border-radius:12px;padding:8px;margin-bottom:6px;max-width:min(330px,92vw);box-shadow:0 4px 16px rgba(0,0,0,.25);color:#111;text-align:left}' +
+    '#a11yMenu{background:#fff;border:2px solid #05595e;border-radius:12px;padding:8px;position:absolute;top:100%;right:0;width:max-content;max-width:min(330px,92vw);white-space:normal;box-shadow:0 4px 16px rgba(0,0,0,.25);color:#111;text-align:left}' +
     '#a11yMenu[hidden]{display:none}' +
     '@media print{#a11yBox{display:none}}';
   document.head.appendChild(css);
@@ -29,7 +32,7 @@
     '<button type="button" id="a11yHome">🏠 一覧に戻る</button>' +
     '<button type="button" id="a11yOpen" aria-expanded="false">見やすさ</button>';
   document.body.appendChild(box);
-  var $ = function (id) { return document.getElementById(id); };
+  var $ = function (id) { return box.querySelector('#' + id); };
 
   function apply() {
     document.body.style.zoom = SIZE[st.size] || 1;
@@ -76,48 +79,42 @@
   });
   apply();
 
-  /* 画面の下に固定されたボタン（下のメニューなど）や、いちばん下の項目に重なるときは、上へよけます */
-  function stuck(el) {
-    for (var e = el; e && e !== document.body && e !== root; e = e.parentElement) {
-      var s = getComputedStyle(e);
-      if (s.position === 'fixed' || s.position === 'sticky') return true;
-      if (/auto|scroll/.test(s.overflowY) && e.scrollHeight > e.clientHeight + 4) return e.scrollTop + e.clientHeight >= e.scrollHeight - 4;
-    }
-    var d = document.scrollingElement;
-    return d.scrollTop + window.innerHeight >= d.scrollHeight - 4;
+  /* ボタンは右上に置く。AI-OSでは見出し（画面を開いている時はその題の行）に入れ、ほかのアプリではページのいちばん上に置く */
+  var basePad = null, timer = 0;
+  function shown(m) { return !m.hidden && m.getClientRects().length; }
+  function setClass(inhead) {
+    if (box.classList.contains('a11y-inhead') !== inhead) box.classList.toggle('a11y-inhead', inhead);
+    if (box.classList.contains('a11y-float') === inhead) box.classList.toggle('a11y-float', !inhead);
   }
   function place() {
-    var menu = document.getElementById('a11yMenu');
-    if (menu && menu.getBoundingClientRect().height) return;
-    box.style.bottom = '10px';
-    for (var n = 0; n < 6; n++) {
-      var top = null;
-      Array.prototype.forEach.call(box.querySelectorAll('button'), function (btn) {
-        var r = btn.getBoundingClientRect();
-        if (!r.width) return;
-        [0.05, 0.5, 0.95].forEach(function (fx) {
-          [0.1, 0.5, 0.9].forEach(function (fy) {
-            var under = document.elementsFromPoint(r.left + r.width * fx, r.top + r.height * fy).filter(function (e) { return !box.contains(e); })[0];
-            var t = under && under.closest('button,a[href],input,select,textarea,label,summary,[onclick]');
-            if (!t || !stuck(t)) return;
-            var y = t.getBoundingClientRect().top;
-            if (top === null || y < top) top = y;
-          });
-        });
-      });
-      if (top === null) return;
-      var b = window.innerHeight - top + 8;
-      if (b > window.innerHeight * 0.45) { box.style.bottom = '10px'; return; }
-      box.style.bottom = b + 'px';
+    var open = Array.prototype.filter.call(document.querySelectorAll('.modal'), shown).pop();
+    var head = open ? open.querySelector('.sheetHead') : document.querySelector('header .tiles');
+    if (head) {
+      if (box.parentNode !== head) head.insertBefore(box, open ? head.lastElementChild : head.firstElementChild);
+      setClass(true);
+      if (basePad !== null) { document.body.style.paddingTop = ''; basePad = null; }
+      return;
     }
+    if (box.parentNode !== document.body) document.body.appendChild(box);
+    setClass(false);
+    if (open) return;
+    if (basePad === null) basePad = parseFloat(getComputedStyle(document.body).paddingTop) || 0;
+    var pad = Math.round(basePad + 62 / (SIZE[st.size] || 1)) + 'px';
+    if (document.body.style.paddingTop !== pad) document.body.style.paddingTop = pad;
   }
-  var timer;
-  function later() { clearTimeout(timer); timer = setTimeout(place, 200); }
-  window.addEventListener('scroll', later, true);
+  /* せまい画面でメニューが左にはみ出すときは、右へずらします */
+  box.querySelector('#a11yOpen').setAttribute('aria-label', '見やすさ');
+  box.querySelector('#a11yOpen').addEventListener('click', function () {
+    setTimeout(function () {
+      var m = box.querySelector('#a11yMenu'); if (m.hidden) return;
+      m.style.right = '0px';
+      var left = m.getBoundingClientRect().left;
+      if (left < 6) m.style.right = (left - 6) + 'px';
+    }, 0);
+  });
+  function later() { clearTimeout(timer); timer = setTimeout(place, 60); }
+  box.addEventListener('click', later);
   window.addEventListener('resize', later);
-  document.addEventListener('click', later, true);
-  new MutationObserver(function (list) {
-    if (list.some(function (m) { return !box.contains(m.target); })) later();
-  }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style', 'hidden'] });
-  later();
+  new MutationObserver(later).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'class', 'style'] });
+  place();
 })();
