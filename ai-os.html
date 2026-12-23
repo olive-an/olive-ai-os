@@ -6147,6 +6147,9 @@ function calAuto(){
     } }catch(e){}
   try{ if(riyouData) riyouData.forEach(u=>{ if(u.limTo)
     out.push({d:u.limTo, x:`👤 ${u.name||''} 受給者証の期限`, lim:1}); }); }catch(e){}
+  // 資格の更新期限（従業員名簿で「次回から合言葉を入れない」にした端末だけに入っています）
+  try{ const q=JSON.parse(localStorage.getItem('aiosQualDueV1')||'null');
+    if(q && Date.now()-q.t < 30*86400000) (q.list||[]).forEach(r=>out.push({d:r.d, x:`🎓 ${r.name||''} ${r.title||''}の更新期限`, lim:1})); }catch(e){}
   return out.filter(o=>/^\d{4}-\d{2}-\d{2}$/.test(o.d));
 }
 function calDayList(ymd, auto){
@@ -6208,7 +6211,8 @@ function calFreeRender(){
       </div>
       <div style="font-size:10.5px; color:var(--sub); margin-top:8px">
         🔐 予定は${aiosThis()}の中だけに保存します（公開ページには出ません）。
-        車検・受給者証・資格の期限は、登録してあるぶんが自動でならびます。</div>
+        車検・受給者証の期限は、登録してあるぶんが自動でならびます。<br>
+    資格の更新期限は、従業員名簿で「次回から合言葉を入れない」にして開いた端末だけに並びます。</div>
     </div>`;
   const move=n=>{ let m=calCurM+n, y=calCurY; if(m<0){m=11;y--;} if(m>11){m=0;y++;} calCurM=m; calCurY=y; calFreeRender(); };
   document.getElementById('calPrev').addEventListener('click', ()=>move(-1));

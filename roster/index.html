@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<meta name="app-ver" content="2026-11-16d">
+<meta name="app-ver" content="2026-12-23a">
 <meta http-equiv="Cache-Control" content="no-cache">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
@@ -244,12 +244,12 @@ const keep = {
     try{
       const o = JSON.parse(localStorage.getItem(REMEMBER_KEY) || "null");
       if (!o || !o.p) return "";
-      if (Date.now() - o.t > REMEMBER_DAYS * 86400000){ localStorage.removeItem(REMEMBER_KEY); return ""; }
+      if (Date.now() - o.t > REMEMBER_DAYS * 86400000){ localStorage.removeItem(REMEMBER_KEY); localStorage.removeItem('aiosQualDueV1'); return ""; }
       return o.p;
     }catch(e){ return ""; }
   },
   set(p){ try{ localStorage.setItem(REMEMBER_KEY, JSON.stringify({ p: p, t: Date.now() })); }catch(e){} },
-  del(){ try{ localStorage.removeItem(REMEMBER_KEY); }catch(e){} }
+  del(){ try{ localStorage.removeItem(REMEMBER_KEY); localStorage.removeItem('aiosQualDueV1'); }catch(e){} }
 };
 const TIMEOUT_MS = 20000;
 
@@ -344,11 +344,28 @@ async function openRoster(pass, silent, remember){
   }
 }
 
+/* ---------- AI-OSのカレンダーに出す、資格の更新期限 ----------
+   「この端末では次回から合言葉を入れない」にした端末だけに、氏名・資格名・更新日を残します。
+   それ以外の端末には残しません。「閉じる」を押したときと、30日使わないときは消えます。 */
+function syncDue(){
+  try{
+    if (demo || !keep.get()) { localStorage.removeItem("aiosQualDueV1"); return; }
+    const two = (n) => ("0" + n).slice(-2), latest = {};
+    DATA.active.forEach((p) => qualsOf(p).forEach((q) => {
+      const d = parseDate(q.renew); if (!d) return;
+      const ymd = d.getFullYear() + "-" + two(d.getMonth() + 1) + "-" + two(d.getDate());
+      const k = nameKey(p.name) + "|" + q.title;
+      if (!latest[k] || latest[k].d < ymd) latest[k] = { d: ymd, name: p.name, title: q.title };
+    }));
+    localStorage.setItem("aiosQualDueV1", JSON.stringify({ t: Date.now(), list: Object.values(latest) }));
+  }catch(e){}
+}
+
 /* ---------- 画面切り替え ---------- */
 function showApp(){
   $("login").classList.add("hidden"); $("app").classList.remove("hidden");
   $("demoBar").classList.toggle("hidden", !demo);
-  fillFilters(); render();
+  fillFilters(); render(); syncDue();
 }
 function showLogin(){
   $("app").classList.add("hidden"); $("login").classList.remove("hidden");
@@ -692,7 +709,7 @@ function todayYmd(){
 async function reloadData(){
   const res = await fetchRoster(store.get(PASS_KEY) || "");
   if (!res || !res.ok) throw new Error((res && res.error) || "名簿を読み込めませんでした。右上の「更新」を押してください。");
-  DATA = pickData(res); fillFilters(); render();
+  DATA = pickData(res); fillFilters(); render(); syncDue();
 }
 
 function renderActions(box, p){
