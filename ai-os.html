@@ -6034,7 +6034,7 @@ function calLabel(v){
 }
 function calRender(){
   const b=document.getElementById('calBody'); if(!b) return;
-  if(calKind()!=='google') return calFreeRender();
+  return calFreeRender();   // 開いたら、いつもそのままカレンダーを出します（ログインや設定の画面は出しません）
   const cur=calGet(), md=calMode(), src=cur?calEmbedSrc(cur, md):'';
   const btn=(k,lbl)=>`<button class="wpBtn${md===k?' on':''}" data-cmode="${k}">${lbl}</button>`;
   if(src){
@@ -6192,7 +6192,6 @@ function calFreeRender(){
       <button class="wpBtn" id="calToday">今日</button>
       <button class="wpBtn" id="calPrint">🖨 この月を印刷</button>
       <span style="flex:1"></span>
-      <button class="wpBtn" id="calToG">🔗 Googleカレンダーを使う</button>
     </div>
     <div class="cg">${wd.map((w,i)=>`<div class="cw${i===0?' sun':''}${i===6?' sat':''}">${w}</div>`).join('')}</div>
     <div class="cg" id="calGrid" style="margin-top:4px">${cells}</div>
@@ -6220,7 +6219,6 @@ function calFreeRender(){
   document.getElementById('calToday').addEventListener('click', ()=>{
     const t=new Date(); calCurY=t.getFullYear(); calCurM=t.getMonth(); calSel=calYmd(t); calFreeRender(); });
   document.getElementById('calPrint').addEventListener('click', calPrintMonth);
-  document.getElementById('calToG').addEventListener('click', ()=>{ calSetKind('google'); calRender(); });
   b.querySelectorAll('[data-day]').forEach(el=>el.addEventListener('click', ()=>{
     calSel=el.dataset.day;
     const d=new Date(calSel+'T00:00:00');
