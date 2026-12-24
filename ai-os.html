@@ -15,6 +15,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>おりーぶ庵 AI-OS</title>
+<script>
+/* 印刷した紙の上に「おりーぶ庵 AI-OS」を出さないように、印刷の間だけ題名を空にします */
+(function(){
+  var keep = null;
+  addEventListener('beforeprint', function(){ if(keep===null){ keep = document.title; document.title = '\u00a0'; } });
+  addEventListener('afterprint', function(){ if(keep!==null){ document.title = keep; keep = null; } });
+})();
+</script>
 <!-- アプリアイコン（パソコンのタブ／スマホのホーム画面） -->
 <link rel="icon" href="./favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png">
