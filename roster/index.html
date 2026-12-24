@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<meta name="app-ver" content="2026-12-23a">
+<meta name="app-ver" content="2026-12-24a">
 <meta http-equiv="Cache-Control" content="no-cache">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
@@ -23,8 +23,8 @@
 -->
 <style>
 :root{
-  --green:#2e7d32; --green-d:#1b5e20; --green-l:#e8f5e9;
-  --ink:#1f2a24; --sub:#5f6b64; --line:#dfe5e1; --bg:#f4f6f4; --card:#fff;
+  --green:#54702b; --green-d:#3f5421; --green-l:#ecf1e1;
+  --ink:#1b2113; --sub:#4b5443; --line:#d8ddcf; --bg:#f5f6f2; --card:#fff;
   --warn:#c62828; --warn-l:#fdecea;
 }
 *{box-sizing:border-box}
@@ -176,6 +176,14 @@ dl{margin:14px 0 0}
 .pdf-bar b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pdf-bar a{color:var(--green-d);font-weight:700;font-size:14px;white-space:nowrap}
 #pdfFrame{flex:1;width:100%;border:0}
+/* ALL80-005：読みやすい大きさ・押しやすい大きさ */
+.login-box p,.login-box label,.msg{font-size:16px}.remember-note,.note{font-size:14px}.login-box input[type=password],.login-box input[type=text]{min-height:52px;font-size:20px}
+.btn{min-height:52px;font-size:18px}.hbtn{min-height:44px;font-size:16px}.tab{min-height:48px;font-size:16px}.count{font-size:15px}
+.item{min-height:76px}.item .nm{font-size:19px}.item .no,.item .kana,.item .meta{font-size:14px}.row dt{font-size:15px}.x{width:48px;height:48px}.q-btn,.q-chip{min-height:48px;font-size:16px}.q-dates,.q-note,.q-form label{font-size:15px}
+.kbd-toggle{min-height:44px;font-size:16px}
+.help{margin-top:14px;border-top:1px solid var(--line)}.help summary{min-height:48px;display:flex;align-items:center;font-weight:700;color:var(--green-d);cursor:pointer}.help ol{margin:0;padding-left:1.4em;font-size:16px;line-height:1.7}.help li{margin-bottom:6px}
+.shared{margin:8px 0 0 32px;font-size:15px;font-weight:700;color:#8a4a00}
+#a11yBox button{border-color:var(--green-d)!important;color:var(--green-d)!important}#a11yBox button[aria-pressed=true]{background:var(--green-d)!important;color:#fff!important}
 </style>
 </head>
 <body>
@@ -188,9 +196,15 @@ dl{margin:14px 0 0}
     <input id="pass" type="password" inputmode="numeric" autocomplete="current-password" enterkeyhint="go" required>
     <button class="kbd-toggle" id="kbdToggle" type="button">文字のキーボードに切り替える</button>
     <label class="remember"><input type="checkbox" id="rememberChk"><span>この端末では、次回から合言葉を入れない</span></label>
+    <div class="shared">ホームの共用タブレットでは、チェックしないでください</div>
     <div class="remember-note">自分専用の端末だけに、してください。合言葉は、この端末の中に、そのまま保存されます。30日使わないと、忘れます。「閉じる」を押しても、忘れます。</div>
     <button class="btn btn-pri" id="loginBtn" type="submit">開く</button>
     <div class="msg" id="loginMsg" role="alert"></div>
+    <details class="help" id="loginHelp"><summary>開けないとき</summary><ol>
+      <li>「合言葉が違います」と出るときは、大文字・小文字と、数字のキーボードかどうかを確かめる</li>
+      <li>「通信できませんでした」と出るときは、電波を確かめて、このページを開き直す</li>
+      <li>それでも開けないときは、岩久保に連絡する。合言葉は、LINEやメールで送り合わない</li>
+      <li>管理者：合言葉を忘れたときは、手順書「従業員名簿アプリGAS」の「運用のメモ」を見て、新しく決め直す</li></ol></details>
     <div class="note">名簿の中身はこのページには入っていません。合言葉が合ったときだけ、Googleスプレッドシートから受け取ります。個人番号は受け取りません。<br><span id="verLogin"></span></div>
   </form>
 </section>
@@ -338,7 +352,7 @@ async function openRoster(pass, silent, remember){
     if (e.auth) keep.del();          // 合言葉が合わなかったら、覚えていたものも消す（通信のエラーのときは、消さない）
     $("rememberChk").checked = !!keep.get();
     if (silent) { showLogin(); $("loginMsg").textContent = e.auth ? "合言葉が変わったようです。もう一度、入れてください。" : "通信できませんでした。電波を確認して、このページを開き直してください。"; }
-    else { $("loginMsg").textContent = e.message; }
+    else { $("loginMsg").textContent = e.message; $("loginHelp").open = true; }
   }finally{
     btn.disabled = false;
   }
