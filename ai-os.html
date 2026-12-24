@@ -1059,15 +1059,15 @@
      ・既存の決まりはそのまま。色と並べ方だけを変えています
      =========================================================== */
   :root{
-    --bg:#F4F7FA; --paper:#FFFFFF; --ink:#111827; --sub:#475569;
-    --title:#076E74; --head-bg:#DCEEEF;
-    --navy:#087C83; --navy-l:#087C83; --navy-p:#DCEEEF; --navy-p2:#C9E6E8;
-    --olive:#087C83; --olive-d:#076E74; --olive-l:#DCEEEF; --sea:#087C83;
-    --line:#D5DEE8; --line-s:#AEBDCD;
+    --bg:#F5F6F2; --paper:#FFFFFF; --ink:#1B2113; --sub:#4B5443;
+    --title:#3F5421; --head-bg:#ECF1E1;
+    --navy:#54702B; --navy-l:#54702B; --navy-p:#ECF1E1; --navy-p2:#DCE6C8;
+    --olive:#54702B; --olive-d:#3F5421; --olive-l:#ECF1E1; --sea:#54702B;
+    --line:#D8DDCF; --line-s:#B4BDA5;
     --st-over:#B42318; --st-wait:#92400E; --st-done:#176B55;
   }
   /* ヘッダー（濃い青緑・白文字） */
-  header{ background:#087C83; border-bottom:0 }
+  header{ background:#54702B; border-bottom:0 }
   header .logo{ color:#fff }
   header .logo:hover, header .logo:active{ background:rgba(255,255,255,.14) }
   header .tag{ background:rgba(255,255,255,.2); color:#fff }
@@ -1189,6 +1189,22 @@
     .bizBtn .bn{ font-size:14px }
   }
 
+  /* ALL80-001：仕事ごとの表示・読みやすい大きさ・押しやすい大きさ */
+  .bizPanel .bizHead{ display:flex; align-items:center; justify-content:space-between; gap:8px }
+  .jobBtn{ min-height:44px; padding:0 14px; border:1px solid var(--navy); border-radius:8px; background:#fff; color:var(--title); font:inherit; font-size:15px; font-weight:700; cursor:pointer }
+  .jobBtn[hidden],#jobPick[hidden],.bizPanel .bizTabs[hidden]{ display:none !important }
+  #jobPick{ padding:12px 14px 14px; background:var(--head-bg); border-bottom:1px solid var(--line) } #jobPick p{ margin:0 0 8px; font-size:16px; font-weight:700 }
+  #jobPick>div{ display:grid; grid-template-columns:repeat(auto-fit,minmax(145px,1fr)); gap:8px }
+  #jobPick button{ min-height:64px; padding:8px 12px; text-align:left; border:2px solid var(--line-s); border-radius:10px; background:#fff; color:var(--ink); font:inherit; cursor:pointer }
+  #jobPick button[aria-pressed=true]{ border-color:var(--title); background:var(--title); color:#fff } #jobPick b{ display:block; font-size:18px } #jobPick small{ font-size:14px }
+  body[data-job=sewa] .jobAdm, body[data-job=koubou] .jobAdm, body[data-job=sewa] #statRow, body[data-job=koubou] #statRow, body[data-job=sewa] #nBadge, body[data-job=koubou] #nBadge{ display:none !important }
+  .bizPanel .bizBtn .bd{ font-size:14px !important } .bizPanel .bizBtn .bn{ font-size:17px !important } #bizRole{ padding:0 14px 10px; font-size:14px } #bizRole:empty{ display:none }
+  .stBadge{ font-size:13px !important }
+  body[data-job=sewa] .bizGrid, body[data-job=koubou] .bizGrid{ grid-template-columns:repeat(auto-fit,minmax(260px,1fr)) !important }
+  body[data-job=sewa] .bizBtn, body[data-job=koubou] .bizBtn{ flex-direction:row !important; justify-content:flex-start !important; min-height:88px !important; padding:12px 16px !important; gap:16px !important }
+  body[data-job=sewa] .bizBtn .bn, body[data-job=koubou] .bizBtn .bn{ font-size:20px !important; text-align:left !important } body[data-job=sewa] .bizBtn .bd, body[data-job=koubou] .bizBtn .bd{ text-align:left !important; font-size:15px !important }
+  body[data-job=sewa] #appPickBtn, body[data-job=koubou] #appPickBtn{ display:none !important }
+  #a11yBox button{ border-color:var(--title) !important; color:var(--title) !important } #a11yBox button[aria-pressed=true]{ background:var(--title) !important; color:#fff !important }
   .bizSec{ grid-column:1/-1; font-weight:800; font-size:15px; padding:8px 2px 0; text-align:left }
   /* ===== No.022 見やすさの改善（試作 n21） =====
      ・タイルに説明を1行（2行まで）
@@ -1290,7 +1306,35 @@
 
       <!-- 本体：今日みておきたいこと／さいきん使ったもの -->
       <main class="listcol">
-        <div class="rinenBar">
+        <div class="listtop">
+          <input id="homeSearch" type="search" placeholder="さがす（例：車検、シフト、受給者証）" autocomplete="off">
+          <button class="calBtn" id="homeCal" title="カレンダーを見る"><span>🗓</span><b>カレンダー</b></button>
+        </div>
+        <div class="listinner">
+          <div class="colwrap">
+            <div class="colmain">
+
+              <!-- 業務メニュー（大きなボタンで選ぶ） -->
+              <div class="bizPanel">
+                <div class="bizHead"><span id="jobTtl">業務メニュー</span><button type="button" id="jobBtn" class="jobBtn" hidden></button></div>
+                <div id="jobPick" hidden></div>
+                <div class="bizTabsWrap"><div class="bizTabs" id="bizTabs" role="tablist" aria-label="業務の分類（横にスクロールできます）"></div></div>
+                <div class="bizGrid" id="bizGrid"></div>
+                <div id="bizRole" role="note"></div>
+              </div>
+
+              <!-- 中央上部：対応待ち件数・期限の近い業務 -->
+              <div class="statRow" id="statRow"></div>
+
+              <h2 class="hd jobAdm">今日みておきたいこと</h2>
+              <p class="hdsub jobAdm">期限が近いもの・まだ手がついていないものを、上から順に出します。</p>
+              <div id="todayList" class="jobAdm"></div>
+              <h2 class="hd" style="margin-top:22px">さいきん使ったもの</h2>
+              <div id="recentList"></div>
+              <h2 class="hd" style="margin-top:22px">📥 完成トレイ</h2>
+              <div class="tray" id="tray"><div style="font-size:12px;color:var(--sub)">まだ成果物はありません</div></div>
+
+              <div class="rinenBar">
           <span class="rt">📖 今日の行動指針</span>
           <b id="rinenToday"></b>
           <span class="rs">2026年標語「温かい瞬間を作る」</span>
@@ -1298,34 +1342,7 @@
           <a class="wpBtn" href="rinen.html">📖 <span class="wLong">手帳をめくって読む</span><span class="wShort">手帳</span></a>
           <button class="wpBtn" id="rinenOpen">📝 <span class="wLong">テキスト版</span><span class="wShort">文字</span></button>
         </div>
-        <div class="listtop">
-          <input id="homeSearch" type="search" placeholder="さがす（例：車検、シフト、受給者証）" autocomplete="off">
-          <button class="calBtn" id="homeCal" title="カレンダーを見る"><span>🗓</span><b>カレンダー</b></button>
-        </div>
-        <div class="listinner">
-          <div id="instBox"></div>
-          <div class="colwrap">
-            <div class="colmain">
-
-              <!-- 中央上部：対応待ち件数・期限の近い業務 -->
-              <div class="statRow" id="statRow"></div>
-
-              <!-- 業務メニュー（大きなボタンで選ぶ） -->
-              <div class="bizPanel">
-                <div class="bizHead">業務メニュー</div>
-                <div class="bizTabsWrap"><div class="bizTabs" id="bizTabs" role="tablist" aria-label="業務の分類（横にスクロールできます）"></div></div>
-                <div id="bizRole" role="note"></div>
-                <div class="bizGrid" id="bizGrid"></div>
-              </div>
-
-              <h2 class="hd">今日みておきたいこと</h2>
-              <p class="hdsub">期限が近いもの・まだ手がついていないものを、上から順に出します。</p>
-              <div id="todayList"></div>
-              <h2 class="hd" style="margin-top:22px">さいきん使ったもの</h2>
-              <div id="recentList"></div>
-              <h2 class="hd" style="margin-top:22px">📥 完成トレイ</h2>
-              <div class="tray" id="tray"><div style="font-size:12px;color:var(--sub)">まだ成果物はありません</div></div>
-
+              <div id="instBox"></div>
               <!-- 下部：法人のお知らせ -->
               <h2 class="hd" style="margin-top:22px">📢 法人のお知らせ</h2>
               <div id="osBox"></div>
@@ -1739,6 +1756,7 @@ const AI_ICON = (()=>{
   };
 })();
 // タイルの中身を作る（イラストが無いものは、これまでどおり絵文字）
+if(!AI_ICON['希望']) AI_ICON['希望']=AI_ICON['シフト'];
 function aiTileHtml(key, fallback){
   const ic = AI_ICON[key];
   if(!ic) return `<span class="tileEmoji">${fallback||''}</span>`;
@@ -1746,7 +1764,7 @@ function aiTileHtml(key, fallback){
 }
 /* アイコンの下地は、ぜんぶ濃紺にそろえます。
    （もとの色にもどしたいときは、この1行を ic.bg を返す形にもどすだけです） */
-const AI_TILE_NAVY = '#22406b';
+const AI_TILE_NAVY = '#4C6427';
 function aiTileBg(key){ const ic=AI_ICON[key]; return ic ? AI_TILE_NAVY : ''; }
 
 // 従業員名簿は、名簿アプリ（別ページ）に集約した。人事・労務のボタンは、そこへ直接ひらく。
@@ -6329,7 +6347,7 @@ function openCalPanel(){
 /* この画面の版（直したときに書きかえます）
    ★iPad・携帯のブラウザは古い画面をしまいこむことがあるので、
      「🔄 最新にする」でキャッシュを通さずに読み直せるようにしています。 */
-const AIOS_VER = '2026-12-23 本番';
+const AIOS_VER = '2026-12-24 ALL80';
 // ホーム画面のアイコンから開いているか（＝アプリとして使っているか）
 const aiosApp = ()=> (window.matchMedia && matchMedia('(display-mode: standalone)').matches)
                    || navigator.standalone === true;
@@ -8438,7 +8456,8 @@ const HOME_MENU = [
     {k:'食事',   n:'食事・宿泊実績', st:'trial', own:true, d:'宿泊・朝食・夕食の記録、ポチパス照合、Excel書き込み。職員IDとPIN（管理者は認証アプリの6けたも）で開きます', fn:()=>openExtApp(MEAL_OWNER_URL,'olive-meal'), lv:'admin'},
   ]},
   {g:'シフト管理', items:[
-    {k:'シフト', n:'シフト',      st:'live', d:'シフト希望の集計・Excel反映',     fn:()=>openShiftPanel(), lv:'all'},
+    {k:'希望',   n:'シフト希望を出す', st:'live', d:'毎月の希望を入れて送る', fn:()=>openExtApp(SH_FORM_URL,'olive-anshift'), lv:'all'},
+    {k:'シフト', n:'シフト',      tn:'シフト集計', d:'集まった希望をExcelへ',     fn:()=>openShiftPanel(), lv:'all'},
   ]},
   {g:'書類管理', items:[
     {k:'会社',   n:'会社書類',    d:'履歴事項全部証明書・決算書のPDF',  fn:()=>openKaishaPanel(), lv:'honbu'},
@@ -8479,10 +8498,10 @@ const HOME_MENU = [
 ];
 
 // よく使うもの（はじめに出すタブ）
-const HOME_FAV = ['行政','監査','利用者','人事','車両','シフト','勤怠','食事','工程','マニュアル'];
+const HOME_FAV = ['行政','監査','利用者','人事','車両','シフト','勤怠','工程','食事','希望','マニュアル'];
 /* 上のタブは5つにまとめます（入口は減らしていません。2026-12-23） */
 const HOME_TABS = [
-  ['毎日の記録', ['勤怠','食事','シフト']],
+  ['毎日の記録', ['希望','勤怠','シフト','食事']],
   ['人・車',     ['利用者','人事','車両','看護']],
   ['申請・監査', ['行政','監査','経理','請求']],
   ['書類',       ['会社','書類棚','会議室','写真','プリンター','名刺','文書']],
@@ -8491,6 +8510,33 @@ const HOME_TABS = [
 const homeTabOf = k => (HOME_TABS.find(t=>t[1].includes(k))||['工房・設定'])[0];
 const HOME_ALL = HOME_MENU.reduce((a,g)=>a.concat(g.items.map(i=>Object.assign({g:g.g}, i, {tab:homeTabOf(i.k)}))), []);
 const homeItem = k => HOME_ALL.find(i=>i.k===k);
+
+/* 仕事ごとの表示（ALL80-001・2026-12-24）
+   ・この端末で、よく使う業務だけを大きく出すための切り替えです。見た目だけで、守りではありません
+     （データの守りは、各アプリの合言葉・PINと、権限確認のサーバーで行います）
+   ・選ぶまでは、今までと同じく全部を出します。いつでも変えられます */
+const JOB_KEY='aiosJobV1';
+const JOBS={
+  sewa:  {n:'世話人',       d:'シフト希望・打刻', keys:['希望','勤怠','書類棚','マニュアル']},
+  koubou:{n:'工房スタッフ', d:'今日の作業・打刻', keys:['工程','勤怠','希望','マニュアル']},
+  kanri: {n:'管理者',       d:'監査・利用者・車両', keys:['監査','利用者','車両','シフト','勤怠','人事','行政','工程','会議室','書類棚','写真','希望','マニュアル']},
+  soumu: {n:'総務',         d:'すべての業務', keys:null}
+};
+let jobPicking=false;
+function jobGet(){ let j=''; try{ j=localStorage.getItem(JOB_KEY)||''; }catch(e){} return JOBS[j]?j:''; }
+function jobSet(j){ try{ j?localStorage.setItem(JOB_KEY,j):localStorage.removeItem(JOB_KEY); }catch(e){} jobPicking=false; bizTab='よく使う'; homeQ=''; const q=document.getElementById('homeSearch'); if(q) q.value=''; homeRender(); }
+function jobSees(i){ const j=JOBS[jobGet()]; return !j || !j.keys || j.keys.includes(i&&i.k); }
+const jobStaff=()=>['sewa','koubou'].includes(jobGet());
+function homeShow(i){ return aiosCanSee(i) && jobSees(i); }
+function jobRender(){
+  const j=jobGet(), b=document.getElementById('jobBtn'), box=document.getElementById('jobPick'), t=document.getElementById('jobTtl'); if(!b||!box) return;
+  document.body.dataset.job=j||'none';
+  t.textContent = j ? JOBS[j].n+'の業務' : '業務メニュー';
+  b.hidden=!j; b.textContent='仕事を変える'; b.onclick=()=>{ jobPicking=!jobPicking; jobRender(); };
+  const open=!j||jobPicking; box.hidden=!open; if(!open) return;
+  box.innerHTML='<p>この端末を使う人の仕事を選ぶと、使う業務だけが出ます。</p><div>'+Object.keys(JOBS).map(k=>`<button type="button" data-job="${k}" aria-pressed="${k===j}"><b>${JOBS[k].n}</b><small>${JOBS[k].d}</small></button>`).join('')+'</div>';
+  box.querySelectorAll('[data-job]').forEach(x=>x.onclick=()=>jobSet(x.dataset.job));
+}
 
 /* さいきん使ったもの（この端末にだけ覚えます） */
 const HOME_RECENT='aiosRecentV1';
@@ -8598,7 +8644,7 @@ function openAppPicker(){
 function bizRender(hit){
   const tabs=document.getElementById('bizTabs'), grid=document.getElementById('bizGrid');
   if(!tabs || !grid) return;
-  const names=['よく使う', ...HOME_TABS.map(t=>t[0]).filter(n=>HOME_ALL.some(i=>i.tab===n&&aiosCanSee(i))), 'ぜんぶ'];
+  const names=['よく使う', ...HOME_TABS.map(t=>t[0]).filter(n=>HOME_ALL.some(i=>i.tab===n&&homeShow(i))), 'ぜんぶ'];
   if(!names.includes(bizTab)) bizTab='よく使う';
   const short={};
   tabs.innerHTML = names.map(n=>
@@ -8609,16 +8655,17 @@ function bizRender(hit){
     bizTab=b.dataset.biz; homeRender(); }));
   const onT=tabs.querySelector('button.on'); if(onT && tabs.scrollWidth>tabs.clientWidth){ tabs.scrollLeft=Math.max(0,onT.offsetLeft-tabs.clientWidth/2+onT.offsetWidth/2); }
   // 使える画面だけを出します（まだの画面は「ぜんぶ」のときだけ出します）
-  const items = HOME_ALL.filter(i=> aiosCanSee(i) && (
-      bizTab==='ぜんぶ' ? true :
-      bizTab==='よく使う' ? HOME_FAV.includes(i.k) : i.tab===bizTab)
+  tabs.hidden=jobStaff(); jobRender(); const jk=(JOBS[jobGet()]||{}).keys;
+  const items = HOME_ALL.filter(i=> homeShow(i) && (
+      bizTab==='ぜんぶ' || jobStaff() ? true :
+      bizTab==='よく使う' ? (jk||HOME_FAV).includes(i.k) : i.tab===bizTab)
     && (bizTab==='ぜんぶ' || i.fn) && hit(i) && (homeQ || !appHidden().has(i.k)))
-    .sort((a,b)=> bizTab==='よく使う' ? HOME_FAV.indexOf(a.k)-HOME_FAV.indexOf(b.k) : HOME_TABS.findIndex(t=>t[0]===a.tab)-HOME_TABS.findIndex(t=>t[0]===b.tab));
+    .sort((a,b)=> bizTab==='よく使う' || jobStaff() ? (jk||HOME_FAV).indexOf(a.k)-(jk||HOME_FAV).indexOf(b.k) : HOME_TABS.findIndex(t=>t[0]===a.tab)-HOME_TABS.findIndex(t=>t[0]===b.tab));
   appPickButton(grid);
-  const soonN = HOME_ALL.filter(i=>!i.fn && aiosCanSee(i)).length;
+  const soonN = HOME_ALL.filter(i=>!i.fn && homeShow(i)).length;
   const roleNote=document.getElementById('bizRole');
   if(roleNote){ const r=aiosRole(), canN=HOME_ALL.filter(i=>i.fn&&aiosCanSee(i)).length;
-    if(!aiosRoleLimitOn()){ roleNote.innerHTML='すべての業務を表示しています（権限ごとの出し分けは、権限確認のしくみを設置したあとに始めます）'; document.body.dataset.role='all'; } else {
+    if(!aiosRoleLimitOn()){ roleNote.innerHTML = jobGet() && JOBS[jobGet()].keys ? '使う業務だけを出しています。ほかの業務は「仕事を変える」から。' : ''; document.body.dataset.role='all'; } else {
     roleNote.innerHTML=`いまの権限：<b>${r}</b>（使える業務 ${canN}）　${({'一般職員':'日々の業務だけを表示しています','本部事務':'人事・行政・監査なども表示しています','管理者':'すべての業務を表示しています'})[r]||''}${r==='一般職員'?'':'　<button type="button" class="bizRoleBtn" onclick="openRolePanel()">権限を切り替える</button>'}`;
     document.body.dataset.role = aiosRoleLimitOn() ? r : 'all'; } }
   let tabHead='';
@@ -8626,20 +8673,20 @@ function bizRender(hit){
   grid.innerHTML = (items.length ? items.map(i=>
     `${bizTab==='ぜんぶ'&&i.tab!==tabHead?(tabHead=i.tab,`<div class="bizSec">${i.tab}</div>`):''}<button class="bizBtn${i.fn?'':' soon'}${homeCur===i.k?' cur':''}" ${i.fn?`data-open="${i.k}"`:'disabled aria-disabled="true"'} title="${hkEsc(i.d)}">
       <span class="bi" style="background:${i.fn?aiTileBg(i.k):'#cfd6db'}">${aiTileHtml(i.k,'')}</span>
-      <span class="bn">${i.tn||i.n}${i.st==='live'?'<span class="stBadge live">稼働中</span>':i.st==='trial'?'<span class="stBadge">試験運用</span>':i.st==='dev'?'<span class="stBadge dev">開発中</span>':i.st==='unknown'?'<span class="stBadge gray">運用状況未確認</span>':''}${i.own?'<span class="stBadge own">岩久保専用</span>':''}<span class="bd">${hkEsc(bizShort(i.d))}</span></span>
+      <span class="bn">${i.tn||i.n}${i.st==='live'?'<span class="stBadge live">稼働中</span>':i.st==='trial'?'<span class="stBadge">試験運用</span>':i.st==='dev'?'<span class="stBadge dev">開発中</span>':i.st==='unknown'?'<span class="stBadge gray">確認中</span>':''}${i.own?'<span class="stBadge own">岩久保専用</span>':''}<span class="bd">${hkEsc(bizShort(i.d))}</span></span>
       <span class="bg">${i.fn?'›':'準備中'}</span></button>`).join('')
     : '<div class="bizEmpty">見つかりませんでした。</div>')
     + (bizTab==='ぜんぶ'||!soonN ? ''
-       : `<div class="bizEmpty">※ 準備中の${soonN}つ（${HOME_ALL.filter(i=>!i.fn && aiosCanSee(i)).map(i=>i.n).join('・')}）は、「ぜんぶ」でご覧になれます。</div>`);
+       : `<div class="bizEmpty">※ 準備中の${soonN}つ（${HOME_ALL.filter(i=>!i.fn && homeShow(i)).map(i=>i.n).join('・')}）は、「ぜんぶ」でご覧になれます。</div>`);
 }
 function homeRender(){
   if(!document.getElementById('bizGrid')) return;
   const hit = i => !homeQ || (i.n+(i.tn||'')+i.d+i.g+i.tab).toLowerCase().includes(homeQ.toLowerCase());
-  if(homeQ) bizTab='ぜんぶ';          // さがすときは、ぜんぶの中から
+  if(homeQ && !jobStaff()) bizTab='ぜんぶ';          // さがすときは、ぜんぶの中から
   bizRender(hit);
 
   const today = homeToday().filter(x=>{ const i=homeItem(x.k)||{};
-    if(!aiosCanSee(i)) return false;
+    if(!homeShow(i)) return false;
     return !homeQ || (x.t+x.s+(x.sub||'')+i.n).toLowerCase().includes(homeQ.toLowerCase()); });
   document.getElementById('todayList').innerHTML =
     today.length ? today.map(homeRowHtml).join('')
@@ -8647,7 +8694,7 @@ function homeRender(){
 
   try{ aiosTopRender(today); }catch(e){}
 
-  const rec = homeRecent().map(homeItem).filter(Boolean).filter(aiosCanSee).filter(hit);
+  const rec = homeRecent().map(homeItem).filter(Boolean).filter(homeShow).filter(hit);
   document.getElementById('recentList').innerHTML =
     rec.length ? rec.map(i=>`<div class="hrow" data-open="${i.k}">
         <span class="hnd" style="background:${aiTileBg(i.k)}">${aiTileHtml(i.k,'')}</span>
