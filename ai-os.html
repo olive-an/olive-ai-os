@@ -8220,7 +8220,7 @@ function xfShow(box, x, wide){ box.innerHTML=x.html; const w=(box.clientWidth||3
 function xfPrint(x){
   document.querySelectorAll('#xfPrintTmp,#xfPrintCss').forEach(e=>e.remove());
   const mm=96/25.4, pw=(x.land?270:188)*mm, ph=(x.land?180:266)*mm, k=Math.min(pw/x.W, ph/x.H);
-  const st=document.createElement('style'); st.id='xfPrintCss'; st.textContent=`@page{size:A4 ${x.land?'landscape':'portrait'};margin:10mm} @media print{ html,body{height:auto!important;min-height:0!important;overflow:visible!important;margin:0!important;padding:0!important;background:#fff!important} body>*:not(#xfPrintTmp){display:none!important} #xfPrintTmp{position:static!important;width:auto!important} }`;
+  const st=document.createElement('style'); st.id='xfPrintCss'; st.textContent=`@page{size:A4 ${x.land?'landscape':'portrait'};margin:10mm; @top-left{content:" "} @top-center{content:" "} @top-right{content:" "} @bottom-left{content:" "} @bottom-center{content:" "} @bottom-right{content:" "}} @media print{ html,body{height:auto!important;min-height:0!important;overflow:visible!important;margin:0!important;padding:0!important;background:#fff!important} body>*:not(#xfPrintTmp){display:none!important} #xfPrintTmp{position:static!important;width:auto!important} }`;
   const d=document.createElement('div'); d.id='xfPrintTmp'; d.className='aiosPrintArea xfBox'; d.style.setProperty('--k',k+'px'); d.innerHTML=x.html; d.firstElementChild.style.margin='0 auto';
   document.head.appendChild(st); document.body.appendChild(d); xfFit(d);
   const clean=()=>{ st.remove(); d.remove(); window.removeEventListener('afterprint',clean); }; window.addEventListener('afterprint',clean);
