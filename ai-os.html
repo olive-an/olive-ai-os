@@ -23,6 +23,8 @@
   addEventListener('afterprint', function(){ if(keep!==null){ document.title = keep; keep = null; } });
 })();
 </script>
+<!-- 印刷した紙に、ブラウザが付ける日付・題名・アドレスを出さない（ページ番号だけ残す） -->
+<style>@page{ @top-left{content:" "} @top-center{content:" "} @top-right{content:" "} @bottom-left{content:" "} @bottom-right{content:counter(page) " / " counter(pages)} }</style>
 <!-- アプリアイコン（パソコンのタブ／スマホのホーム画面） -->
 <link rel="icon" href="./favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png">
@@ -3275,7 +3277,7 @@ document.getElementById('hkDl').addEventListener('click', async ()=>{
   const full = `<!doctype html><html lang="ja"><head><meta charset="utf-8">
 <title>変更届出書（下書き）</title>
 <style>
-  @page{ size:A4; margin:18mm }
+  @page{ size:A4; margin:18mm; @top-left{content:" "} @top-center{content:" "} @top-right{content:" "} @bottom-left{content:" "} @bottom-right{content:counter(page) " / " counter(pages)} }
   body{ font-family:"Yu Mincho","Hiragino Mincho ProN","MS Mincho",serif; color:#111; line-height:1.8; font-size:12pt }
   h2.dtitle{ text-align:center; font-size:20pt; letter-spacing:10px; margin:0 0 18px }
   .dmeta{ display:flex; justify-content:flex-end; font-size:11pt; margin-bottom:6px }
