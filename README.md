@@ -21,5 +21,7 @@ AI社員が働く会社画面。障害福祉サービス事業（共同生活援
 
 - `ai-os.html` … 1ファイル完結のアプリ本体（外部ライブラリ：SheetJS＝読取専用・JSZip）
 - `CLAUDE.md` … 開発ルール（元フォーマット完全維持ほか）
+- `notify.js` … ホーム画面に入れたアプリの通知とアイコンの数字（AI-OS・従業員名簿で使用。車両アプリ olive-sharyou にも同じものがあるので、直すときは両方そろえる）。
+  通知の文には利用者・職員の名前を入れない（ロック画面に出るため）。
 
 ※シフト希望フォーム本番は別リポジトリ [`olive-an/olive-anshift`](https://github.com/olive-an/olive-anshift)。

@@ -41,6 +41,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <!-- Word(.docx)差し込み用の ZIP ライブラリ -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="./notify.js?v=1"></script>
 <style>
   :root{
     /* 白ベース＋濃紺（アイコン）／文字は黒 */
@@ -1321,6 +1322,7 @@
               <h2 class="hd">今日みておきたいこと</h2>
               <p class="hdsub">期限が近いもの・まだ手がついていないものを、上から順に出します。</p>
               <div id="todayList"></div>
+              <div id="aiosNt"></div>
               <h2 class="hd" style="margin-top:22px">さいきん使ったもの</h2>
               <div id="recentList"></div>
               <h2 class="hd" style="margin-top:22px">📥 完成トレイ</h2>
@@ -6329,7 +6331,7 @@ function openCalPanel(){
 /* この画面の版（直したときに書きかえます）
    ★iPad・携帯のブラウザは古い画面をしまいこむことがあるので、
      「🔄 最新にする」でキャッシュを通さずに読み直せるようにしています。 */
-const AIOS_VER = '2026-12-23 本番';
+const AIOS_VER = '2026-12-25 本番';
 // ホーム画面のアイコンから開いているか（＝アプリとして使っているか）
 const aiosApp = ()=> (window.matchMedia && matchMedia('(display-mode: standalone)').matches)
                    || navigator.standalone === true;
@@ -6406,7 +6408,7 @@ function aiosInstRender(){
   box.innerHTML = `<div class="instCard">
       <div><b>📲 AI-OSをアプリとして入れられます</b>
         <div class="s">ホーム画面のアイコンから、ふつうのアプリのように開けます。${how}<br>
-        <small>入れたあとも、画面は自動で新しくなります（古いままになりません）。</small></div></div>
+        <small>入れたあとも、画面は自動で新しくなります（古いままになりません）。入れたアイコンから開くと、期限の通知とアイコンの数字も使えます。</small></div></div>
       <div class="b">
         ${aiosInstEvt?'<button class="wpBtn primary" id="instGo">📲 いますぐ入れる</button>':''}
         <button class="wpBtn" id="instNo">出さない</button>
@@ -8534,10 +8536,32 @@ function homeToday(){
       push('gray','利用者','受給者証データ','開くと有効期限を確認します',`合言葉で保護中（${secStored(RIYOU_KEY).n}名）`);
     }
   }catch(e){}
+  // 資格の更新期限（従業員名簿で「次回から合言葉を入れない」にした端末だけに入っています）
+  try{
+    const q=JSON.parse(localStorage.getItem('aiosQualDueV1')||'null');
+    if(q && Date.now()-q.t < 30*86400000){
+      const near=(q.list||[]).filter(r=>{ const d=shaDays(r.d); return d!==null && d<=60; });   // 名簿アプリの「更新まであと○日」と同じ60日
+      if(near.length) push(near.some(r=>shaDays(r.d)<0)?'red':'orange','人事',
+        `資格の更新期限が近い ${near.length}件`,'60日以内',
+        near.slice(0,3).map(r=>`${r.name||''}（${r.title||''}）`).join('、'));
+    }
+  }catch(e){}
   // シフトは毎月の仕事なので、いつでも入口を出します
   push('green','シフト','シフト希望の集計','フォームから取得して集計します','対象期間を選んで集計 → Excelに反映 → 印刷');
   const rank={red:0,orange:1,green:2,gray:3};
   return out.sort((a,b)=>rank[a.lv]-rank[b.lv]);
+}
+
+/* ホーム画面に入れたときの通知とアイコンの数字（notify.js）。
+   数は「今日みておきたいこと」の赤・オレンジ（期限）の件数。通知の文には利用者・職員の名前を入れません */
+function aiosNotify(today){
+  if(!window.OliveNotify) return;
+  const items=(today||[]).filter(x=>x.lv==='red'||x.lv==='orange')
+    .map(x=>({key:x.k+'|'+x.t+'|'+(x.k==='車両'?x.sub:''), text:`${x.t}　${x.s}`}));
+  OliveNotify.update({app:'aios', title:'おりーぶ庵 AI-OS', url:location.href.split('#')[0], icon:'./icon-192.png', items, refresh:homeRender});
+  const box=document.getElementById('aiosNt'); if(!box) return;
+  box.innerHTML = OliveNotify.status()==='install' ? '' : OliveNotify.cardHtml('AI-OS');   // 入れる前は上の「アプリとして入れられます」が案内します
+  OliveNotify.bind(box, homeRender);
 }
 
 /* 状態は、色だけでなく必ず文字でも出します（指示書6） */
@@ -8646,6 +8670,7 @@ function homeRender(){
                  : '<div class="hempty">いまのところ、急ぎのものはありません。</div>';
 
   try{ aiosTopRender(today); }catch(e){}
+  try{ aiosNotify(homeToday().filter(x=>aiosCanSee(homeItem(x.k)||{}))); }catch(e){}   // さがしている言葉に関係なく数えます
 
   const rec = homeRecent().map(homeItem).filter(Boolean).filter(aiosCanSee).filter(hit);
   document.getElementById('recentList').innerHTML =

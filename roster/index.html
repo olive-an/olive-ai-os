@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<meta name="app-ver" content="2026-12-23a">
+<meta name="app-ver" content="2026-12-25a">
 <meta http-equiv="Cache-Control" content="no-cache">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
@@ -60,6 +60,8 @@ header{position:sticky;top:0;z-index:5;background:var(--green);color:#fff;paddin
 .tabs{display:flex;gap:6px;margin-top:10px}
 .tab{flex:1;background:rgba(255,255,255,.14);color:#fff;border:0;border-radius:8px;padding:8px 4px;font-weight:700;font-size:14px}
 .tab.on{background:#fff;color:var(--green-d)}
+.oliveNt button{font:inherit;font-size:13px;padding:6px 12px;border-radius:8px;border:1px solid #cfd6de;background:#fff;color:inherit;cursor:pointer}
+.oliveNt button.primary{background:#123F75;color:#fff;border-color:#123F75}
 .demo-bar{background:#fff8e1;color:#795500;font-size:13px;padding:6px 16px;text-align:center}
 
 /* 検索 */
@@ -177,6 +179,7 @@ dl{margin:14px 0 0}
 .pdf-bar a{color:var(--green-d);font-weight:700;font-size:14px;white-space:nowrap}
 #pdfFrame{flex:1;width:100%;border:0}
 </style>
+<script src="../notify.js?v=1"></script>
 </head>
 <body>
 
@@ -216,6 +219,7 @@ dl{margin:14px 0 0}
     <div class="full site-btns" id="siteBtns" role="group" aria-label="拠点"></div>
     <select class="full" id="fType"><option value="">常勤・非常勤：すべて</option></select>
   </div>
+  <div id="ntBox" style="padding:0 16px"></div>
   <div class="count" id="count"></div>
   <div id="list"></div>
 </section>
@@ -361,17 +365,32 @@ function syncDue(){
   }catch(e){}
 }
 
+/* ---------- ホーム画面に入れたときの通知とアイコンの数字（../notify.js） ----------
+   数は、資格の更新期限が60日以内（過ぎたものも含む）の件数。サンプル表示のときは数えません。
+   通知はロック画面にも出るので、名前は入れず資格名と日数だけにします。 */
+function syncNotify(){
+  if (!window.OliveNotify) return;
+  const items = [];
+  if (!demo) DATA.active.forEach((p) => qualsOf(p).forEach((q) => {
+    const d = daysLeft(q.renew); if (d == null || d > 60) return;
+    items.push({ key: nameKey(p.name) + "|" + q.title + "|" + q.renew, text: q.title + "の更新　" + (d < 0 ? (-d) + "日すぎ" : d === 0 ? "今日まで" : "あと" + d + "日") });
+  }));
+  OliveNotify.update({ app: "roster", title: "従業員名簿", url: location.href.split("#")[0], icon: "./icon-192.png", items, refresh: syncNotify });
+  const box = $("ntBox");
+  if (box){ box.innerHTML = OliveNotify.cardHtml("従業員名簿"); OliveNotify.bind(box, syncNotify); }
+}
+
 /* ---------- 画面切り替え ---------- */
 function showApp(){
   $("login").classList.add("hidden"); $("app").classList.remove("hidden");
   $("demoBar").classList.toggle("hidden", !demo);
-  fillFilters(); render(); syncDue();
+  fillFilters(); render(); syncDue(); syncNotify();
 }
 function showLogin(){
   $("app").classList.add("hidden"); $("login").classList.remove("hidden");
   $("pass").value = ""; closeSheet();
 }
-function logout(){ store.del(PASS_KEY); keep.del(); $("rememberChk").checked = false; DATA = { active: [], left: [], quals: [] }; demo = false; showLogin(); }
+function logout(){ store.del(PASS_KEY); keep.del(); $("rememberChk").checked = false; DATA = { active: [], left: [], quals: [] }; demo = false; if (window.OliveNotify) OliveNotify.setBadge(0); showLogin(); }
 
 /* ---------- 一覧 ---------- */
 function uniq(list, key){
@@ -709,7 +728,7 @@ function todayYmd(){
 async function reloadData(){
   const res = await fetchRoster(store.get(PASS_KEY) || "");
   if (!res || !res.ok) throw new Error((res && res.error) || "名簿を読み込めませんでした。右上の「更新」を押してください。");
-  DATA = pickData(res); fillFilters(); render(); syncDue();
+  DATA = pickData(res); fillFilters(); render(); syncDue(); syncNotify();
 }
 
 function renderActions(box, p){
