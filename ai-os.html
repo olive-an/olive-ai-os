@@ -6331,7 +6331,7 @@ function openCalPanel(){
 /* この画面の版（直したときに書きかえます）
    ★iPad・携帯のブラウザは古い画面をしまいこむことがあるので、
      「🔄 最新にする」でキャッシュを通さずに読み直せるようにしています。 */
-const AIOS_VER = '2026-12-25 本番';
+const AIOS_VER = '2026-12-26 本番';
 // ホーム画面のアイコンから開いているか（＝アプリとして使っているか）
 const aiosApp = ()=> (window.matchMedia && matchMedia('(display-mode: standalone)').matches)
                    || navigator.standalone === true;
@@ -9387,7 +9387,7 @@ function openSharyouApp(sub){
    AI-OSには入口だけを置き、各アプリは独立したまま動かします。 */
 const KINTAI_APP_URL = 'https://olive-an.github.io/olive-attendance/';   // 打刻管理（olive-attendance）
 const KOUTEI_APP_URL = 'https://olive-an.github.io/olive-koutei/';       // 工房 工程カレンダー（olive-koutei）
-const MEISHI_APP_URL = './meishi.html';                                 // 名刺管理（このリポジトリ内）
+const MEISHI_APP_URL = 'https://olive-an.github.io/olive-meishi/';     // 名刺管理（olive-meishi。2026-12-26 に独立）
 // 食事・宿泊実績管理はClaudeのアーティファクト（作成者のClaudeアカウントでだけ開けます。データはURLに含まれません）
 const MEAL_APP_URL   = 'https://claude.ai/artifact/D92FbgTkjVaGnScCiEsnnY';
 var MEAL_STAFF_URL = '';   // （使いません）職員には配布しない方針（No.020）
