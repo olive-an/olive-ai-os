@@ -6331,7 +6331,7 @@ function openCalPanel(){
 /* この画面の版（直したときに書きかえます）
    ★iPad・携帯のブラウザは古い画面をしまいこむことがあるので、
      「🔄 最新にする」でキャッシュを通さずに読み直せるようにしています。 */
-const AIOS_VER = '2026-12-26 本番';
+const AIOS_VER = '2026-12-29 本番';
 // ホーム画面のアイコンから開いているか（＝アプリとして使っているか）
 const aiosApp = ()=> (window.matchMedia && matchMedia('(display-mode: standalone)').matches)
                    || navigator.standalone === true;
@@ -8482,15 +8482,16 @@ const HOME_MENU = [
 
 // よく使うもの（はじめに出すタブ）
 const HOME_FAV = ['行政','監査','利用者','人事','車両','シフト','勤怠','食事','工程','マニュアル'];
-/* 上のタブは5つにまとめます（入口は減らしていません。2026-12-23） */
+/* 上のタブは6つにまとめます（入口は減らしていません。2026-12-29 工房と設定を分けました） */
 const HOME_TABS = [
   ['毎日の記録', ['勤怠','食事','シフト']],
   ['人・車',     ['利用者','人事','車両','看護']],
   ['申請・監査', ['行政','監査','経理','請求']],
   ['書類',       ['会社','書類棚','会議室','写真','プリンター','名刺','文書']],
-  ['工房・設定', ['工房','工程','マニュアル','ポチパス','控え','設計','DX']],
+  ['工房',       ['工房','工程']],
+  ['設定',       ['マニュアル','ポチパス','控え','設計','DX']],
 ];
-const homeTabOf = k => (HOME_TABS.find(t=>t[1].includes(k))||['工房・設定'])[0];
+const homeTabOf = k => (HOME_TABS.find(t=>t[1].includes(k))||['設定'])[0];
 const HOME_ALL = HOME_MENU.reduce((a,g)=>a.concat(g.items.map(i=>Object.assign({g:g.g}, i, {tab:homeTabOf(i.k)}))), []);
 const homeItem = k => HOME_ALL.find(i=>i.k===k);
 
