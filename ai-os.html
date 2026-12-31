@@ -1229,6 +1229,16 @@
   .scStar{flex:0 0 auto; border:none; background:none; font-size:22px; line-height:1; cursor:pointer; padding:4px 2px; color:#d4a017}
   .scStar.off{color:#b8c0c6} .scSub{font-size:11.5px; color:#5b6670; font-weight:500; margin-top:2px}
   .scLive[hidden], #scHome[hidden]{display:none}
+  .scCases{display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:6px; margin:6px 0}
+  .scCase{text-align:left; padding:10px 12px; border:1px solid #8fc2c4; border-radius:10px; background:#eef7f7; color:inherit; font:inherit; font-weight:700; font-size:14px; cursor:pointer; line-height:1.4}
+  .scCase i{font-style:normal; font-size:11px; font-weight:700; color:#fff; background:#b42318; border-radius:6px; padding:1px 6px; margin-right:6px; vertical-align:1px}
+  .scDue{padding:10px 12px; border-radius:10px; background:#eef7f7; border:1px solid #8fc2c4; margin:8px 0; font-size:14px; line-height:1.6}
+  .scDue.pre{background:#fff4f2; border-color:#e7a59b}
+  .scDoc{display:flex; gap:8px; align-items:center; flex-wrap:wrap; padding:8px 10px; border:1px solid #dfe5ea; border-radius:10px; margin-top:6px; background:#fff}
+  .scDoc.done{background:#f2f8f2; border-color:#a9d2a9} .scDoc.done .scDocN b{text-decoration:line-through; color:#5b6670}
+  .scDocChk{display:flex; align-items:center; gap:4px; flex:0 0 auto; cursor:pointer} .scDocChk input{width:22px; height:22px}
+  .scDocChk span{font-weight:800; color:#5b6670; min-width:1.4em}
+  .scDocN{flex:1 1 260px; font-size:14px} .scWhy{font-size:12.5px; color:#8a4b00; margin-top:2px}
   .scQ{width:100%; box-sizing:border-box; font-size:16px; padding:10px 12px; border:1px solid #cfd6db; border-radius:10px; margin:4px 0 6px}
   .scL textarea{font:inherit; font-size:16px; font-weight:400; padding:8px; border:1px solid #cfd6db; border-radius:8px}
   .scChk{display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:2px 10px; max-height:230px; overflow:auto; border:1px solid #dfe5ea; border-radius:8px; padding:6px 10px} .scChk label{font-size:13.5px; padding:5px 0; display:flex; gap:6px; align-items:flex-start} .scChk input{width:auto; flex:0 0 auto; margin-top:3px}
@@ -6341,7 +6351,7 @@ function openCalPanel(){
 /* この画面の版（直したときに書きかえます）
    ★iPad・携帯のブラウザは古い画面をしまいこむことがあるので、
      「🔄 最新にする」でキャッシュを通さずに読み直せるようにしています。 */
-const AIOS_VER = '2026-12-31 本番';
+const AIOS_VER = '2026-12-31b 本番';
 // ホーム画面のアイコンから開いているか（＝アプリとして使っているか）
 const aiosApp = ()=> (window.matchMedia && matchMedia('(display-mode: standalone)').matches)
                    || navigator.standalone === true;
@@ -8147,6 +8157,8 @@ function scRenderList(p){
       <div id="scHit"></div>
       <div id="scHome">
       ${ok?'':corp}
+      <div class="scG">📦 変更届：変わった内容を押すと、出す書類がそろいます</div>
+      ${scCaseTiles(SC_CASE)}
       <div class="scG">★ よく使う様式</div>
       ${favs.length?favs.map(scRowHtml).join(''):'<div class="wpNote">様式の左の ☆ を押すと、ここに並びます。次からは開いてすぐ出せます。</div>'}
       ${recs.length?`<div class="scG">🕘 さいきん使った様式</div>${recs.map(scRowHtml).join('')}`:''}
@@ -8156,7 +8168,7 @@ function scRenderList(p){
       <div class="scTiles" id="scUses">${SC_USE.map(x=>`<button class="scTile" data-sc-use="${x.k}"><span>${x.i}</span><b>${x.n}</b><small>${x.d}</small></button>`).join('')}</div>
       ${ok?corp:''}
       </div>`;
-  const list=use?groups(use).map(g=>`<div class="scG">${scEsc(gname(g))}</div>${g.items.map(scRowHtml).join('')}`).join('')+(use.k==='hoka'?`
+  const list=use?(use.k==='henko'?`<div class="scG">📦 変わった内容を押すと、出す書類がそろいます</div>${scCaseTiles(SC_CASE)}`:'')+groups(use).map(g=>`<div class="scG">${scEsc(gname(g))}</div>${g.items.map(scRowHtml).join('')}`).join('')+(use.k==='hoka'?`
       <div class="scG">前からある画面</div>
       <div class="scRow"><div class="scN">届出・監査 様式のリンク集</div><div class="scB"><button class="wpBtn" id="scOldLinks">ひらく</button></div></div>
       <div class="scRow"><div class="scN">変更届の下書き（前の画面・Wordやトークン差し込み）</div><div class="scB"><button class="wpBtn" id="scOldHenko">ひらく</button></div></div>`:''):'';
@@ -8172,6 +8184,8 @@ function scRenderList(p){
   on('#scOldLinks',()=>{ p.hidden=true; openOsakaDocsMenu(); }); on('#scOldHenko',()=>{ p.hidden=true; openHenkouPanelOld(); });
   p.querySelectorAll('[data-sc-make]').forEach(b=>b.onclick=()=>SC_MAKE[+b.dataset.scMake].fn());
   p.querySelectorAll('[data-sc-use]').forEach(b=>b.onclick=()=>go(b.dataset.scUse));
+  const caseWire=root=>root.querySelectorAll('[data-sc-case]').forEach(b=>b.onclick=()=>scOpenCase(b.dataset.scCase));
+  caseWire(p);
   const GO={ f12:openF12Panel, kinmu:openKinmuPanel, kansa:openKansaPanel };
   const wire=root=>{
     root.querySelectorAll('.scRow[data-sc-k]').forEach(r=>{ const k=r.dataset.scK;
@@ -8186,8 +8200,149 @@ function scRenderList(p){
   const q=p.querySelector('#scQ'); if(q){ q.oninput=()=>{ const v=scNorm(q.value), hit=p.querySelector('#scHit'); p.querySelector('#scHome').hidden=!!v;
     if(!v){ hit.innerHTML=''; return; }
     const fs=scAll().filter(x=>scNorm(x.n+' '+x.grp+' '+scTags(x)+' '+x.t).includes(v));
-    hit.innerHTML=fs.length?`<div class="scG">見つかった様式（${fs.length}件）</div>`+fs.map(scRowHtml).join(''):'<div class="wpNote">見つかりませんでした。ほかの言葉でさがすか、下の「したいことから選ぶ」から開いてください。</div>'; wire(hit); };
+    const cz=SC_CASE.filter(x=>scNorm(x.n+' '+x.d.map(([id])=>SC_DOC[id].n).join(' ')+' '+(x.k==='sabi'?'サビ管':'')+' 変更届').includes(v));
+    hit.innerHTML=(cz.length?`<div class="scG">📦 変更届の書類セット（${cz.length}件）</div>${scCaseTiles(cz)}`:'')+(fs.length?`<div class="scG">見つかった様式（${fs.length}件）</div>`+fs.map(scRowHtml).join(''):'')+(!cz.length&&!fs.length?'<div class="wpNote">見つかりませんでした。ほかの言葉でさがすか、下の「したいことから選ぶ」から開いてください。</div>':''); wire(hit); caseWire(hit); };
     if(matchMedia('(hover:hover) and (pointer:fine)').matches) setTimeout(()=>{ try{ q.focus({preventScroll:true}); }catch(e){} },50); }
+}
+/* ===================================================================
+   変更届の書類セット（2026-12-31）
+   大阪市「変更届に必要な書類【共同生活援助】」（令和8年4月6日版・docs/osaka/gh-henko-shorui-20260406.pdf）の表を、
+   変更の内容ごとにそのまま並べたもの。変更の内容を選ぶと、出す書類・期限・注意が一度に出て、
+   様式はまとめて保存（ZIP）・まとめて印刷できる。様式ファイルは大阪市の公式の白紙（docs/osaka/）。
+   =================================================================== */
+const SC_DOC={
+  y2:   {n:'変更届出書（様式第２号）', f:'docs/henko-yoshiki2gou.xlsx', sh:/変更届出書/, fill:'y2'},
+  fh:   {n:'指定に係る記載事項（付表）', f:'docs/osaka/huhyou12.xlsx', big:1, sub:'共同生活援助の付表。市の案内では「付表13」、市の様式ファイルでは「付表12　共同生活援助事業所の指定等に係る記載事項」です（4ページ。Excelで記入・印刷）'},
+  fh2:  {n:'付表（その２）共同生活住居ごと', f:'docs/osaka/huhyou12.xlsx', big:1, sub:'共同生活住居すべての分を出します（上の付表と同じファイル）'},
+  fh3:  {n:'付表（その３）サテライト型住居', f:'docs/osaka/huhyou12.xlsx', big:1, sub:'サテライト型住居がある場合のみ'},
+  unei: {n:'運営規程（変更後のもの）', own:1, sub:'自社の運営規程を直して出します'},
+  gk:   {n:'業務管理体制に関する届出書（業管第2-1号）', f:'docs/osaka/gyoukan2-1.doc', word:1},
+  t01:  {n:'従業者の勤務体制及び勤務形態一覧表（添付第1号）', f:'docs/osaka/tenpu01kinnmukeitaiitirannhyou.xlsx', sh:/勤務形態一覧表/},
+  t02:  {n:'組織体制図（添付第2号）', f:'docs/osaka/tenpu02sosikitaiseizu.xlsx', sh:/組織体制図/},
+  t03:  {n:'経歴書（添付第3号）', f:'docs/osaka/tenpu03keirekisyo2024.xlsx', sh:/経歴書/},
+  t04:  {n:'実務経験証明書（添付第4号）', f:'docs/osaka/tenpu04zitumukeikennsyoumeisyo.xlsx', sh:/実務経験証明書/},
+  t05:  {n:'研修等受講誓約書（添付第5号）', f:'docs/osaka/tenpu05kennsyuuzyukouseiyakusyo.xlsx', sh:/研修受講誓約書/},
+  t06:  {n:'平面図（添付第6号）', f:'docs/osaka/tenpu06heimennzu.xlsx', sh:/平面図/},
+  t07:  {n:'居室面積等一覧表（添付第7号）', f:'docs/osaka/tenpu07kyositumennsekitouitirannhyou.xlsx', sh:/面積一覧/},
+  t08:  {n:'設備・備品等一覧表（添付第8号）', f:'docs/osaka/tenpu08setubibihinntouitirannhyou.xlsx', sh:/設備・備品一覧表/},
+  t10:  {n:'協力医療機関との契約の内容（添付第10号）', f:'docs/osaka/tenpu10kyouryokuiryoukikan.xlsx', sh:/協力医療機関等/},
+  t12:  {n:'第36条第3項各号の規定に該当しない旨の誓約書（添付第12号）', f:'docs/osaka/tenpu12syagaitousinaimunenoseiyakusyo.xlsx', sh:/36条誓約書/},
+  t14:  {n:'主たる対象者を特定する理由（添付第14号）', f:'docs/osaka/tenpu14syutarutaisyousyawotokuteisururiyuu.xlsx', sh:/対象者特定理由/},
+  t18:  {n:'障害者支援施設等との連携体制及び支援の体制の概要（添付第18号）', f:'docs/osaka/tenpu18.xlsx', sh:/施設等との連携体制/},
+  kk:   {n:'介護給付費等算定に係る体制等に関する届出書（介給届）等', f:'docs/kaikyu-todoke.xlsx', sh:/届出書/, fill:'kk'},
+  touki:{n:'履歴事項全部証明書（登記簿謄本）又は条例等', own:1},
+  photo:{n:'住居の内外の写真', own:1},
+  photoC:{n:'変更した所を撮った写真', own:1},
+  map:  {n:'案内図（位置関係を示す地図）', own:1},
+  kei:  {n:'土地・建物の賃貸契約書の写し又は登記簿謄本', own:1},
+  ken:  {n:'建築基準法による建築確認（申請）検査済証等の写し', own:1},
+  bou:  {n:'防火対象物使用開始（変更）届の写し', own:1},
+  son:  {n:'損害賠償発生時の対応方法を明示する書類の写し', own:1},
+  shi:  {n:'資格を証する書類の写し', own:1},
+  sou:  {n:'相談支援従事者研修修了証の写し（2日間コース又は1日間コース）', own:1},
+  sab:  {n:'サービス管理責任者研修修了証の写し', own:1},
+  riy:  {n:'理由書（法人印の押印が必要）', own:1}
+};
+const SC_PRE='事前協議：変更日の2か月前の月末までに必要書類を出し、変更日の前月15日までに届出';
+const SC_CASE=[
+  {k:'kanri', n:'管理者が変わった', y2:[11], d:[['y2'],['fh'],['t02','管理者が新たに就任する場合のみ。すべての兼務関係を明確に書く'],['t03','管理者が新たに就任する場合のみ。3か月以内に撮った写真を貼る'],['t12','管理者が新たに就任する場合のみ']],
+    note:'今の管理者の住所などが変わるだけの場合は、変更届出書と、組織体制図・経歴書を出します。'},
+  {k:'sabi', n:'サービス管理責任者が変わった', y2:[12], d:[['y2'],['fh'],['t01','変更日から4週間の勤務予定表として作る'],['t02','すべての兼務関係を明確に書く'],['t03','3か月以内に撮った写真データを付ける'],['shi','サービス管理責任者の資格要件を満たすために必要な場合'],['t04'],['sou','1日間コースを受講済みの場合は、障害者ケアマネジメント従事者研修修了証も必要'],['sab'],['t05','やむを得ない理由で研修未受講のサービス管理責任者を置く場合'],['riy','やむを得ない理由で研修未受講のサービス管理責任者を置く場合']]},
+  {k:'mei', n:'事業所の名称が変わった', y2:[0], d:[['y2'],['fh'],['unei'],['gk','大阪市に届出が必要な事業所のみ']]},
+  {k:'shozai', n:'事業所（主たる共同生活住居）の所在地が変わった', pre:1, y2:[1], d:[['y2'],['fh'],['fh2'],['unei'],['t06','事業所（主たる共同生活住居）の平面図'],['photo','事業所（主たる共同生活住居）の内外'],['t07'],['t08'],['ken'],['map','各共同生活住居・協力医療機関・連携施設（障害者支援施設等）との位置関係を示す'],['kei','場合により必要'],['son','場合により必要'],['bou','場合により必要']],
+    note:'事業所の連絡先（電話番号など）も変わる場合は、変更届出書にそのことを書きます。'},
+  {k:'tel', n:'事業所の電話番号・FAX番号・メールアドレスが変わった', y2:[2], d:[['y2'],['fh','市の案内では「付表４」と書かれています。迷うときは市に確認']]},
+  {k:'hojin', n:'法人の名称・所在地が変わった', y2:[3,4], d:[['y2','法人等の名称のふりがなを書く。主たる事務所の連絡先も変わる場合はそのことを書く'],['touki'],['gk','大阪市に届出が必要な事業所のみ']],
+    note:'法人の一体性（継続性）が認められる場合以外は新規申請です。同じ法人で複数の事業所がある場合、添付書類は1部でよく、変更届出書だけ事業所ごとに作ります。登記簿謄本が変更日から10日以内に出せない場合は、法務局で発行されてから一式をまとめて出します（その場合は10日以内でなくてもよい）。'},
+  {k:'hojintel', n:'法人の電話番号・FAX番号・メールアドレスが変わった', y2:[], d:[['y2'],['gk','大阪市に届出が必要な事業所のみ']]},
+  {k:'daihyo', n:'代表者（氏名・住所）が変わった', y2:[5], d:[['y2'],['touki','代表者が変わる場合'],['t12','代表者が新たに就任する場合'],['gk','大阪市に届出が必要な事業所のみ']],
+    note:'登記簿謄本が変更日から10日以内に出せない場合は、法務局で発行されてから一式をまとめて出します（その場合は10日以内でなくてもよい）。'},
+  {k:'kozo', n:'住居の構造・平面図・設備が変わった', pre:1, preNote:'設備概要の変更は事前協議が必要。その後、サービス提供予定日の前月15日までに届出', y2:[9], d:[['y2'],['fh','居室数・入居者1人当たりの居室最小床面積が変わる場合（付表、その２、またはその３）'],['t06','変更前と変更後の平面図'],['photoC'],['t07'],['t08'],['kei','建物の増築などの場合に必要なことがある'],['ken','建物の増築などの場合に必要なことがある'],['bou','建物の増築などの場合に必要なことがある']]},
+  {k:'jukyo', n:'住居の追加・廃止・移転', pre:1, preNote:'住居の追加・移転は事前協議が必要。その後、変更予定日の前月15日までに届出', y2:[], d:[['y2'],['fh','付表、その２、またはその３'],['unei'],['t01','移転だけで定員の増減がなく、勤務体制なども変わらない場合は不要'],['t02','移転だけで定員の増減がなく、勤務体制なども変わらない場合は不要'],['t06'],['photo'],['t07'],['t08'],['map','各住居・協力医療機関・連携施設（障害者支援施設等）との位置関係を示す'],['t14','対象者を特定する場合'],['kei'],['ken'],['bou'],['son'],['kk','定員に増減がある場合']],
+    note:'住居の廃止だけの場合は、変更届出書と、付表・運営規程・勤務形態一覧表・組織体制図・介給届等（定員が増減する場合）だけでよい。住居の追加などで事業所の定員が変わる場合は「利用定員を増やす」も見てください。'},
+  {k:'teiin', n:'利用定員を増やす', pre:1, y2:[10], d:[['y2'],['fh','付表、その２、その３（その３はサテライト型住居がある場合のみ）'],['t01','変更日から4週間の勤務予定表として作る'],['t02'],['unei'],['t06','変更前と変更後の平面図'],['t07','増減する居室を特定する'],['kk']],
+    note:'定員を増やすことでサービス管理責任者の配置が新たに必要になる場合は、「サービス管理責任者が変わった」の書類も付けます。'},
+  {k:'shokuin', n:'運営規程（職員の職種・員数・職務の内容）が変わった', y2:[14,20], d:[['y2'],['fh'],['t01','変更日から4週間の勤務予定表として作る'],['t02'],['unei']],
+    note:'直接支援職員のうち、すでに配置している職種の人が配置基準の中で増減する場合は、届出はいりません。'},
+  {k:'hiyou', n:'利用者から受け取る費用の額が変わった', y2:[14], d:[['y2'],['fh','その３はサテライト型住居がある場合のみ'],['unei']]},
+  {k:'taisho', n:'主たる対象者が変わった', y2:[], d:[['y2'],['fh2'],['fh3'],['unei'],['t14','対象者を特定する場合']]},
+  {k:'iryo', n:'協力医療機関が変わった', y2:[15], d:[['y2'],['fh'],['t10'],['map','協力医療機関を変える場合。事業所（各住居）と協力医療機関の位置関係を示す地図など']]},
+  {k:'renkei', n:'障害者支援施設等との連携体制が変わった', y2:[], d:[['y2'],['fh'],['t18'],['map','連携施設を変える場合。事業所（各住居）と連携施設の位置関係を示す地図など']]}
+];
+const SC_CASE_SRC='docs/osaka/gh-henko-shorui-20260406.pdf';
+const SC_CASE_URL='https://www.city.osaka.lg.jp/fukushi/cmsfiles/contents/0000603/603735/8gh20260406.pdf';
+const SC_DONE='aiosScDoneV1';
+function scCaseTiles(list){ return `<div class="scCases">${list.map(x=>`<button class="scCase" data-sc-case="${x.k}">${x.pre?'<i>事前協議</i>':''}${scEsc(x.n)}</button>`).join('')}</div>`; }
+function scDoneGet(){ try{ return JSON.parse(localStorage.getItem(SC_DONE))||{}; }catch(e){ return {}; } }
+async function scFetchBuf(f){ const q=await fetch(f); if(!q.ok) throw new Error('様式を読み込めませんでした：'+f); return await q.arrayBuffer(); }
+async function scLibs(){ for(let i=0;i<40&&(typeof XLSX==='undefined'||typeof JSZip==='undefined');i++) await new Promise(z=>setTimeout(z,250)); if(typeof JSZip==='undefined') throw new Error('部品を読み込み中です。少し待ってからもう一度押してください。'); }
+/* 変更届出書（様式第2号）を、基本情報＋チェックした変更事項で記入した中身にする */
+async function scY2Filled(cs, home){ const c=scLoad(); c.homes=c.homes||{}; const h=c.homes[home]||{};
+  const buf=await scTpl('y2', SC_DOC.y2.f).then(b=>b.buf), o=SC_MAP.y2.cells(c,h,scDate());
+  (cs.y2||[]).forEach(i=>o['B'+(30+i)]='○'); const no=String(h.no||'').replace(/\D/g,''); if(no.length===10) no.split('').forEach((ch,i)=>o['A'+String.fromCharCode(65+i)+'21']=ch);
+  Object.keys(o).forEach(k=>{ if(o[k]==null||o[k]==='') delete o[k]; }); return Object.keys(o).length?await scWriteCells(buf, SC_MAP.y2.sheet, o):buf; }
+function scOpenCase(k, home){
+  const cs=SC_CASE.find(x=>x.k===k), p=scPanel(), c=scLoad(); if(!cs) return; scUsed('case:'+k);
+  home=home||SC_HOMES[0]; const done=scDoneGet(), dk=k+'|'+home, dn=done[dk]||{};
+  const uniq=[], seen={}; cs.d.forEach(([id,why])=>{ if(SC_DOC[id].big&&SC_DOC[id].f){ if(seen[SC_DOC[id].f]) return; seen[SC_DOC[id].f]=1; } uniq.push([id,why]); });
+  const forms=uniq.filter(([id])=>SC_DOC[id].f), owns=cs.d.filter(([id])=>SC_DOC[id].own);
+  const row=([id,why],i)=>{ const d=SC_DOC[id]; return `<div class="scDoc ${dn[id]?'done':''}">
+      <label class="scDocChk"><input type="checkbox" data-sc-done="${id}" ${dn[id]?'checked':''}><span>${i+1}</span></label>
+      <div class="scDocN"><b>${scEsc(d.n)}</b>${d.own?'<span class="scT">自分で用意</span>':d.word?'<span class="scT">Word</span>':'<span class="scT">様式</span>'}
+        ${why?`<div class="scWhy">${scEsc(why)}</div>`:''}${d.sub?`<div class="scSub">${scEsc(d.sub)}</div>`:''}</div>
+      <div class="scB">${d.fill==='y2'?`<button class="wpBtn primary" data-sc-y2>✏️ 記入して印刷</button>`:''}
+        ${d.f&&!d.word&&!d.big?`<button class="wpBtn" data-sc-one="${id}">🖨 白紙を印刷</button>`:''}
+        ${d.f?`<a class="wpBtn" href="${scEsc(d.f)}" download>${d.word?'⬇ Wordで開く':'⬇ Excelで開く'}</a>`:''}
+        ${id==='fh'?`<button class="wpBtn" data-sc-f12>✏️ アプリで付表を作る</button>`:''}</div></div>`; };
+  p.innerHTML=`<div class="sheet" style="max-width:820px"><div class="sheetHead"><b>📦 ${scEsc(cs.n)}</b><span class="grow"></span><button id="scBack">← もどる</button></div>
+   <div class="sheetBody">
+    <label class="scL">どの事業所の届出ですか<select id="scCaseHome">${SC_HOMES.map(h=>`<option value="${h}"${h===home?' selected':''}>${h}ホーム</option>`).join('')}</select></label>
+    ${home==='新郡山'?'<div class="scWarn">新郡山ホームは茨木市にあります。提出先が大阪市でよいか、先に確かめてください。</div>':''}
+    <div class="scDue ${cs.pre?'pre':''}">${cs.pre?`⚠ <b>事前協議が必要です。</b>${scEsc(cs.preNote||SC_PRE)}`:'⏰ <b>変更後10日以内</b>に届出'}<br><small>提出は大阪市行政オンラインシステムで行います（写しの原本証明は不要）。</small></div>
+    ${cs.note?`<div class="wpNote" style="margin:8px 0">${scEsc(cs.note)}</div>`:''}
+    <div class="scBar" style="margin:10px 0; position:static; box-shadow:none">
+      <button class="wpBtn primary" id="scZip">📦 様式をまとめて保存（${forms.length}ファイル・ZIP）</button>
+      <button class="wpBtn" id="scPrAll">🖨 様式をまとめて印刷</button></div>
+    <div id="scCaseMsg"></div>
+    <div class="scG">出す書類（全${cs.d.length}）　<small style="font-weight:500;color:#5b6670">そろったら左にチェック（この端末に残ります）</small></div>
+    ${cs.d.map(row).join('')}
+    <p class="wpNote" style="margin-top:12px">出典：大阪市「変更届に必要な書類【共同生活援助】」（令和8年4月6日版）<a href="${SC_CASE_SRC}" target="_blank" rel="noopener">アプリ内の写し</a>・<a href="${SC_CASE_URL}" target="_blank" rel="noopener">大阪市の公式</a>。変更の内容や状況により、これ以外の書類を求められることがあります。様式は大阪市が新しくすることがあるので、提出の前に公式ページで確かめてください。${owns.length?`「自分で用意」の書類（${owns.length}）は、写しや写真など様式のない書類です。`:''}</p>
+   </div></div>`;
+  const $=q=>p.querySelector(q), msg=t=>{ $('#scCaseMsg').innerHTML=t; };
+  $('#scBack').onclick=()=>scRenderList(p);
+  $('#scCaseHome').onchange=e=>scOpenCase(k, e.target.value);
+  p.querySelectorAll('[data-sc-done]').forEach(x=>x.onchange=()=>{ const o=scDoneGet(); o[dk]=o[dk]||{}; if(x.checked) o[dk][x.dataset.scDone]=1; else delete o[dk][x.dataset.scDone]; localStorage.setItem(SC_DONE, JSON.stringify(o)); x.closest('.scDoc').classList.toggle('done', x.checked); });
+  p.querySelectorAll('[data-sc-y2]').forEach(b=>b.onclick=()=>{ const h=$('#scCaseHome').value; scFill('y2',{y2:cs.y2, home:h, back:()=>scOpenCase(k,h)}); });
+  p.querySelectorAll('[data-sc-f12]').forEach(b=>b.onclick=()=>{ p.hidden=true; openF12Panel(); });
+  p.querySelectorAll('[data-sc-one]').forEach(b=>b.onclick=async()=>{ const d=SC_DOC[b.dataset.scOne]; try{ await scLibs(); xfPrint(await xfRender(await scFetchBuf(d.f), d.sh)); }catch(e){ alert(e.message||'印刷できませんでした'); } });
+  $('#scZip').onclick=async()=>{ msg('<span class="scWait">まとめています…</span>');
+    try{ await scLibs(); const z=new JSZip(), h=$('#scCaseHome').value; let n=0;
+      for(const [id] of forms){ const d=SC_DOC[id], ext=d.f.split('.').pop(), nm=String(++n).padStart(2,'0')+'_'+d.n.replace(/[\\/:*?"<>|]/g,'')+(d.big?'（付表・その２・その３）':'')+'.'+ext;
+        z.file(nm, id==='y2'?await scY2Filled(cs,h):await scFetchBuf(d.f)); }
+      z.file('00_出す書類の一覧.txt', [`${cs.n}（${h}ホーム）`, cs.pre?(cs.preNote||SC_PRE):'変更後10日以内に届出（大阪市行政オンラインシステム）', '', ...cs.d.map(([id,why],i)=>`${i+1}. ${SC_DOC[id].n}${SC_DOC[id].own?'【自分で用意】':''}${why?'　…'+why:''}`), '', cs.note||'', '出典：大阪市「変更届に必要な書類【共同生活援助】」令和8年4月6日版'].join('\r\n'));
+      const blob=await z.generateAsync({type:'blob'}), name=`変更届_${cs.n.replace(/[・（）()]/g,'')}_${h}_${new Date().toISOString().slice(0,10)}.zip`;
+      let saved=false; if(typeof saveToFolder==='function'){ try{ saved=await saveToFolder(name, blob); }catch(e){} }
+      if(!saved){ const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },1500); }
+      msg(`<div class="wpNote">💾 ${scEsc(name)} を保存しました。変更届出書には法人・事業所の基本情報と変更事項の○が入っています。</div>`);
+    }catch(e){ msg(`<div class="scWarn">${scEsc(e.message||'まとめられませんでした')}</div>`); } };
+  $('#scPrAll').onclick=async()=>{ msg('<span class="scWait">印刷の用意をしています…</span>');
+    try{ await scLibs(); const xs=[], skip=[];
+      for(const [id] of forms){ const d=SC_DOC[id]; if(d.word||d.big){ skip.push(d.n); continue; }
+        xs.push(await xfRender(id==='y2'?await scY2Filled(cs,$('#scCaseHome').value):await scFetchBuf(d.f), d.sh)); }
+      msg(skip.length?`<div class="wpNote">次の書類はページ数が多い・Wordのため、まとめ印刷に入れていません。「⬇ 開く」から印刷してください：${skip.map(scEsc).join('、')}</div>`:''); xfPrintMany(xs);
+    }catch(e){ msg(`<div class="scWarn">${scEsc(e.message||'印刷できませんでした')}</div>`); } };
+}
+/* 何枚かの様式を、1回の印刷で続けて出す（1様式＝A4 1枚） */
+function xfPrintMany(xs){
+  if(!xs.length) return; document.querySelectorAll('#xfPrintTmp,#xfPrintCss').forEach(e=>e.remove());
+  const mm=96/25.4, st=document.createElement('style'); st.id='xfPrintCss';
+  st.textContent=`@page{size:A4 portrait;margin:10mm} @page land{size:A4 landscape;margin:10mm} @media print{ html,body{height:auto!important;min-height:0!important;overflow:visible!important;margin:0!important;padding:0!important;background:#fff!important} body>*:not(#xfPrintTmp){display:none!important} #xfPrintTmp{position:static!important;width:auto!important} .xfSheet{break-after:page;page-break-after:always} .xfSheet:last-child{break-after:auto;page-break-after:auto} .xfSheet.land{page:land} }`;
+  const d=document.createElement('div'); d.id='xfPrintTmp'; d.className='aiosPrintArea';
+  xs.forEach(x=>{ const pw=(x.land?270:188)*mm, ph=(x.land?180:266)*mm, k=Math.min(pw/x.W, ph/x.H), w=document.createElement('div');
+    w.className='xfSheet xfBox'+(x.land?' land':''); w.style.setProperty('--k',k+'px'); w.innerHTML=x.html; w.firstElementChild.style.margin='0 auto'; d.appendChild(w); });
+  document.head.appendChild(st); document.body.appendChild(d); d.querySelectorAll('.xfSheet').forEach(xfFit);
+  const clean=()=>{ st.remove(); d.remove(); window.removeEventListener('afterprint',clean); }; window.addEventListener('afterprint',clean);
+  setTimeout(()=>window.print(),120);
 }
 /* 「👀 中を見る」を押した様式だけ読み込む（2026-12-31 から、自動では読み込まない）。
    保管ずみの様式はアプリ内で表示。ほかは大阪市が公開している白紙様式のURLだけを、
@@ -8329,8 +8484,8 @@ function scY2Extra(p, h){ const o={}, v=id=>(p.querySelector('#'+id)||{}).value|
   p.querySelectorAll('[data-y2]:checked').forEach(x=>o['B'+(30+ +x.dataset.y2)]='○');
   if(v('scBef').trim()) o.T30='（変更前）\n'+v('scBef').trim(); if(v('scAft').trim()) o.T40='（変更後）\n'+v('scAft').trim();
   return o; }
-async function scFill(id){
-  const m=SC_MAP[id], c=scLoad(), p=scPanel(); c.homes=c.homes||{};
+async function scFill(id, opts){
+  opts=opts||{}; const m=SC_MAP[id], c=scLoad(), p=scPanel(); c.homes=c.homes||{};
   const it=SC_FORMS.flatMap(g=>g.items).find(x=>x.id===id), ok=c.name&&c.addr&&c.repName;
   p.innerHTML=`<div class="sheet" style="max-width:900px"><div class="sheetHead"><b>${scEsc(m.title)}</b><span class="grow"></span><button id="scBack">← もどる</button></div>
    <div class="sheetBody">
@@ -8339,7 +8494,7 @@ async function scFill(id){
     <div id="scHomeNote"></div>
     <label class="scL" style="flex-direction:row; align-items:center"><input type="checkbox" id="scDateOn" checked style="width:auto; flex:0 0 auto"> 日付に今日の日付を入れる</label>
     ${id==='y2'?`<label class="scL">いつ変わりましたか（変更年月日）<input type="date" id="scHenDay"></label>
-    <div class="scL">何が変わりましたか（いくつでも）</div><div class="scChk">${SC_Y2_ITEMS.map((n,i)=>`<label><input type="checkbox" data-y2="${i}"> ${scEsc(n)}</label>`).join('')}</div>
+    <div class="scL">何が変わりましたか（いくつでも）</div><div class="scChk">${SC_Y2_ITEMS.map((n,i)=>`<label><input type="checkbox" data-y2="${i}"${(opts.y2||[]).includes(i)?' checked':''}> ${scEsc(n)}</label>`).join('')}</div>
     <label class="scL">変更前<textarea id="scBef" rows="4" placeholder="変わる前の内容"></textarea></label>
     <label class="scL">変更後<textarea id="scAft" rows="4" placeholder="変わった後の内容"></textarea></label>`
     :'<div class="wpNote">法人名・所在地・代表者・事業所の名称など、位置を確かめた欄だけ自動で入ります。残りの欄は、印刷した紙か保存したExcelに記入してください。</div>'}
@@ -8353,7 +8508,8 @@ async function scFill(id){
       <p class="wpNote">記入していない白紙の様式を一度だけ選ぶと、この端末では次からそれを使います。見出しの位置が違う様式は使いません。</p></details>
    </div></div>`;
   const $=q=>p.querySelector(q);
-  $('#scBack').onclick=()=>scRenderList(p); if($('#scToCorp')) $('#scToCorp').onclick=()=>scCorpForm(p);
+  $('#scBack').onclick=()=>opts.back?opts.back():scRenderList(p); if($('#scToCorp')) $('#scToCorp').onclick=()=>scCorpForm(p);
+  if(opts.home&&SC_HOMES.includes(opts.home)) $('#scHome').value=opts.home;
   let base=null, turn=0, last=null, out=null;
   const cellsNow=()=>{ const h=c.homes[$('#scHome').value]||{}, o=m.cells(c,h,$('#scDateOn').checked?scDate():{}); if(id==='y2') Object.assign(o, scY2Extra(p,h)); Object.keys(o).forEach(k=>{ if(o[k]==null||o[k]==='') delete o[k]; }); return o; };
   const load=async()=>{ for(let i=0;i<40&&(typeof XLSX==='undefined'||typeof JSZip==='undefined');i++) await new Promise(z=>setTimeout(z,250));
