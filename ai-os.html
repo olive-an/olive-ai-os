@@ -1226,6 +1226,9 @@
   .scTile span{font-size:26px; line-height:1.1} .scTile b{font-size:14.5px} .scTile small{font-size:11.5px; color:#5b6670; line-height:1.35}
   .scTile.make{background:#eef7f7; border-color:#8fc2c4}
   .scTiles[hidden]{display:none}
+  .scStar{flex:0 0 auto; border:none; background:none; font-size:22px; line-height:1; cursor:pointer; padding:4px 2px; color:#d4a017}
+  .scStar.off{color:#b8c0c6} .scSub{font-size:11.5px; color:#5b6670; font-weight:500; margin-top:2px}
+  .scLive[hidden], #scHome[hidden]{display:none}
   .scQ{width:100%; box-sizing:border-box; font-size:16px; padding:10px 12px; border:1px solid #cfd6db; border-radius:10px; margin:4px 0 6px}
   .scL textarea{font:inherit; font-size:16px; font-weight:400; padding:8px; border:1px solid #cfd6db; border-radius:8px}
   .scChk{display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:2px 10px; max-height:230px; overflow:auto; border:1px solid #dfe5ea; border-radius:8px; padding:6px 10px} .scChk label{font-size:13.5px; padding:5px 0; display:flex; gap:6px; align-items:flex-start} .scChk input{width:auto; flex:0 0 auto; margin-top:3px}
@@ -6331,7 +6334,7 @@ function openCalPanel(){
 /* この画面の版（直したときに書きかえます）
    ★iPad・携帯のブラウザは古い画面をしまいこむことがあるので、
      「🔄 最新にする」でキャッシュを通さずに読み直せるようにしています。 */
-const AIOS_VER = '2026-12-29 本番';
+const AIOS_VER = '2026-12-31 本番';
 // ホーム画面のアイコンから開いているか（＝アプリとして使っているか）
 const aiosApp = ()=> (window.matchMedia && matchMedia('(display-mode: standalone)').matches)
                    || navigator.standalone === true;
@@ -8047,7 +8050,8 @@ const SC_USE=[
   {k:'kasan', i:'💰', n:'加算・処遇改善',       d:'介給届・体制状況・処遇改善', g:['5','6','7']},
   {k:'shido', i:'🔍', n:'運営指導（監査）',     d:'事前提出・当日準備の書類', g:['9']},
   {k:'tenpu', i:'📎', n:'添付書類',             d:'経歴書・平面図・勤務体制など', g:['4']},
-  {k:'hoka',  i:'📖', n:'手引き・そのほか',     d:'記入例・市のページ・前の画面', g:['手']}
+  {k:'hoka',  i:'📖', n:'手引き・そのほか',     d:'記入例・市のページ・前の画面', g:['手']},
+  {k:'all',   i:'📚', n:'全部の様式',           d:'いま入っている様式をすべて', g:['手','1','2','3','4','5','6','7','9','8']}
 ];
 const SC_MAKE=[
   {i:'📋', n:'変更届', fn:()=>scFill('y2')},
@@ -8067,29 +8071,74 @@ function scPanel(){
 }
 function openShinseiCenter(){ const p=scPanel(); SC_VIEW=''; scRenderList(p); p.hidden=false; }
 function openHenkouPanel(){ const p=scPanel(); p.hidden=false; scFill('y2'); }
-function scRowHtml(it){ return `<div class="scRow">
-      <div class="scN">${scEsc(it.n)} <span class="scT">${scEsc(it.t)}</span>${SC_MAP[it.id]?'<span class="stBadge live">アプリで記入・印刷</span>':''}</div>
+/* よく使う（★）・さいきん使った様式（この端末の中だけに保存） 2026-12-31 */
+const SC_FAV='aiosScFavV1', SC_REC='aiosScRecentV1';
+function scKey(it){ return it.id||it.u; }
+function scGetL(k){ try{ return JSON.parse(localStorage.getItem(k))||[]; }catch(e){ return []; } }
+function scSetL(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+function scAll(){ return SC_FORMS.flatMap(g=>g.items.map(it=>Object.assign({grp:g.g.replace(/^\d+\s*/,'')}, it))); }
+function scByKey(k){ return scAll().find(it=>scKey(it)===k); }
+function scIsFav(k){ return scGetL(SC_FAV).includes(k); }
+function scToggleFav(k){ const f=scGetL(SC_FAV), i=f.indexOf(k); if(i>=0) f.splice(i,1); else f.push(k); scSetL(SC_FAV,f); return i<0; }
+function scUsed(k){ const r=scGetL(SC_REC).filter(x=>x!==k); r.unshift(k); scSetL(SC_REC, r.slice(0,8)); }
+/* 名前に出てこない言葉でも見つかるように（例：「サビ管」→経歴書・実務経験証明書） */
+const SC_TAGS=[
+  [/変更届出書/,'変更 へんこう 管理者 サビ管 サービス管理責任者 住所 所在地 名称 定員 代表者 運営規程 移転'],
+  [/付表12/,'変更 指定 グループホーム GH 住居 定員 管理者 サビ管 ふひょう'],
+  [/経歴書/,'管理者 サビ管 サービス管理責任者 経歴 けいれき'],
+  [/実務経験/,'サビ管 サービス管理責任者 実務経験'],
+  [/研修受講/,'サビ管 サービス管理責任者 研修'],
+  [/勤務|組織体制/,'勤務 シフト 職員 従業者 人員 体制'],
+  [/平面図|居室面積|設備|採光/,'住居 物件 部屋 移転 増設 間取り'],
+  [/運営規程/,'運営規程 定員 営業日'],
+  [/介給|体制状況/,'加算 算定 体制 かきゅう'],
+  [/処遇/,'処遇改善 加算 賃金 ベースアップ'],
+  [/業務管理体制/,'法人 代表者 業務管理'],
+  [/廃止/,'廃止 休止 再開 辞退'],
+  [/指定更新/,'更新 6年'],
+  [/指定.*申請|開始届/,'指定 新規 申請 開設'],
+  [/協力医療/,'病院 医療 歯科 協力医療機関'],
+  [/苦情/,'苦情'],
+  [/運営指導|事前提出|当日準備|平均利用者/,'監査 実地指導 運営指導 指導'],
+  [/手引き|留意事項|記入例/,'手引き 記入例 書き方']
+];
+function scTags(it){ return SC_TAGS.filter(([re])=>re.test(it.n)).map(([,t])=>t).join(' '); }
+function scNorm(s){ return String(s||'').normalize('NFKC').toLowerCase().replace(/\s+/g,''); }
+function scOpenLabel(t){ return t==='Excel'?'⬇ Excelを開く':t==='Word'?'⬇ Wordを開く':t==='PDF'?'📄 PDFを見る':'🌐 市のページ'; }
+function scRowHtml(it){ const k=scKey(it), fav=scIsFav(k), fill=SC_MAP[it.id], own=it.open==='f12'||it.open==='kinmu'||it.open==='kansa';
+  return `<div class="scRow" data-sc-k="${scEsc(k)}">
+      <button class="scStar ${fav?'':'off'}" data-sc-star="${scEsc(k)}" title="${fav?'よく使うから外す':'よく使うに入れる'}" aria-label="${fav?'よく使うから外す':'よく使うに入れる'}">${fav?'★':'☆'}</button>
+      <div class="scN">${scEsc(it.n)} <span class="scT">${scEsc(it.t)}</span>${fill?'<span class="stBadge live">アプリで記入・印刷</span>':''}${it.grp?`<div class="scSub">${scEsc(it.grp)}</div>`:''}</div>
       <div class="scB">
-        ${SC_MAP[it.id]?`<button class="wpBtn primary" data-sc-fill="${it.id}">✏️ 記入して印刷</button>`:''}
-        ${it.local?`<button class="wpBtn" data-sc-prev="${scEsc(it.id||'')}" data-sc-url="${scEsc(it.local)}" data-sc-name="${scEsc(it.n)}">🖨 白紙を大きく見る・印刷</button>`:''}
-        ${it.open==='f12'?`<button class="wpBtn primary" onclick="document.getElementById('shinseiPanel').hidden=true; openF12Panel();">✏️ 付表12を編集</button>`:''}
-        ${it.open==='kinmu'?`<button class="wpBtn primary" onclick="document.getElementById('shinseiPanel').hidden=true; openKinmuPanel();">✏️ 支援実績から自動作成</button>`:''}
-        ${it.open==='kansa'?`<button class="wpBtn primary" onclick="document.getElementById('shinseiPanel').hidden=true; openKansaPanel();">✅ 当日準備チェック（51項目）</button>`:''}
-        <a class="wpBtn" href="${scEsc(it.u)}" target="_blank" rel="noopener">⬇ 大阪市の公式</a>
-      </div>${it.t==='ページ'?'':`<div class="scLive" data-live-t="${scEsc(it.t)}" data-live-u="${scEsc(it.u)}" data-live-local="${scEsc(it.local||'')}"><span class="scWait">プレビューを読み込みます…</span></div>`}</div>`; }
+        ${fill?`<button class="wpBtn primary" data-sc-fill="${it.id}">✏️ 記入して印刷</button>`:''}
+        ${it.open==='f12'?`<button class="wpBtn primary" data-sc-go="f12">✏️ 付表12を編集</button>`:''}
+        ${it.open==='kinmu'?`<button class="wpBtn primary" data-sc-go="kinmu">✏️ 支援実績から自動作成</button>`:''}
+        ${it.open==='kansa'?`<button class="wpBtn primary" data-sc-go="kansa">✅ 当日準備チェック（51項目）</button>`:''}
+        <a class="wpBtn ${fill||own?'':'primary'}" href="${scEsc(it.u)}" target="_blank" rel="noopener">${scOpenLabel(it.t)}</a>
+        ${it.local?`<button class="wpBtn" data-sc-prev="${scEsc(it.id||'')}" data-sc-url="${scEsc(it.local)}" data-sc-name="${scEsc(it.n)}">🖨 白紙を印刷</button>`:''}
+        ${it.t==='ページ'?'':`<button class="wpBtn ghost" data-sc-look>👀 中を見る</button>`}
+      </div>${it.t==='ページ'?'':`<div class="scLive" hidden data-live-t="${scEsc(it.t)}" data-live-u="${scEsc(it.u)}" data-live-local="${scEsc(it.local||'')}"><span class="scWait">読み込み中…</span></div>`}</div>`; }
 function scRenderList(p){
   const c=scLoad(), ok=c.name&&c.addr&&c.repName, use=SC_USE.find(x=>x.k===SC_VIEW);
   const groups=u=>SC_FORMS.filter(g=>u.g.some(h=>g.g.startsWith(h))).sort((a,b)=>u.g.findIndex(h=>a.g.startsWith(h))-u.g.findIndex(h=>b.g.startsWith(h)));
   const gname=g=>g.g.replace(/^\d+\s*/,'');
+  const favs=scGetL(SC_FAV).map(scByKey).filter(Boolean), recs=scGetL(SC_REC).filter(k=>!scIsFav(k)).map(scByKey).filter(Boolean).slice(0,5);
+  const corp=`<div class="scCorp ${ok?'ok':''}"><div><b>🏢 法人・事業所の基本情報</b><br>${ok?`${scEsc(c.name)}（${scEsc(c.repName)}）`:'<span style="color:#b42318">まだ入っていません。一度入れると、どの書類にも自動で入ります</span>'}</div>
+        <button class="wpBtn ${ok?'':'primary'}" id="scCorpBtn">${ok?'直す':'入れる'}</button></div>`;
   const top=use?'':`
-      <div class="scCorp ${ok?'ok':''}"><div><b>🏢 法人・事業所の基本情報</b><br>${ok?`${scEsc(c.name)}（${scEsc(c.repName)}）`:'<span style="color:#b42318">まだ入っていません。一度入れると、どの書類にも自動で入ります</span>'}</div>
-        <button class="wpBtn ${ok?'':'primary'}" id="scCorpBtn">${ok?'直す':'入れる'}</button></div>
-      <div class="scG">🖨 アプリで作る書類</div>
-      <div class="scTiles">${SC_MAKE.map((m,i)=>`<button class="scTile make" data-sc-make="${i}"><span>${m.i}</span><b>${m.n}</b></button>`).join('')}</div>
-      <div class="scG">📂 様式をさがす（したいことから選ぶ）</div>
-      <input id="scQ" class="scQ" type="search" placeholder="🔎 名前でさがす（例：経歴書、平面図）" autocomplete="off">
+      <input id="scQ" class="scQ" type="search" placeholder="🔎 さがす（例：変更届、経歴書、サビ管、平面図、加算）" autocomplete="off">
       <div id="scHit"></div>
-      <div class="scTiles" id="scUses">${SC_USE.map(x=>`<button class="scTile" data-sc-use="${x.k}"><span>${x.i}</span><b>${x.n}</b><small>${x.d}</small></button>`).join('')}</div>`;
+      <div id="scHome">
+      ${ok?'':corp}
+      <div class="scG">★ よく使う様式</div>
+      ${favs.length?favs.map(scRowHtml).join(''):'<div class="wpNote">様式の左の ☆ を押すと、ここに並びます。次からは開いてすぐ出せます。</div>'}
+      ${recs.length?`<div class="scG">🕘 さいきん使った様式</div>${recs.map(scRowHtml).join('')}`:''}
+      <div class="scG">🖨 アプリで作る書類（記入して印刷）</div>
+      <div class="scTiles">${SC_MAKE.map((m,i)=>`<button class="scTile make" data-sc-make="${i}"><span>${m.i}</span><b>${m.n}</b></button>`).join('')}</div>
+      <div class="scG">📂 したいことから選ぶ</div>
+      <div class="scTiles" id="scUses">${SC_USE.map(x=>`<button class="scTile" data-sc-use="${x.k}"><span>${x.i}</span><b>${x.n}</b><small>${x.d}</small></button>`).join('')}</div>
+      ${ok?corp:''}
+      </div>`;
   const list=use?groups(use).map(g=>`<div class="scG">${scEsc(gname(g))}</div>${g.items.map(scRowHtml).join('')}`).join('')+(use.k==='hoka'?`
       <div class="scG">前からある画面</div>
       <div class="scRow"><div class="scN">届出・監査 様式のリンク集</div><div class="scB"><button class="wpBtn" id="scOldLinks">ひらく</button></div></div>
@@ -8098,22 +8147,32 @@ function scRenderList(p){
     <div class="sheetHead"><b>${use?use.i+' '+use.n:'🏛 申請・届出・指導'}</b><span class="grow"></span>
       ${use?'<button id="scUp">← 入口へ</button>':`<button onclick="document.getElementById('shinseiPanel').hidden=true">✕</button>`}</div>
     <div class="sheetBody">${top}${list}
-      <p class="wpNote" style="margin-top:12px">様式は大阪市が随時新しくします。提出の前に公式ページで最新か確かめてください。プレビューの一部はMicrosoftとGoogleの閲覧画面で、白紙様式のURLだけを渡します。出典：<a href="https://www.city.osaka.lg.jp/fukushi/page/0000601773.html" target="_blank" rel="noopener">大阪市 申請・届出</a>、<a href="https://www.city.osaka.lg.jp/fukushi/page/0000601784.html" target="_blank" rel="noopener">様式等</a>（2026-12-22 確認）</p>
+      <p class="wpNote" style="margin-top:12px">「⬇ Excelを開く」などは、大阪市の公式ページにある白紙の様式をそのまま開きます。様式は大阪市が随時新しくします。提出の前に公式ページで最新か確かめてください。「👀 中を見る」の一部はMicrosoftとGoogleの閲覧画面で、白紙様式のURLだけを渡します。出典：<a href="https://www.city.osaka.lg.jp/fukushi/page/0000601773.html" target="_blank" rel="noopener">大阪市 申請・届出</a>、<a href="https://www.city.osaka.lg.jp/fukushi/page/0000601784.html" target="_blank" rel="noopener">様式等</a>（2026-12-22 確認）</p>
     </div></div>`;
   const on=(q,f)=>{ const e=p.querySelector(q); if(e) e.onclick=f; };
   const go=v=>{ SC_VIEW=v; scRenderList(p); p.scrollTop=0; const b=p.querySelector('.sheet'); if(b) b.scrollTop=0; const sb=p.querySelector('.sheetBody'); if(sb) sb.scrollTop=0; };
-  on('#scUp',()=>go('')); on('#scCorpBtn',()=>scCorpForm(p));
+  on('#scUp',()=>go('')); p.querySelectorAll('#scCorpBtn').forEach(b=>b.onclick=()=>scCorpForm(p));
   on('#scOldLinks',()=>{ p.hidden=true; openOsakaDocsMenu(); }); on('#scOldHenko',()=>{ p.hidden=true; openHenkouPanelOld(); });
   p.querySelectorAll('[data-sc-make]').forEach(b=>b.onclick=()=>SC_MAKE[+b.dataset.scMake].fn());
   p.querySelectorAll('[data-sc-use]').forEach(b=>b.onclick=()=>go(b.dataset.scUse));
-  const wire=root=>{ root.querySelectorAll('[data-sc-prev]').forEach(b=>b.onclick=()=>scPreview(b.dataset.scUrl, b.dataset.scName));
-    root.querySelectorAll('[data-sc-fill]').forEach(b=>b.onclick=()=>scFill(b.dataset.scFill)); scLiveWatch(root); };
+  const GO={ f12:openF12Panel, kinmu:openKinmuPanel, kansa:openKansaPanel };
+  const wire=root=>{
+    root.querySelectorAll('.scRow[data-sc-k]').forEach(r=>{ const k=r.dataset.scK;
+      r.querySelectorAll('.scB a, .scB [data-sc-fill], .scB [data-sc-prev], .scB [data-sc-go]').forEach(e=>e.addEventListener('click',()=>scUsed(k))); });
+    root.querySelectorAll('[data-sc-prev]').forEach(b=>b.onclick=()=>scPreview(b.dataset.scUrl, b.dataset.scName));
+    root.querySelectorAll('[data-sc-fill]').forEach(b=>b.onclick=()=>scFill(b.dataset.scFill));
+    root.querySelectorAll('[data-sc-go]').forEach(b=>b.onclick=()=>{ p.hidden=true; GO[b.dataset.scGo](); });
+    root.querySelectorAll('[data-sc-look]').forEach(b=>b.onclick=()=>{ const el=b.closest('.scRow').querySelector('.scLive'); el.hidden=!el.hidden; b.textContent=el.hidden?'👀 中を見る':'▲ 閉じる'; if(!el.hidden) scLiveLoad(el); });
+    root.querySelectorAll('[data-sc-star]').forEach(b=>b.onclick=()=>{ const now=scToggleFav(b.dataset.scStar); banner(now?'★ よく使うに入れました':'よく使うから外しました');
+      const q=p.querySelector('#scQ'), v=q?q.value:''; scRenderList(p); const q2=p.querySelector('#scQ'); if(q2&&v){ q2.value=v; q2.oninput(); } }); };
   wire(p);
-  const q=p.querySelector('#scQ'); if(q) q.oninput=()=>{ const v=q.value.trim().toLowerCase(), hit=p.querySelector('#scHit'); p.querySelector('#scUses').hidden=!!v;
+  const q=p.querySelector('#scQ'); if(q){ q.oninput=()=>{ const v=scNorm(q.value), hit=p.querySelector('#scHit'); p.querySelector('#scHome').hidden=!!v;
     if(!v){ hit.innerHTML=''; return; }
-    const fs=SC_FORMS.flatMap(g=>g.items).filter(x=>x.n.toLowerCase().includes(v)); hit.innerHTML=fs.length?fs.map(scRowHtml).join(''):'<div class="wpNote">見つかりませんでした。</div>'; wire(hit); };
+    const fs=scAll().filter(x=>scNorm(x.n+' '+x.grp+' '+scTags(x)+' '+x.t).includes(v));
+    hit.innerHTML=fs.length?`<div class="scG">見つかった様式（${fs.length}件）</div>`+fs.map(scRowHtml).join(''):'<div class="wpNote">見つかりませんでした。ほかの言葉でさがすか、下の「したいことから選ぶ」から開いてください。</div>'; wire(hit); };
+    if(matchMedia('(hover:hover) and (pointer:fine)').matches) setTimeout(()=>{ try{ q.focus({preventScroll:true}); }catch(e){} },50); }
 }
-/* 常に見えるプレビュー：画面に近づいた様式から順に読み込む。
+/* 「👀 中を見る」を押した様式だけ読み込む（2026-12-31 から、自動では読み込まない）。
    保管ずみの様式はアプリ内で表示。ほかは大阪市が公開している白紙様式のURLだけを、
    Microsoft（Excel・Word）／Google（PDF）の閲覧画面に渡す。記入した内容は渡さない。 */
 function scViewerUrl(t,u){ return t==='PDF' ? 'https://docs.google.com/viewer?embedded=true&url='+encodeURIComponent(u)
@@ -8128,12 +8187,6 @@ async function scLiveLoad(el){
     return; }
   const f=document.createElement('iframe'); f.title='様式のプレビュー'; f.referrerPolicy='no-referrer'; f.src=scViewerUrl(el.dataset.liveT, el.dataset.liveU);
   el.innerHTML=''; el.appendChild(f);
-}
-function scLiveWatch(p){
-  const els=[...p.querySelectorAll('.scLive')];
-  if(typeof IntersectionObserver==='undefined'){ els.filter(e=>e.dataset.liveLocal).forEach(scLiveLoad); return; }
-  const ob=new IntersectionObserver(xs=>xs.forEach(x=>{ if(x.isIntersecting){ ob.unobserve(x.target); scLiveLoad(x.target); } }),{rootMargin:'300px'});
-  els.forEach(e=>ob.observe(e));
 }
 
 /* 基本情報の入力 */
