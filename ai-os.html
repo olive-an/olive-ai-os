@@ -3586,7 +3586,14 @@ const F12_HOME_LABEL = {kana:'フリガナ', name:'名称', zip:'郵便番号', 
   box.innerHTML=html;
 })();
 
-function openF12Panel(){ document.getElementById('f12Panel').hidden=false; }
+function openF12Panel(){ f12FromCorp(); document.getElementById('f12Panel').hidden=false; }
+/* 基本情報から自動で入れる：名称も所在地も空のときだけ（入力・読み込み済みの内容は変えない） 2026-12-31 */
+function f12FromCorp(){
+  if(['f12_name','f12_addr','f12h2_name','f12h2_addr','f12h3_name','f12h3_addr'].some(kkVal)) return;
+  const H=scLoad().homes||{};
+  [['f12_','西九条'],['f12h2_','九条'],['f12h3_','酉島']].forEach(([pre,n])=>{ const h=H[n]||{}, z=scZip(h.zip)||['','']; if(!h.name) return;
+    kkSet(pre+'kana',h.kana); kkSet(pre+'name',h.name); kkSet(pre+'zip1',z[0]); kkSet(pre+'zip2',z[1]); kkSet(pre+'addr',h.addr); kkSet(pre+'tel',h.tel); });
+}
 document.getElementById('f12Close').addEventListener('click', ()=>document.getElementById('f12Panel').hidden=true);
 document.getElementById('f12Panel').addEventListener('click', ev=>{ if(ev.target.id==='f12Panel') ev.target.hidden=true; });
 
@@ -8026,17 +8033,27 @@ const SC_FORMS = [
 
 /* 自動で記入する位置（様式の見出しと結合セルを確かめたものだけ） */
 const SC_MAP = {
-  y1: { sheet:/指定申請書/, title:'指定／指定変更申請書（様式第1号）', cells:(c,h,d)=>({
+  y1: { sheet:/指定申請書/, title:'指定／指定変更申請書（様式第1号）', cells:(c,h,d)=>Object.assign({
       K6:d.y, P6:d.m, S6:d.d, K8:c.addr, K9:c.name, K10:sc2(c.repTitle,c.repName),
       D15:c.kana, D16:c.name, F21:c.mail, E23:c.repTitle, H23:c.repKana, H24:c.repName,
-      D28:h.kana, D29:h.name }) },
+      D28:h.kana, D29:h.name },
+      scY1Addr(c.zip,c.addr,17), scY1Addr(h.zip,h.addr,30), c.tel?{E20:c.tel+'　　　　(内線)'}:{}) },
   y2: { sheet:/変更届出書/, title:'変更届出書（様式第2号）', cells:(c,h,d)=>({
       Z6:d.y, AE6:d.m, AH6:d.d, W8:c.addr, W9:c.name, Z10:c.repName,
       W22:h.name, W24:h.addr, T27:'共同生活援助' }) },
   kk: { sheet:/届出書/, title:'介給届', cells:(c,h,d)=>Object.assign({
       AA4:d.y, AD4:d.m, AG4:d.d, V7:c.addr, V9:c.name, V11:sc2(c.repTitle,c.repName), J16:h.kana, G17:h.name, K18:h.zip },
-      scNoCells(h.no)) }
+      scNoCells(h.no), scKkAddr(h.addr)) }
 };
+/* 所在地を様式の欄に合わせて分ける（2026-12-31）。読み取れない住所は推測せず、分けずに返す */
+function scZip(z){ const m=/^(\d{3})(\d{4})$/.exec(String(z||'').normalize('NFKC').replace(/\D/g,'')); return m?[m[1],m[2]]:null; }
+function scAddr(a){ const s=String(a||'').trim().replace(/^大阪府/,''), m=/^(大阪市)([^\d\s区]{1,4})区(.+)$/.exec(s)||/^()([^\d\s市]{1,5})市(.+)$/.exec(s);
+  return m?{osaka:m[1]==='大阪市', city:m[1]+m[2], ward:m[2], unit:m[1]?'区':'市', rest:m[3].trim()}:null; }
+/* 介給届：印刷済みの「大阪市　　区」の間に区名、右の欄に続きを入れる。大阪市以外の住所は入れない */
+function scKkAddr(a){ const x=scAddr(a); return x&&x.osaka?{G19:'大阪市　'+x.ward, Q18:x.rest}:{}; }
+/* 指定申請書：r=郵便番号の行、r+1=都道府県・市区・町名番地 */
+function scY1Addr(z,a,r){ const o={}, q=scZip(z), x=scAddr(a); if(q){ o['E'+r]=q[0]; o['G'+r]=q[1]; }
+  if(x) Object.assign(o,{['D'+(r+1)]:'大阪',['E'+(r+1)]:'府',['F'+(r+1)]:x.city,['H'+(r+1)]:x.unit,['I'+(r+1)]:x.rest}); return o; }
 function sc2(a,b){ return [a,b].filter(Boolean).join('　'); }
 /* 介給届の事業所番号：先頭の「２」「７」は印刷済み。残り8けたを K,M,O,Q,S,U,W,Y 列へ */
 function scNoCells(no){ const s=String(no||'').replace(/\D/g,''); if(s.length!==10||!/^27/.test(s)) return {};
@@ -8288,7 +8305,7 @@ function scB64(u8){ let s=''; for(let i=0;i<u8.length;i+=8192) s+=String.fromCha
 async function scTpl(id, local){ try{ const o=JSON.parse(localStorage.getItem(SC_TPL+id)||'null'); if(o&&o.b){ const s=atob(o.b), u=new Uint8Array(s.length); for(let i=0;i<s.length;i++) u[i]=s.charCodeAt(i); return {buf:u, own:o.n, day:o.d}; } }catch(e){}
   const q=await fetch(local); if(!q.ok) throw new Error('様式を読み込めませんでした。'); return {buf:await q.arrayBuffer(), own:''}; }
 /* 見出しが決まった位置にあるか（様式の形が変わっていたら使わない） */
-const SC_ANCHOR={ y1:{A1:'様式第１号',O6:'年',R6:'月',U6:'日',H8:'所在地',H10:'代表者',B15:'フリガナ',B16:'名称',D21:'E-mail',D23:'職名',G23:'フリガナ',G24:'氏名',B28:'フリガナ',B29:'名称'}, y2:{A1:'様式第２号',S8:'所在地',S9:'名称',T21:'事業所番号',T22:'名称',T24:'所在地',Y28:'年',AC28:'月',AG28:'日',T30:'変更前',T40:'変更後',D30:'事業所（施設）の名称',D51:'その他'}, kk:{A1:'介給届',AC4:'年',AF4:'月',AI4:'日',P7:'主たる事務所',P9:'名',P11:'代表者',A15:'事業所番号',G15:'２',I15:'７',G16:'ﾌﾘｶﾞﾅ',G18:'郵便番号'} };
+const SC_ANCHOR={ y1:{A1:'様式第１号',O6:'年',R6:'月',U6:'日',H8:'所在地',H10:'代表者',B15:'フリガナ',B16:'名称',D21:'E-mail',D23:'職名',G23:'フリガナ',G24:'氏名',B28:'フリガナ',B29:'名称',D17:'郵便番号',D20:'電話番号',E20:'内線',D30:'郵便番号'}, y2:{A1:'様式第２号',S8:'所在地',S9:'名称',T21:'事業所番号',T22:'名称',T24:'所在地',Y28:'年',AC28:'月',AG28:'日',T30:'変更前',T40:'変更後',D30:'事業所（施設）の名称',D51:'その他'}, kk:{A1:'介給届',AC4:'年',AF4:'月',AI4:'日',P7:'主たる事務所',P9:'名',P11:'代表者',A15:'事業所番号',G15:'２',I15:'７',G16:'ﾌﾘｶﾞﾅ',G18:'郵便番号',G19:'大阪市',P19:'区'} };
 function scSheetOk(id, buf){ const wb=XLSX.read(new Uint8Array(buf),{type:'array'}), n=wb.SheetNames.find(x=>SC_MAP[id].sheet.test(x)); if(!n) return false; const ws=wb.Sheets[n];
   return Object.entries(SC_ANCHOR[id]).every(([r,t])=>!t||String((ws[r]||{}).v||'').includes(t)); }
 
@@ -8347,7 +8364,7 @@ async function scFill(id){
       if(me!==turn||!$('#scFillLive')) return null; out=b; last=x; xfShow($('#scFillLive'), x, 0);
       const ov=xfOver($('#scFillLive')); $('#scOver').innerHTML=ov.length?'<div class="scWarn">文字が多く、欄からはみ出しています。短くするか「別紙のとおり」と書いて別紙を付けてください。</div>':''; return x;
     }catch(e){ if(me===turn&&$('#scFillLive')){ last=null; $('#scFillLive').innerHTML='<span class="scWait">表示できませんでした。'+scEsc(e.message||'')+'</span>'; } return null; } };
-  const homeNote=()=>{ const n=$('#scHome').value, h=c.homes[n]||{}; $('#scHomeNote').innerHTML=(n==='新郡山'?'<div class="scWarn">新郡山ホームは茨木市にあります。提出先が大阪市でよいか、先に確かめてください。</div>':'')+(h.name?'':`<div class="wpNote">${n}ホームの名称・所在地・事業所番号は、まだ基本情報に入っていません。</div>`); };
+  const homeNote=()=>{ const n=$('#scHome').value, h=c.homes[n]||{}; $('#scHomeNote').innerHTML=(n==='新郡山'?'<div class="scWarn">新郡山ホームは茨木市にあります。提出先が大阪市でよいか、先に確かめてください。'+(id==='kk'?'様式に「大阪市　区」と印刷されているため、所在地は自動で入れていません。':'')+'</div>':'')+(h.name?'':`<div class="wpNote">${n}ホームの名称・所在地・事業所番号は、まだ基本情報に入っていません。</div>`); };
   let tm; const later=()=>{ clearTimeout(tm); tm=setTimeout(live,350); };
   $('#scHome').onchange=()=>{ homeNote(); live(); }; $('#scDateOn').onchange=live;
   p.querySelectorAll('#scHenDay,[data-y2]').forEach(e=>e.onchange=live); p.querySelectorAll('#scBef,#scAft').forEach(e=>e.oninput=later);
